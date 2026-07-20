@@ -21,12 +21,13 @@ export interface AppConfig {
   compactRows: boolean;
   showEmptyParams: boolean;
   timestampFormat: 'absolute' | 'relative' | 'elapsed';
-  exportFormat: 'json' | 'csv';
+  exportFormat: 'json';
   dlSortField: 'time' | 'keycount' | 'source';
   dlSortOrder: 'asc' | 'desc';
   dlGroupBySource: boolean;
   maxDlPushes: number;
   correlationWindowMs: number;
+  correlationLookbackMs: number;
   sectionAccentBar: boolean;
   sectionDimOthers: boolean;
   sectionDimOpacity: number;
@@ -51,6 +52,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   dlGroupBySource: false,
   maxDlPushes: 1000,
   correlationWindowMs: 2000,
+  correlationLookbackMs: 500,
   sectionAccentBar: true,
   sectionDimOthers: true,
   sectionDimOpacity: 0.5,

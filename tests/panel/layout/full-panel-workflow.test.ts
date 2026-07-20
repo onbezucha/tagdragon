@@ -171,20 +171,48 @@ const mocks = vi.hoisted(() => {
     applyFilters,
 
     // DOM refs
-    get mockList() { return mockList; },
-    set mockList(v: HTMLElement | null) { mockList = v; },
-    get mockEmpty() { return mockEmpty; },
-    set mockEmpty(v: HTMLElement | null) { mockEmpty = v; },
-    get mockDetail() { return mockDetail; },
-    set mockDetail(v: HTMLElement | null) { mockDetail = v; },
-    get mockFilterInput() { return mockFilterInput; },
-    set mockFilterInput(v: HTMLInputElement | null) { mockFilterInput = v; },
-    get mockClearFilter() { return mockClearFilter; },
-    set mockClearFilter(v: HTMLElement | null) { mockClearFilter = v; },
-    get mockDlView() { return mockDlView; },
-    set mockDlView(v: HTMLElement | null) { mockDlView = v; },
-    get mockDlDetailPane() { return mockDlDetailPane; },
-    set mockDlDetailPane(v: HTMLElement | null) { mockDlDetailPane = v; },
+    get mockList() {
+      return mockList;
+    },
+    set mockList(v: HTMLElement | null) {
+      mockList = v;
+    },
+    get mockEmpty() {
+      return mockEmpty;
+    },
+    set mockEmpty(v: HTMLElement | null) {
+      mockEmpty = v;
+    },
+    get mockDetail() {
+      return mockDetail;
+    },
+    set mockDetail(v: HTMLElement | null) {
+      mockDetail = v;
+    },
+    get mockFilterInput() {
+      return mockFilterInput;
+    },
+    set mockFilterInput(v: HTMLInputElement | null) {
+      mockFilterInput = v;
+    },
+    get mockClearFilter() {
+      return mockClearFilter;
+    },
+    set mockClearFilter(v: HTMLElement | null) {
+      mockClearFilter = v;
+    },
+    get mockDlView() {
+      return mockDlView;
+    },
+    set mockDlView(v: HTMLElement | null) {
+      mockDlView = v;
+    },
+    get mockDlDetailPane() {
+      return mockDlDetailPane;
+    },
+    set mockDlDetailPane(v: HTMLElement | null) {
+      mockDlDetailPane = v;
+    },
   };
 });
 
@@ -353,13 +381,27 @@ vi.mock('@/panel/components/settings-drawer', () => ({
 
 vi.mock('@/panel/utils/dom', () => ({
   DOM: {
-    get list() { return mocks.mockList; },
-    get empty() { return mocks.mockEmpty; },
-    get detail() { return mocks.mockDetail; },
-    get filterInput() { return mocks.mockFilterInput; },
-    get clearFilter() { return mocks.mockClearFilter; },
-    get dlView() { return mocks.mockDlView; },
-    get dlDetailPane() { return mocks.mockDlDetailPane; },
+    get list() {
+      return mocks.mockList;
+    },
+    get empty() {
+      return mocks.mockEmpty;
+    },
+    get detail() {
+      return mocks.mockDetail;
+    },
+    get filterInput() {
+      return mocks.mockFilterInput;
+    },
+    get clearFilter() {
+      return mocks.mockClearFilter;
+    },
+    get dlView() {
+      return mocks.mockDlView;
+    },
+    get dlDetailPane() {
+      return mocks.mockDlDetailPane;
+    },
   },
 }));
 
@@ -509,13 +551,27 @@ beforeEach(async () => {
 
   vi.doMock('@/panel/utils/dom', () => ({
     DOM: {
-      get list() { return mocks.mockList; },
-      get empty() { return mocks.mockEmpty; },
-      get detail() { return mocks.mockDetail; },
-      get filterInput() { return mocks.mockFilterInput; },
-      get clearFilter() { return mocks.mockClearFilter; },
-      get dlView() { return mocks.mockDlView; },
-      get dlDetailPane() { return mocks.mockDlDetailPane; },
+      get list() {
+        return mocks.mockList;
+      },
+      get empty() {
+        return mocks.mockEmpty;
+      },
+      get detail() {
+        return mocks.mockDetail;
+      },
+      get filterInput() {
+        return mocks.mockFilterInput;
+      },
+      get clearFilter() {
+        return mocks.mockClearFilter;
+      },
+      get dlView() {
+        return mocks.mockDlView;
+      },
+      get dlDetailPane() {
+        return mocks.mockDlDetailPane;
+      },
     },
   }));
 
@@ -1418,10 +1474,11 @@ describe('Full Panel Workflow Tests', () => {
       // jsdom focus behavior doesn't fully simulate browser focus
     });
 
-    it('Backspace clear all', () => {
-      // Create clear button
+    it('Backspace clicks #btn-clear', () => {
+      // Per spec 4.3.1: Backspace now unconditionally clicks #btn-clear.
+      // The per-tab clear logic lives inside the #btn-clear handler.
       const btn = document.createElement('button');
-      btn.id = 'btn-clear-all';
+      btn.id = 'btn-clear';
       const clickSpy = vi.spyOn(btn, 'click');
       document.body.appendChild(btn);
 
@@ -1439,7 +1496,7 @@ describe('Full Panel Workflow Tests', () => {
       // Dispatch Backspace
       dispatchKey('Backspace');
 
-      // Verify: clear button was clicked
+      // Verify: #btn-clear was clicked
       expect(clickSpy).toHaveBeenCalled();
     });
 
@@ -1520,15 +1577,12 @@ describe('Full Panel Workflow Tests', () => {
       // Setup body
       document.body.classList.remove('paused');
 
-      // Create pause button
+      // Create unified pause button
       const btn = document.createElement('button');
       btn.id = 'btn-pause';
+      btn.innerHTML =
+        '<span class="pause-icon"></span><span class="play-icon"></span><span class="pause-text">Pause</span><span class="play-text">Resume</span>';
       document.body.appendChild(btn);
-
-      // Create DL pause button
-      const dlBtn = document.createElement('button');
-      dlBtn.id = 'dl-btn-pause';
-      document.body.appendChild(dlBtn);
 
       // Initial state: not paused
       expect(document.body.classList.contains('paused')).toBe(false);
@@ -1670,7 +1724,8 @@ describe('Full Panel Workflow Tests', () => {
   // ═══════════════════════════════════════════════════════════════════════════
 
   describe('Integration Workflow Tests', () => {
-    it.skip('complete user journey: open panel → receive requests → filter → select → export', () => { // Requires full integration with proper mock state management
+    it.skip('complete user journey: open panel → receive requests → filter → select → export', () => {
+      // Requires full integration with proper mock state management
       // ── Step 1: Open panel ────────────────────────────────────────────────
       const main = document.createElement('div');
       main.id = 'main';
@@ -1842,7 +1897,9 @@ describe('Full Panel Workflow Tests', () => {
 
       // Verify: detail is visible with diff tab active
       expect(dlDetail.classList.contains('hidden')).toBe(false);
-      expect(dlDetail.querySelector('.dl-dtab[data-tab="diff"]')?.classList.contains('active')).toBe(true);
+      expect(
+        dlDetail.querySelector('.dl-dtab[data-tab="diff"]')?.classList.contains('active')
+      ).toBe(true);
     });
 
     it('mixed workflow: network and datalayer in same session', () => {
@@ -1880,9 +1937,7 @@ describe('Full Panel Workflow Tests', () => {
       dlList.id = 'dl-push-list';
       dlView.appendChild(dlList);
 
-      const pushes = [
-        makePush({ id: 1, data: { event: 'gtm.load', gtm: { uniqueEventId: 1 } } }),
-      ];
+      const pushes = [makePush({ id: 1, data: { event: 'gtm.load', gtm: { uniqueEventId: 1 } } })];
 
       pushes.forEach((push) => {
         mocks.addDlPush(push);

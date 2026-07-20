@@ -14,20 +14,20 @@ import { closeInfoPopover } from '../components/info-popover';
 import { toggleSettings } from '../components/settings-drawer';
 import { toggleProviderFilter, closeProviderFilter } from '../components/provider-filter';
 import { closeDlFilterPopover } from '../components/dl-filter-popover';
-import { setActiveDlRow } from '../datalayer/components/push-list';
+import { setActiveDlRow, exportDlJson } from '../datalayer/components/push-list';
 import { selectDlPush } from '../datalayer/components/push-detail';
 import { dlClearAll } from './datalayer-controller';
-import {
-  clearNetworkData,
-  getExportRequests,
-  exportCsv,
-  getExportHostname,
-} from './network-controller';
+import { clearNetworkData, getExportRequests, getExportHostname } from './network-controller';
 import { downloadJson } from '../utils/export';
 
-import { initExportFormatMenu } from '../utils/export-menu';
 import { doApplyFilters, doUpdateActiveFilters } from './filter-callbacks';
 import { FILTER_DEBOUNCE_MS } from '@/shared/constants';
+
+// ─── HELPER: get active view from DOM (state.getActiveView() does not exist) ───
+function getActiveView(): 'network' | 'datalayer' {
+  const dlCtx = document.getElementById('datalayer-context');
+  return dlCtx && dlCtx.style.display !== 'none' ? 'datalayer' : 'network';
+}
 
 // ─── TIMING CONSTANTS ───────────────────────────────────────────────────────
 
@@ -81,18 +81,23 @@ export function syncPauseUI(paused: boolean): void {
   dlState.setDlIsPaused(paused);
   document.body.classList.toggle('paused', paused);
 
-  // Network pause button
+  // Pause button (icon-only, per-tab logic handled by toolbar-controller)
   const btnPause = document.getElementById('btn-pause');
   togglePauseButtonState(btnPause, paused, 'Resume capture (Space)', 'Pause capture (Space)');
 
-  // DataLayer pause button
-  const $dlPause = document.getElementById('dl-btn-pause');
-  togglePauseButtonState(
-    $dlPause,
-    paused,
-    'Resume DataLayer capture (Space)',
-    'Pause DataLayer capture (Space)'
-  );
+  syncCaptureStatus();
+}
+
+/**
+ * Sync the live capture status indicator (S5).
+ * Reflects the current pause state — pulses when capturing, static when paused.
+ */
+export function syncCaptureStatus(): void {
+  const statusEl = document.getElementById('capture-status');
+  if (!statusEl) return;
+  const isPaused = state.getIsPaused();
+  statusEl.classList.toggle('capture-status--paused', isPaused);
+  statusEl.dataset.tooltip = isPaused ? 'Capture paused' : 'Live capture active';
 }
 
 // ─── QUICK ACTIONS ────────────────────────────────────────────────────────────
@@ -105,74 +110,14 @@ function applyCompactRowsClass(): void {
   document.body.classList.toggle('compact-rows', state.getConfig().compactRows);
 }
 
-export function syncQuickButtons(): void {
-  const sortBtn = document.getElementById('btn-quick-sort');
-  const cfg = state.getConfig();
-
-  if (sortBtn) {
-    sortBtn.classList.toggle('active', cfg.sortOrder === 'desc');
-    sortBtn.dataset.tooltip =
-      cfg.sortOrder === 'desc'
-        ? 'Newest first (click for oldest first)'
-        : 'Oldest first (click for newest first)';
-
-    // Update sort arrow indicator
-    const arrow = cfg.sortOrder === 'desc' ? '↓' : '↑';
-    let arrowEl = sortBtn.querySelector('.sort-arrow') as HTMLElement;
-    if (!arrowEl) {
-      arrowEl = document.createElement('span');
-      arrowEl.className = 'sort-arrow';
-      sortBtn.appendChild(arrowEl);
-    }
-    arrowEl.textContent = arrow;
-  }
-}
-
-export function syncDlQuickButtons(): void {
-  const $dlSortBtn = document.getElementById('dl-btn-sort');
-  const order = dlState.getDlSortOrder();
-
-  if ($dlSortBtn) {
-    $dlSortBtn.classList.toggle('active', order === 'desc');
-    $dlSortBtn.dataset.tooltip =
-      order === 'desc'
-        ? 'Newest first (click for oldest first)'
-        : 'Oldest first (click for newest first)';
-
-    // Update sort arrow indicator
-    const arrow = order === 'desc' ? '↓' : '↑';
-    let arrowEl = $dlSortBtn.querySelector('.sort-arrow') as HTMLElement;
-    if (!arrowEl) {
-      arrowEl = document.createElement('span');
-      arrowEl.className = 'sort-arrow';
-      $dlSortBtn.appendChild(arrowEl);
-    }
-    arrowEl.textContent = arrow;
-  }
-}
-
 // ─── EXPORT TOOLTIP SYNC ─────────────────────────────────────────────────────
 
 function syncExportTooltip(): void {
-  const fmt = state.getConfig().exportFormat.toUpperCase();
-
-  // Network export tooltip
   const btnExport = document.getElementById('btn-export');
   if (btnExport) {
-    btnExport.dataset.tooltip = `Export as ${fmt}`;
+    const dataset = getActiveView() === 'datalayer' ? 'DataLayer' : 'Network';
+    btnExport.dataset.tooltip = `Export ${dataset} as JSON`;
   }
-
-  // DataLayer export tooltip
-  const btnDlExport = document.getElementById('dl-btn-export');
-  if (btnDlExport) {
-    btnDlExport.dataset.tooltip = `Export as ${fmt}`;
-  }
-
-  // Update ALL format menu active states (both toolbars)
-  document.querySelectorAll('.export-format-option').forEach((el) => {
-    const format = (el as HTMLElement).dataset.format;
-    el.classList.toggle('active', format === state.getConfig().exportFormat);
-  });
 }
 
 // ─── TOOLBAR EVENTS ─────────────────────────────────────────────────────────
@@ -194,16 +139,14 @@ export function initToolbarHandlers(): void {
     dlClearAll();
   });
 
-  // Per-tab clear — Network
-  const btnClearNetwork = document.getElementById('btn-clear-network');
-  btnClearNetwork?.addEventListener('click', () => {
-    clearNetworkData();
-  });
-
-  // Per-tab clear — DataLayer
-  const btnDlClear = document.getElementById('dl-btn-clear');
-  btnDlClear?.addEventListener('click', () => {
-    dlClearAll();
+  // Per-tab clear — DataLayer (per-tab logic reads DOM via getActiveView helper)
+  const btnClear = document.getElementById('btn-clear');
+  btnClear?.addEventListener('click', () => {
+    if (getActiveView() === 'datalayer') {
+      dlClearAll();
+    } else {
+      clearNetworkData();
+    }
   });
 
   // ─── PAUSE UI SYNC ─────────────────────────────────────────────────────────
@@ -257,13 +200,16 @@ export function initToolbarHandlers(): void {
     closeDetailPane();
   });
 
-  // Export button
+  // Export button — per-tab logic (Network or DataLayer based on active view)
   btnExport?.addEventListener('click', () => {
     const hostname = getExportHostname();
     const timestamp = Date.now();
+
     try {
-      if (state.getConfig().exportFormat === 'csv') {
-        exportCsv(hostname, timestamp);
+      if (getActiveView() === 'datalayer') {
+        const filteredIds = dlState.getDlFilteredIds();
+        const pushes = dlState.getAllDlPushes().filter((p) => filteredIds.has(p.id));
+        exportDlJson(pushes);
       } else {
         downloadJson(
           { pageNavigations: state.getPageNavigations(), requests: getExportRequests() },
@@ -283,24 +229,11 @@ export function initToolbarHandlers(): void {
     }
   });
 
-  // ─── EXPORT FORMAT MENUS (popover-managed) ──────────────────────────────
+  // ─── FORMAT MENU EVENT SYNC (menu HTML removed; keep tooltip in sync via event) ──
 
-  // Wire up Network export format menu
-  initExportFormatMenu('btn-export-format', 'export-format-menu', 'export-format', (format) => {
-    state.updateConfig('exportFormat', format);
+  document.addEventListener('tagdragon:sync-export-tooltip', () => {
     syncExportTooltip();
   });
-
-  // Wire up DataLayer export format menu
-  initExportFormatMenu(
-    'dl-btn-export-format',
-    'dl-export-format-menu',
-    'dl-export-format',
-    (format) => {
-      state.updateConfig('exportFormat', format);
-      syncExportTooltip();
-    }
-  );
 
   // Clear cookies button
   btnClearCookies?.addEventListener('click', async () => {
@@ -335,7 +268,7 @@ export function initToolbarHandlers(): void {
     if (!DOM.infoPopover?.contains(target) && !target.closest('#btn-info')) {
       closeInfoPopover();
     }
-    if (!DOM.providerFilterPopover?.contains(target) && !target.closest('#btn-providers')) {
+    if (!DOM.providerFilterPopover?.contains(target) && !target.closest('#btn-providers-row3')) {
       closeProviderFilter();
     }
     if (
@@ -346,84 +279,28 @@ export function initToolbarHandlers(): void {
     }
   });
 
-  // Provider button — open provider filter popover
-  const btnProviders = document.getElementById('btn-providers');
+  // Provider button (Phase 6: Row 3) — open provider filter popover
+  const btnProviders = document.getElementById('btn-providers-row3');
   btnProviders?.addEventListener('click', (e: Event) => {
     e.stopPropagation();
     toggleProviderFilter();
   });
 
-  // ─── WRAP VALUES TOGGLE ──────────────────────────────────────────────────────
+  // Manage button (Phase 6: Row 3) — also opens provider filter popover
+  const btnManageSystems = document.getElementById('btn-manage-systems');
+  btnManageSystems?.addEventListener('click', (e: Event) => {
+    e.stopPropagation();
+    toggleProviderFilter();
+  });
 
-  const $btnWrap = document.getElementById('btn-wrap-values') as HTMLButtonElement | null;
-  if ($btnWrap) {
-    // Set initial state from config
-    const cfg = state.getConfig();
-    if (cfg.wrapValues) {
-      $btnWrap.classList.add('active');
-    }
-    $btnWrap.addEventListener('click', () => {
-      const currentCfg = state.getConfig();
-      const newValue = !currentCfg.wrapValues;
-      state.updateConfig('wrapValues', newValue);
-      $btnWrap.classList.toggle('active', newValue);
-      applyWrapValuesClass();
-      // Sync DataLayer wrap button active state
-      const $dlBtn = document.getElementById('dl-btn-wrap-values');
-      if ($dlBtn) $dlBtn.classList.toggle('active', newValue);
-      // Sync settings drawer checkbox if open
-      if (document.getElementById('cfg-wrap-values') as HTMLInputElement) {
-        (document.getElementById('cfg-wrap-values') as HTMLInputElement).checked = newValue;
-      }
-    });
-  }
-
-  // ─── DATALAYER WRAP VALUES TOGGLE ────────────────────────────────────────
-
-  const $dlBtnWrap = document.getElementById('dl-btn-wrap-values') as HTMLButtonElement | null;
-  if ($dlBtnWrap) {
-    // Set initial state from config
-    const cfg = state.getConfig();
-    if (cfg.wrapValues) {
-      $dlBtnWrap.classList.add('active');
-    }
-    $dlBtnWrap.addEventListener('click', () => {
-      const currentCfg = state.getConfig();
-      const newValue = !currentCfg.wrapValues;
-      state.updateConfig('wrapValues', newValue);
-      $dlBtnWrap.classList.toggle('active', newValue);
-      applyWrapValuesClass();
-      // Sync Network wrap button active state
-      if ($btnWrap) {
-        $btnWrap.classList.toggle('active', newValue);
-      }
-      // Sync settings drawer checkbox if open
-      if (document.getElementById('cfg-wrap-values') as HTMLInputElement) {
-        (document.getElementById('cfg-wrap-values') as HTMLInputElement).checked = newValue;
-      }
-    });
-  }
-
-  // ─── COMPACT ROWS TOGGLE ────────────────────────────────────────────────────
-
-  const $btnCompact = document.getElementById('btn-compact-rows') as HTMLButtonElement | null;
-  if ($btnCompact) {
-    const cfg = state.getConfig();
-    if (cfg.compactRows) {
-      $btnCompact.classList.add('active');
-    }
-    $btnCompact.addEventListener('click', () => {
-      const currentCfg = state.getConfig();
-      const newValue = !currentCfg.compactRows;
-      state.updateConfig('compactRows', newValue);
-      $btnCompact.classList.toggle('active', newValue);
-      applyCompactRowsClass();
-      // Sync settings drawer checkbox if open
-      if (document.getElementById('cfg-compact-rows') as HTMLInputElement) {
-        (document.getElementById('cfg-compact-rows') as HTMLInputElement).checked = newValue;
-      }
-    });
-  }
+  // Collapse handle (Phase 6: Row 3) — toggles `.collapsed` on #toolbar-row-systems
+  const collapseHandle = document.getElementById('toolbar-collapse-handle');
+  collapseHandle?.addEventListener('click', () => {
+    const systemsRow = document.getElementById('toolbar-row-systems');
+    if (!systemsRow || !collapseHandle) return;
+    const isCollapsed = systemsRow.classList.toggle('collapsed');
+    collapseHandle.classList.toggle('collapsed', isCollapsed);
+  });
 
   // ─── RELOAD PAGE (empty state) ──────────────────────────────────────────────
 

@@ -219,7 +219,8 @@ describe('handleEnter (via pointerenter)', () => {
     target.dataset.tooltip = 'Test tooltip';
     document.body.appendChild(target);
 
-    target.getBoundingClientRect = () => makeRect({ top: 100, bottom: 120, left: 50, width: 100, height: 20 });
+    target.getBoundingClientRect = () =>
+      makeRect({ top: 100, bottom: 120, left: 50, width: 100, height: 20 });
     const tooltip = document.querySelector('.tooltip-popup') as HTMLElement;
     tooltip.getBoundingClientRect = () => makeRect({ width: 120, height: 30 });
 
@@ -238,7 +239,8 @@ describe('handleEnter (via pointerenter)', () => {
     const tooltip = document.querySelector('.tooltip-popup') as HTMLElement;
 
     // Set mock BEFORE triggering the event (positionTooltip reads tRect during calculation)
-    target.getBoundingClientRect = () => makeRect({ top: 10, bottom: 30, left: 50, width: 100, height: 20 });
+    target.getBoundingClientRect = () =>
+      makeRect({ top: 10, bottom: 30, left: 50, width: 100, height: 20 });
     tooltip.getBoundingClientRect = () => makeRect({ width: 120, height: 30 });
 
     simulatePointerEnter(target);
@@ -258,7 +260,8 @@ describe('handleEnter (via pointerenter)', () => {
     target.dataset.tooltip = 'Test tooltip';
     document.body.appendChild(target);
 
-    target.getBoundingClientRect = () => makeRect({ top: 10, bottom: 30, left: -500, width: 50, height: 20 });
+    target.getBoundingClientRect = () =>
+      makeRect({ top: 10, bottom: 30, left: -500, width: 50, height: 20 });
     const tooltip = document.querySelector('.tooltip-popup') as HTMLElement;
     tooltip.getBoundingClientRect = () => makeRect({ width: 120, height: 20 });
 
@@ -277,7 +280,8 @@ describe('handleEnter (via pointerenter)', () => {
     const tooltip = document.querySelector('.tooltip-popup') as HTMLElement;
 
     // Set mock BEFORE triggering event (tRect is read during positionTooltip)
-    target.getBoundingClientRect = () => makeRect({ top: 10, bottom: 30, left: 100, width: 50, height: 20 });
+    target.getBoundingClientRect = () =>
+      makeRect({ top: 10, bottom: 30, left: 100, width: 50, height: 20 });
     tooltip.getBoundingClientRect = () => makeRect({ width: 120, height: 20 });
 
     simulatePointerEnter(target);

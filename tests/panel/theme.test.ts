@@ -158,26 +158,25 @@ describe('initTheme / applyTheme', () => {
     expect(document.body.classList.contains('no-transition')).toBe(false);
   });
 
-  // ── Toggle via button click ───────────────────────────────────────────────
+  // ── Toggle via toggleTheme() ───────────────────────────────────────────────
 
-  it('toggles between dark and light (via btn-theme-toggle click)', async () => {
+  it('toggles between dark and light (via toggleTheme)', async () => {
     mockStorageLocal.get.mockResolvedValueOnce({});
 
-    const { initTheme } = await import('@/panel/theme');
+    const { initTheme, toggleTheme } = await import('@/panel/theme');
     await initTheme();
 
     // Initially dark (no attribute)
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
 
-    // Click the toggle button
-    const toggleBtn = document.getElementById('btn-theme-toggle')!;
-    toggleBtn.click();
+    // Call toggleTheme directly
+    toggleTheme();
 
     // Now should be light (has attribute)
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
 
-    // Click again to toggle back to dark
-    toggleBtn.click();
+    // Call again to toggle back to dark
+    toggleTheme();
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
   });
 
@@ -255,12 +254,11 @@ describe('Storage', () => {
     mockStorageLocal.get.mockResolvedValueOnce({});
     mockStorageLocal.set.mockResolvedValueOnce(undefined);
 
-    const { initTheme } = await import('@/panel/theme');
+    const { initTheme, toggleTheme } = await import('@/panel/theme');
     await initTheme();
 
-    // Toggle to light
-    const toggleBtn = document.getElementById('btn-theme-toggle')!;
-    toggleBtn.click();
+    // Toggle to light via toggleTheme()
+    toggleTheme();
 
     // Should have called storage.set
     expect(mockStorageLocal.set).toHaveBeenCalledWith({ rt_theme: 'light' });

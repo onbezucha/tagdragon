@@ -330,7 +330,7 @@ function renderToolbarIcons(): void {
         { icon: 'maximize-2', name: 'Auto-expand', desc: 'Auto-expand detail sections on select' },
         { icon: 'align-justify', name: 'Compact', desc: 'Toggle compact row display' },
         { icon: 'filter', name: 'Providers', desc: 'Filter by provider — click pill to hide/show' },
-        { icon: 'download', name: 'Export', desc: 'Export captured requests as JSON or CSV' },
+        { icon: 'download', name: 'Export', desc: 'Export captured requests as JSON' },
         { icon: 'pause', name: 'Pause', desc: 'Pause/resume request capture' },
       ],
     },

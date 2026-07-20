@@ -51,15 +51,27 @@ const {
 
   // Mock DOM — lazy getters resolve against actual document
   const mockDOM = {
-    get btnProviders() { return document.getElementById('btn-providers'); },
-    get providerFilterPopover() { return document.getElementById('provider-filter-popover'); },
-    get btnProviderPopoverClose() { return document.getElementById('btn-provider-popover-close'); },
-    get providerGroupList() { return document.getElementById('provider-group-list'); },
-    get providerSearchInput() { return document.getElementById('provider-search-input'); },
-    get filterBar() { return document.getElementById('filter-bar'); },
+    get btnProviders() {
+      return document.getElementById('btn-providers-row3');
+    },
+    get providerFilterPopover() {
+      return document.getElementById('provider-filter-popover');
+    },
+    get btnProviderPopoverClose() {
+      return document.getElementById('btn-provider-popover-close');
+    },
+    get providerGroupList() {
+      return document.getElementById('provider-group-list');
+    },
+    get providerSearchInput() {
+      return document.getElementById('provider-search-input');
+    },
   };
 
-  const mockQsa = <T extends Element = Element>(selector: string, parent: ParentNode = document): T[] => {
+  const mockQsa = <T extends Element = Element>(
+    selector: string,
+    parent: ParentNode = document
+  ): T[] => {
     return Array.from(parent.querySelectorAll<T>(selector));
   };
 
@@ -72,9 +84,13 @@ const {
   const mockGetActiveProviders = vi.fn(() => state.activeProviders);
   const mockSyncHiddenProviders = vi.fn();
   const mockGetFilterStatus = vi.fn(() => state.filterStatus);
-  const mockSetFilterStatus = vi.fn((v: string) => { state.filterStatus = v; });
+  const mockSetFilterStatus = vi.fn((v: string) => {
+    state.filterStatus = v;
+  });
   const mockGetFilterMethod = vi.fn(() => state.filterMethod);
-  const mockSetFilterMethod = vi.fn((v: '' | 'GET' | 'POST') => { state.filterMethod = v; });
+  const mockSetFilterMethod = vi.fn((v: '' | 'GET' | 'POST') => {
+    state.filterMethod = v;
+  });
   const mockGetAllRequests = vi.fn(() => state.allRequests);
   const mockGetFilterText = vi.fn(() => state.filterText);
   const mockGetFilterEventType = vi.fn(() => state.filterEventType);
@@ -159,7 +175,10 @@ let pillDomUpdates: {
 };
 
 let popover: {
-  initProviderFilterPopover: (context: { doApplyFilters: () => void; doUpdateActiveFilters: () => void }) => void;
+  initProviderFilterPopover: (context: {
+    doApplyFilters: () => void;
+    doUpdateActiveFilters: () => void;
+  }) => void;
   toggleProviderFilter: () => void;
   closeProviderFilter: () => void;
   isProviderFilterOpen: () => boolean;
@@ -172,10 +191,9 @@ let popover: {
 
 function buildDOM(): void {
   document.body.innerHTML = `
-    <button id="btn-providers">
+    <button id="btn-providers-row3">
       <span id="provider-hidden-badge" class="provider-hidden-badge"></span>
     </button>
-    <div id="filter-bar" class="hidden"></div>
     <div id="provider-filter-popover">
       <input type="text" id="provider-search-input" />
       <button id="btn-provider-popover-close">×</button>
@@ -258,27 +276,42 @@ describe('provider-filter popover', () => {
   describe('toggleProviderFilter', () => {
     it('otevře popover a přidá .visible třídu', async () => {
       // Init first (wires handlers and registers popover)
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
-      expect(document.getElementById('provider-filter-popover')!.classList.contains('visible')).toBe(false);
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
+      expect(
+        document.getElementById('provider-filter-popover')!.classList.contains('visible')
+      ).toBe(false);
 
       popover.toggleProviderFilter();
 
-      expect(document.getElementById('provider-filter-popover')!.classList.contains('visible')).toBe(true);
+      expect(
+        document.getElementById('provider-filter-popover')!.classList.contains('visible')
+      ).toBe(true);
     });
 
     it('zavře popover při druhém volání toggle', async () => {
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
 
       popover.toggleProviderFilter();
       popover.toggleProviderFilter();
 
-      expect(document.getElementById('provider-filter-popover')!.classList.contains('visible')).toBe(false);
+      expect(
+        document.getElementById('provider-filter-popover')!.classList.contains('visible')
+      ).toBe(false);
     });
 
     it('zavolá closeAllPopovers před otevřením', async () => {
       // Fresh re-import so closeAllPopovers hasn't been called yet by this instance
       popover = await import('../../../src/panel/components/provider-filter/popover');
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
       mockCloseAllPopovers.mockClear();
 
       popover.toggleProviderFilter();
@@ -291,29 +324,44 @@ describe('provider-filter popover', () => {
       // renderHttpFilterPills → refreshHttpFilterPillStates chain is exercised by openProviderFilter.
       state.allRequests = [createRequest({ status: 200 }), createRequest({ status: 200 })];
 
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
       popover.toggleProviderFilter();
 
       // Counts should be rendered from state.allRequests
-      const pill2xx = document.querySelector<HTMLElement>('#http-status-pills .hpill[data-prefix="2xx"]');
+      const pill2xx = document.querySelector<HTMLElement>(
+        '#http-status-pills .hpill[data-prefix="2xx"]'
+      );
       expect(pill2xx?.querySelector('.hpill-count')?.textContent).toBe('2');
     });
   });
 
   describe('closeProviderFilter', () => {
     it('skryje popover odstraněním .visible třídy', async () => {
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
 
       popover.toggleProviderFilter();
-      expect(document.getElementById('provider-filter-popover')!.classList.contains('visible')).toBe(true);
+      expect(
+        document.getElementById('provider-filter-popover')!.classList.contains('visible')
+      ).toBe(true);
 
       popover.closeProviderFilter();
 
-      expect(document.getElementById('provider-filter-popover')!.classList.contains('visible')).toBe(false);
+      expect(
+        document.getElementById('provider-filter-popover')!.classList.contains('visible')
+      ).toBe(false);
     });
 
     it('vyčistí search input při zavření', async () => {
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
 
       popover.toggleProviderFilter();
       document.getElementById('provider-search-input')!.value = 'GA4';
@@ -323,7 +371,10 @@ describe('provider-filter popover', () => {
     });
 
     it('obnoví .search-hidden na všech ppills po zavření', async () => {
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
 
       popover.toggleProviderFilter();
       // Simulate search hiding some pills
@@ -340,13 +391,19 @@ describe('provider-filter popover', () => {
 
   describe('isProviderFilterOpen', () => {
     it('vrací false když je popover zavřený', async () => {
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
 
       expect(popover.isProviderFilterOpen()).toBe(false);
     });
 
     it('vrací true když je popover otevřený', async () => {
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
       popover.toggleProviderFilter();
 
       expect(popover.isProviderFilterOpen()).toBe(true);
@@ -366,7 +423,10 @@ describe('provider-filter popover', () => {
         createRequest({ status: 503 }),
       ];
 
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
 
       const pills = document.querySelectorAll('#http-status-pills .hpill');
       expect(pills.length).toBe(4);
@@ -386,10 +446,17 @@ describe('provider-filter popover', () => {
         createRequest({ status: 404 }),
       ];
 
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
 
-      const pill2xx = document.querySelector<HTMLElement>('#http-status-pills .hpill[data-prefix="2xx"]');
-      const pill4xx = document.querySelector<HTMLElement>('#http-status-pills .hpill[data-prefix="4xx"]');
+      const pill2xx = document.querySelector<HTMLElement>(
+        '#http-status-pills .hpill[data-prefix="2xx"]'
+      );
+      const pill4xx = document.querySelector<HTMLElement>(
+        '#http-status-pills .hpill[data-prefix="4xx"]'
+      );
 
       expect(pill2xx?.querySelector('.hpill-count')?.textContent).toBe('3');
       expect(pill4xx?.querySelector('.hpill-count')?.textContent).toBe('1');
@@ -399,9 +466,14 @@ describe('provider-filter popover', () => {
       state.allRequests = [createRequest({ status: 200 })];
       state.filterStatus = '2xx';
 
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
 
-      const activePill = document.querySelector<HTMLElement>('#http-status-pills .hpill[data-prefix="2xx"]');
+      const activePill = document.querySelector<HTMLElement>(
+        '#http-status-pills .hpill[data-prefix="2xx"]'
+      );
       expect(activePill?.classList.contains('active')).toBe(true);
     });
 
@@ -412,7 +484,9 @@ describe('provider-filter popover', () => {
 
       popover.initProviderFilterPopover({ doApplyFilters, doUpdateActiveFilters });
 
-      const pill2xx = document.querySelector<HTMLElement>('#http-status-pills .hpill[data-prefix="2xx"]');
+      const pill2xx = document.querySelector<HTMLElement>(
+        '#http-status-pills .hpill[data-prefix="2xx"]'
+      );
       pill2xx?.click();
 
       expect(mockSetFilterStatus).toHaveBeenCalledWith('2xx');
@@ -428,7 +502,9 @@ describe('provider-filter popover', () => {
 
       popover.initProviderFilterPopover({ doApplyFilters, doUpdateActiveFilters });
 
-      const pill2xx = document.querySelector<HTMLElement>('#http-status-pills .hpill[data-prefix="2xx"]');
+      const pill2xx = document.querySelector<HTMLElement>(
+        '#http-status-pills .hpill[data-prefix="2xx"]'
+      );
       pill2xx?.click();
 
       expect(mockSetFilterStatus).toHaveBeenCalledWith('');
@@ -438,12 +514,12 @@ describe('provider-filter popover', () => {
 
   describe('HTTP method pills', () => {
     it('vyrenderuje GET a POST method pills', async () => {
-      state.allRequests = [
-        createRequest({ method: 'GET' }),
-        createRequest({ method: 'POST' }),
-      ];
+      state.allRequests = [createRequest({ method: 'GET' }), createRequest({ method: 'POST' })];
 
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
 
       const pills = document.querySelectorAll('#http-method-pills .hpill');
       expect(pills.length).toBe(2);
@@ -460,10 +536,17 @@ describe('provider-filter popover', () => {
         createRequest({ method: 'GET' }),
       ];
 
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
 
-      const pillGet = document.querySelector<HTMLElement>('#http-method-pills .hpill[data-method="GET"]');
-      const pillPost = document.querySelector<HTMLElement>('#http-method-pills .hpill[data-method="POST"]');
+      const pillGet = document.querySelector<HTMLElement>(
+        '#http-method-pills .hpill[data-method="GET"]'
+      );
+      const pillPost = document.querySelector<HTMLElement>(
+        '#http-method-pills .hpill[data-method="POST"]'
+      );
 
       expect(pillGet?.querySelector('.hpill-count')?.textContent).toBe('1');
       expect(pillPost?.querySelector('.hpill-count')?.textContent).toBe('2');
@@ -476,7 +559,9 @@ describe('provider-filter popover', () => {
 
       popover.initProviderFilterPopover({ doApplyFilters, doUpdateActiveFilters });
 
-      const pillPost = document.querySelector<HTMLElement>('#http-method-pills .hpill[data-method="POST"]');
+      const pillPost = document.querySelector<HTMLElement>(
+        '#http-method-pills .hpill[data-method="POST"]'
+      );
       pillPost?.click();
 
       expect(mockSetFilterMethod).toHaveBeenCalledWith('POST');
@@ -490,7 +575,10 @@ describe('provider-filter popover', () => {
 
   describe('search filtering', () => {
     it('přidá .search-hidden na ppill když název neodpovídá search', async () => {
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
       popover.toggleProviderFilter();
 
       // Create a provider pill
@@ -512,7 +600,10 @@ describe('provider-filter popover', () => {
     });
 
     it('neodstraní .search-hidden když název odpovídá', async () => {
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
       popover.toggleProviderFilter();
 
       const pill = document.createElement('div');
@@ -528,7 +619,10 @@ describe('provider-filter popover', () => {
     });
 
     it('je case-insensitive', async () => {
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
       popover.toggleProviderFilter();
 
       const pill = document.createElement('div');
@@ -544,7 +638,10 @@ describe('provider-filter popover', () => {
     });
 
     it('zobrazí všechny pills při prázdném search', async () => {
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
       popover.toggleProviderFilter();
 
       const pill = document.createElement('div');
@@ -560,7 +657,10 @@ describe('provider-filter popover', () => {
     });
 
     it('přidá .search-empty na .pgroup když všechny pills jsou skryté', async () => {
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
       popover.toggleProviderFilter();
 
       const group = document.createElement('div');
@@ -591,7 +691,10 @@ describe('provider-filter popover', () => {
       state.activeProviders.add('Meta Pixel');
       state.hiddenProviders.add('Meta Pixel');
 
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
       popover.toggleProviderFilter();
 
       // Create pills in DOM
@@ -636,7 +739,10 @@ describe('provider-filter popover', () => {
       state.activeProviders.add('GA4');
       state.activeProviders.add('Meta Pixel');
 
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
       popover.toggleProviderFilter();
 
       // Create pills
@@ -709,7 +815,10 @@ describe('provider-filter popover', () => {
 
   describe('close button', () => {
     it('skryje popover při kliknutí na close button', async () => {
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
       popover.toggleProviderFilter();
 
       expect(popover.isProviderFilterOpen()).toBe(true);
@@ -728,7 +837,10 @@ describe('provider-filter popover', () => {
     it('skryje popover při stisku Esc (přes registerPopover closeAllPopovers)', async () => {
       // Fresh module instance for this test
       popover = await import('../../../src/panel/components/provider-filter/popover');
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
       popover.toggleProviderFilter();
       expect(popover.isProviderFilterOpen()).toBe(true);
 
@@ -889,18 +1001,21 @@ describe('provider-filter popover', () => {
 
   describe('initProviderFilterPopover wiring', () => {
     it('zavolá registerPopover s názvem "provider-filter"', async () => {
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
 
-      expect(mockRegisterPopover).toHaveBeenCalledWith(
-        'provider-filter',
-        expect.any(Function)
-      );
+      expect(mockRegisterPopover).toHaveBeenCalledWith('provider-filter', expect.any(Function));
     });
 
     it('registerPopover close handler skryje popover', async () => {
       // Fresh module instance so the registered close is the first call
       popover = await import('../../../src/panel/components/provider-filter/popover');
-      popover.initProviderFilterPopover({ doApplyFilters: vi.fn(), doUpdateActiveFilters: vi.fn() });
+      popover.initProviderFilterPopover({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
 
       // Extract the registered close function from the first mock call
       const registeredClose = mockRegisterPopover.mock.calls[0][1] as () => void;

@@ -7,12 +7,13 @@ import {
   sendPageNavigation,
   type PanelWindow,
 } from './panel-bridge';
-import { initNetworkCapture, setCurrentPageUrl } from './network-capture';
+import { initNetworkCapture, setCurrentPageUrl, handleExtRequest } from './network-capture';
 import {
   sendDataLayerPushToPanel,
   sendDataLayerSourcesToPanel,
   flushDataLayerBuffer,
 } from './data-layer-relay';
+import { getScriptTracker } from './script-tracker';
 
 // ─── DEVTOOLS STATUS TRACKING ────────────────────────────────────────────────
 // Connect a named port to background so it can track whether DevTools are open.
@@ -35,7 +36,7 @@ type PortMsg = {
   type: string;
   sources?: unknown[];
   labels?: Record<string, string>;
-  data?: Record<string, unknown>;
+  data?: Record<string, unknown> & import('@/types/request').ParsedRequest;
   source?: string;
   pushIndex?: number;
   timestamp?: string;
@@ -59,6 +60,10 @@ function attachPortListener(port: chrome.runtime.Port): void {
         msg.sources as import('@/types/datalayer').DataLayerSource[],
         msg.labels as Record<string, string>
       );
+    }
+    // EXT_REQUEST delivered via port (BUG-7) — targeted instead of broadcast
+    if (msg.type === 'EXT_REQUEST' && msg.data) {
+      handleExtRequest(msg.data);
     }
     // Forward pause/resume from popup → panel window
     if (msg.type === 'RECORDING_PAUSED' || msg.type === 'RECORDING_RESUMED') {
@@ -120,6 +125,12 @@ chrome.devtools.panels.create('TagDragon', '', 'public/panel.html', (panel) => {
     panelWin.triggerReinject = () => {
       chrome.runtime.sendMessage({ type: 'INJECT_DATALAYER', tabId }).catch(() => {});
     };
+    // BUG-8: Lazy script tracker lifecycle. The tracker polls Performance
+    // Resource Timing every 2s — we don't want that running when the user
+    // never opens Stack View. Start is fired from StackView.activate(),
+    // stop from StackView.deactivate().
+    panelWin.startScriptTracking = () => getScriptTracker().start();
+    panelWin.stopScriptTracking = () => getScriptTracker().stop();
     // Flush any DataLayer pushes that arrived before the panel was visible
     flushDataLayerBuffer();
     // Flush panel-side pending requests that didn't render while panel was hidden
@@ -166,3 +177,8 @@ chrome.devtools.panels.create('TagDragon', '', 'public/panel.html', (panel) => {
 
 // Start listening for network requests
 initNetworkCapture();
+
+// NOTE: Script tracker (Script Tree / Stack View) starts lazily when the
+// user activates the Stack view — see panel.onShown wiring below.
+// Previously it polled every 2s from DevTools load, wasting CPU when
+// Stack View was never used (BUG-8).

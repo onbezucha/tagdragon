@@ -1,0 +1,39 @@
+/* ═════════════════════════════════════════════════════════════════════
+   RESPONSE TAB — METADATA + SYNTAX HIGHLIGHT
+   ═════════════════════════════════════════════════════════════════════ */
+
+.response-header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  padding: 8px 10px;
+  background: var(--bg-1);
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 4px;
+}
+
+.response-header-status {
+  font-weight: 700;
+}
+
+.response-header-status--ok { color: var(--green); }
+.response-header-status--redirect { color: var(--accent); }
+.response-header-status--error { color: var(--red); }
+.response-header-status--info { color: var(--text-2); }
+
+.response-header-time {
+  color: var(--text-1);
+}
+
+.response-header-size {
+  color: var(--text-2);
+}
+
+.response-truncation-warning {
+  padding: 4px 10px;
+  font-size: 10px;
+  color: var(--yellow);
+  background: rgba(251, 191, 36, 0.08);
+}

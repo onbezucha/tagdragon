@@ -3,19 +3,17 @@
    Extracted from public/panel.html inline <style>
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* === ROW 2 — CONTEXT TOOLBAR (34px) === */
+/* === ROW 2 — CONTEXT TOOLBAR (28px) — inside #unified-toolbar === */
 .context-toolbar {
   display: flex;
   align-items: center;
   padding: 0 8px;
-  background-color: var(--bg-0);
-  border-bottom: 3px solid var(--border-strong);
+  background-color: var(--bg-1);
   gap: var(--icon-gap-lg);
-  height: 34px;
-  grid-row: 2;
-  grid-column: 1;
+  height: 28px;
+  flex-shrink: 0;
   position: relative;
-  z-index: 10;
+  z-index: 9;
 }
 
 .toolbar-separator {
@@ -47,16 +45,46 @@ button svg {
 }
 
 /* Lucide icon sizing — override default 24×24 inline attributes */
-.tab-btn svg.lucide { width: 13px; height: 13px; }
-#btn-theme-toggle svg.lucide { width: 14px; height: 14px; }
+.tab-btn svg.lucide {
+  width: 13px;
+  height: 13px;
+}
+#btn-theme-toggle svg.lucide {
+  width: 14px;
+  height: 14px;
+}
 #btn-theme-toggle .theme-icon-sun svg.lucide,
-#btn-theme-toggle .theme-icon-moon svg.lucide { width: 14px; height: 14px; }
-#adobe-env-badge svg.lucide { width: 8px; height: 8px; }
-#btn-export svg.lucide, #dl-btn-export svg.lucide { width: 12px; height: 12px; }
-#btn-clear-filter svg.lucide { width: 12px; height: 12px; }
-#dl-clear-filter svg.lucide { width: 10px; height: 10px; }
-#btn-clear-network svg.lucide, #dl-btn-clear svg.lucide { width: 14px; height: 14px; }
-#btn-wrap-values svg.lucide, #btn-compact-rows svg.lucide { width: 14px; height: 14px; }
+#btn-theme-toggle .theme-icon-moon svg.lucide {
+  width: 14px;
+  height: 14px;
+}
+#adobe-env-badge svg.lucide {
+  width: 8px;
+  height: 8px;
+}
+#btn-export svg.lucide,
+#dl-btn-export svg.lucide {
+  width: 12px;
+  height: 12px;
+}
+#btn-clear-filter svg.lucide {
+  width: 12px;
+  height: 12px;
+}
+#dl-clear-filter svg.lucide {
+  width: 10px;
+  height: 10px;
+}
+#btn-clear-network svg.lucide,
+#dl-btn-clear svg.lucide {
+  width: 14px;
+  height: 14px;
+}
+#btn-wrap-values svg.lucide,
+#btn-compact-rows svg.lucide {
+  width: 14px;
+  height: 14px;
+}
 
 /* Theme toggle button */
 #btn-theme-toggle {

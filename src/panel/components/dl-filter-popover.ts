@@ -50,7 +50,7 @@ export function toggleDlFilterPopover(): void {
   else openDlFilterPopover();
 }
 
-export function openDlFilterPopover(): void {
+function openDlFilterPopover(): void {
   if (!ctx) return;
   closeAllPopovers();
   renderContent();

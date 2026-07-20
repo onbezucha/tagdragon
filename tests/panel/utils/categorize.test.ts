@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { categorizeParams, validateValue, parseAdobeEvents, parseAdobeProducts } from '@/panel/utils/categorize';
+import {
+  categorizeParams,
+  validateValue,
+  parseAdobeEvents,
+  parseAdobeProducts,
+} from '@/panel/utils/categorize';
 import type { CategoryMeta } from '@/types/categorized';
 
 describe('categorizeParams', () => {

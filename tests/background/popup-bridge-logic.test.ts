@@ -59,17 +59,19 @@ type StatsUpdate = {
   status: number;
 };
 
-function makeStats(overrides: Partial<{
-  tabId: number;
-  totalRequests: number;
-  totalSize: number;
-  totalDuration: number;
-  successCount: number;
-  providers: { name: string; color: string; count: number }[];
-  firstRequest: string | null;
-  lastRequest: string | null;
-  isPaused: boolean;
-}> = {}): ReturnType<typeof createEmptyStats> {
+function makeStats(
+  overrides: Partial<{
+    tabId: number;
+    totalRequests: number;
+    totalSize: number;
+    totalDuration: number;
+    successCount: number;
+    providers: { name: string; color: string; count: number }[];
+    firstRequest: string | null;
+    lastRequest: string | null;
+    isPaused: boolean;
+  }> = {}
+): ReturnType<typeof createEmptyStats> {
   return {
     tabId: 1,
     totalRequests: 0,
@@ -206,7 +208,13 @@ describe('accumulateStatsUpdate', () => {
 
   it('handles falsy update.size (undefined/zero)', () => {
     const stats = makeStats();
-    accumulateStatsUpdate(stats, { provider: 'P', color: '#000', size: 0, duration: 0, status: 200 });
+    accumulateStatsUpdate(stats, {
+      provider: 'P',
+      color: '#000',
+      size: 0,
+      duration: 0,
+      status: 200,
+    });
 
     expect(stats.totalSize).toBe(0);
   });
@@ -258,7 +266,7 @@ describe('buildPopupResponse', () => {
     const result = buildPopupResponse(stats, 1);
 
     expect(result.otherProvidersCount).toBe(3); // 8 total - 5 top = 3 others
-    expect(result.otherProvidersTotal).toBe(3);  // 3 providers * 1 count each
+    expect(result.otherProvidersTotal).toBe(3); // 3 providers * 1 count each
   });
 
   it('returns 0 avgDuration when no requests', () => {

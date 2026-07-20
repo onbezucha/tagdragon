@@ -95,10 +95,7 @@ describe('data-layer-main.ts — generation counter & re-inject prevention', () 
     });
 
     it('replays existing dataLayer items on first injection', async () => {
-      setupWindowWithDataLayer([
-        { event: 'page_view' },
-        { event: 'purchase', ecommerce: {} },
-      ]);
+      setupWindowWithDataLayer([{ event: 'page_view' }, { event: 'purchase', ecommerce: {} }]);
       await import('@/content/data-layer-main');
 
       const pushes = getDlPushes(getCalls(postMessageSpy));

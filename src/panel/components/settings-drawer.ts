@@ -31,8 +31,6 @@ export interface DrawerContext {
   getActiveView: () => 'network' | 'datalayer';
   doApplyFilters: () => void;
   doUpdateActiveFilters: () => void;
-  syncQuickButtons: () => void;
-  syncDlQuickButtons: () => void;
   applyWrapValuesClass: () => void;
   applyCompactRowsClass: () => void;
 }
@@ -281,6 +279,24 @@ function renderDisplaySection(): string {
   );
 }
 
+// ─── RENDER: APPEARANCE SECTION ─────────────────────────────────────────────
+
+function renderAppearanceSection(): string {
+  const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+  return sectionWrap(
+    'appearance',
+    'Appearance',
+    'appearance',
+    `
+      <label class="popover-checkbox-label${nd('wrapValues')}">
+        <input type="checkbox" class="popover-checkbox" id="cfg-theme-dark" ${isDark ? 'checked' : ''}>
+        <svg class="popover-label-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        Dark mode
+      </label>
+    `
+  );
+}
+
 // ─── RENDER: NETWORK LIMITS SECTION ──────────────────────────────────
 
 function renderNetworkLimitsSection(): string {
@@ -420,7 +436,7 @@ function renderTabContent(tab: DrawerTab): void {
   let html = '';
   switch (tab) {
     case 'network':
-      html = renderDisplaySection() + renderNetworkLimitsSection();
+      html = renderAppearanceSection() + renderDisplaySection() + renderNetworkLimitsSection();
       break;
     case 'datalayer':
       html = renderDlDisplaySection() + renderDlToolsSection() + renderDlLimitsSection();
@@ -437,22 +453,14 @@ function renderTabContent(tab: DrawerTab): void {
 function wireUpSectionControls(tab: DrawerTab): void {
   if (tab === 'network') {
     // Display
-    wireSelect('cfg-sort-order', 'sortOrder', () => ctx?.syncQuickButtons());
+    wireSelect('cfg-sort-order', 'sortOrder');
     wireCheckbox('cfg-show-empty-params', 'showEmptyParams', () => {
       refreshCurrentDetail();
     });
     wireCheckbox('cfg-wrap-values', 'wrapValues', () => {
-      ctx?.syncQuickButtons();
       ctx?.applyWrapValuesClass();
-      // Sync toolbar button active states
-      const val =
-        (document.getElementById('cfg-wrap-values') as HTMLInputElement)?.checked ?? false;
-      const $netBtn = document.getElementById('btn-wrap-values');
-      const $dlBtn = document.getElementById('dl-btn-wrap-values');
-      if ($netBtn) $netBtn.classList.toggle('active', val);
-      if ($dlBtn) $dlBtn.classList.toggle('active', val);
     });
-    wireCheckbox('cfg-auto-expand', 'autoExpand', () => ctx?.syncQuickButtons());
+    wireCheckbox('cfg-auto-expand', 'autoExpand');
     wireCheckbox('cfg-compact-rows', 'compactRows', () => ctx?.applyCompactRowsClass());
     wireCheckbox('cfg-section-accent-bar', 'sectionAccentBar');
     wireCheckbox('cfg-section-dim-others', 'sectionDimOthers', () => {
@@ -469,6 +477,8 @@ function wireUpSectionControls(tab: DrawerTab): void {
     // Limits
     wireSelect('cfg-max-requests', 'maxRequests');
     wireCheckbox('cfg-auto-prune', 'autoPrune');
+    // Appearance
+    wireThemeToggle();
   }
 
   if (tab === 'datalayer') {
@@ -480,7 +490,6 @@ function wireUpSectionControls(tab: DrawerTab): void {
     wireSelect('cfg-dl-sort-order', 'dlSortOrder', () => {
       const val = (document.getElementById('cfg-dl-sort-order') as HTMLSelectElement)?.value;
       if (val) dlState.setDlSortOrder(val as 'asc' | 'desc');
-      ctx?.syncDlQuickButtons();
     });
     wireCheckbox('cfg-dl-group-by-source', 'dlGroupBySource', () => {
       dlState.setDlGroupBySource(state.getConfig().dlGroupBySource);
@@ -494,6 +503,19 @@ function wireUpSectionControls(tab: DrawerTab): void {
 }
 
 // ─── WIRE HELPERS ─────────────────────────────────────────────────────────
+
+function wireThemeToggle(): void {
+  const el = document.getElementById('cfg-theme-dark') as HTMLInputElement | null;
+  if (!el) return;
+  el.addEventListener('change', () => {
+    if (el.checked) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+      document.documentElement.setAttribute('data-theme', 'light');
+    }
+    showSaveConfirm();
+  });
+}
 
 function wireSelect(id: string, key: keyof AppConfig, afterFn?: () => void): void {
   const el = document.getElementById(id) as HTMLSelectElement | null;
@@ -571,8 +593,6 @@ function wireFooterButtons(): void {
     state.resetConfig();
     dlState.initDlSortState();
     closeSettings();
-    ctx?.syncQuickButtons();
-    ctx?.syncDlQuickButtons();
     ctx?.applyWrapValuesClass();
     ctx?.applyCompactRowsClass();
     refreshCurrentDetail();
@@ -634,8 +654,6 @@ function wireFooterButtons(): void {
 
           dlState.initDlSortState();
           refreshContent();
-          ctx?.syncQuickButtons();
-          ctx?.syncDlQuickButtons();
           ctx?.applyWrapValuesClass();
           ctx?.applyCompactRowsClass();
         } catch (err) {
@@ -736,116 +754,89 @@ function rerenderValidationRules(): void {
 
 // ─── POPOVER VALIDATION ───────────────────────────────────────────────────
 
-function renderPopoverValidationRules(): void {
-  const $list = document.getElementById('cfg-val-rules-list');
-  if (!$list) return;
-
-  const rules = dlState.getValidationRules().filter((r) => !r.id.startsWith('custom-'));
-  $list.innerHTML = '';
-
-  rules.forEach((rule, index) => {
-    const row = document.createElement('div');
-    row.className = 'popover-filter-option validation-rule';
-    row.style.padding = '4px 12px';
-    row.dataset.index = String(index);
-
-    const priority = document.createElement('span');
-    priority.className = 'rule-priority';
-    priority.textContent = `#${index + 1}`;
-
-    const toggle = document.createElement('button');
-    toggle.className = `popover-footer-btn${rule.enabled ? ' active' : ''}`;
-    toggle.style.minWidth = '60px';
-    toggle.textContent = rule.enabled ? 'ON' : 'OFF';
-    toggle.addEventListener('click', () => {
-      rule.enabled = !rule.enabled;
-      toggle.textContent = rule.enabled ? 'ON' : 'OFF';
-      toggle.classList.toggle('active', rule.enabled);
-      void saveValidationRules(dlState.getValidationRules());
-      dispatchRevalidate();
-      updatePopoverValidationSummary();
-    });
-
-    const name = document.createElement('span');
-    name.style.cssText = 'font-size:11px;color:var(--text-1);flex:1;';
-    name.textContent = rule.name;
-
-    const moveUpBtn = document.createElement('button');
-    moveUpBtn.className = 'rule-move-btn rule-move-up';
-    moveUpBtn.textContent = '↑';
-    moveUpBtn.title = 'Move up';
-
-    const moveDownBtn = document.createElement('button');
-    moveDownBtn.className = 'rule-move-btn rule-move-down';
-    moveDownBtn.textContent = '↓';
-    moveDownBtn.title = 'Move down';
-
-    row.appendChild(priority);
-    row.appendChild(toggle);
-    row.appendChild(name);
-    row.appendChild(moveUpBtn);
-    row.appendChild(moveDownBtn);
-    $list.appendChild(row);
-  });
-
-  if (rules.length === 0) {
-    $list.innerHTML = '<div class="popover-empty-state">No preset rules</div>';
-  }
+// ValidationRuleShape is the minimum shape needed by buildRuleRow.
+// The actual rule object (with scope/checks) is not read here.
+interface ValidationRuleShape {
+  id: string;
+  name: string;
+  enabled: boolean;
 }
 
-function renderPopoverCustomRules(): void {
-  const $list = document.getElementById('cfg-val-custom-rules');
-  if (!$list) return;
+interface RuleRowOptions {
+  containerId: string;
+  isCustom: boolean;
+  /** Absolute index of the first rule of this list in the full rules array.
+   *  Preset rules: 0. Custom rules: presetCount. Used so move-up/move-down
+   *  swap adjacent entries in the full rules array, not just within the list. */
+  indexOffset: number;
+}
 
-  const rules = dlState.getValidationRules().filter((r) => r.id.startsWith('custom-'));
-  $list.innerHTML = '';
-
-  // Get the base index (preset rules count) to calculate priority for custom rules
-  const presetCount = dlState
-    .getValidationRules()
-    .filter((r) => !r.id.startsWith('custom-')).length;
-
-  rules.forEach((rule, index) => {
-    const row = document.createElement('div');
-    row.className = 'validation-rule';
+/**
+ * Build a single rule row (priority, toggle, name, move buttons, optional delete).
+ * Returns the row element with all listeners attached. The shared structure
+ * eliminates the ~80% duplication that existed between the preset and custom
+ * renderers.
+ */
+function buildRuleRow(
+  rule: ValidationRuleShape,
+  absoluteIndex: number,
+  isCustom: boolean
+): HTMLElement {
+  const row = document.createElement('div');
+  row.className = isCustom ? 'validation-rule' : 'popover-filter-option validation-rule';
+  if (isCustom) {
     row.style.cssText = 'display:flex;align-items:center;gap:4px;padding:4px 12px;';
-    row.dataset.index = String(presetCount + index);
+  } else {
+    row.style.padding = '4px 12px';
+  }
+  row.dataset.index = String(absoluteIndex);
 
-    const priority = document.createElement('span');
-    priority.className = 'rule-priority';
-    priority.textContent = `#${presetCount + index + 1}`;
+  const priority = document.createElement('span');
+  priority.className = 'rule-priority';
+  priority.textContent = `#${absoluteIndex + 1}`;
 
-    const toggle = document.createElement('button');
-    toggle.className = `popover-footer-btn${rule.enabled ? ' active' : ''}`;
-    toggle.style.minWidth = '60px';
+  const toggle = document.createElement('button');
+  toggle.className = `popover-footer-btn${rule.enabled ? ' active' : ''}`;
+  toggle.style.minWidth = '60px';
+  toggle.textContent = rule.enabled ? 'ON' : 'OFF';
+  toggle.addEventListener('click', () => {
+    rule.enabled = !rule.enabled;
     toggle.textContent = rule.enabled ? 'ON' : 'OFF';
-    toggle.addEventListener('click', () => {
-      rule.enabled = !rule.enabled;
-      toggle.textContent = rule.enabled ? 'ON' : 'OFF';
-      toggle.classList.toggle('active', rule.enabled);
-      void saveValidationRules(dlState.getValidationRules());
-      dispatchRevalidate();
-      updatePopoverValidationSummary();
-    });
+    toggle.classList.toggle('active', rule.enabled);
+    void saveValidationRules(dlState.getValidationRules());
+    dispatchRevalidate();
+    updatePopoverValidationSummary();
+  });
 
-    const name = document.createElement('span');
-    name.style.cssText =
-      'font-size:11px;color:var(--text-1);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
-    name.textContent = rule.name;
+  const name = document.createElement('span');
+  // Custom rules may have longer names — add overflow handling for them.
+  name.style.cssText = isCustom
+    ? 'font-size:11px;color:var(--text-1);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'
+    : 'font-size:11px;color:var(--text-1);flex:1;';
+  name.textContent = rule.name;
 
-    const moveUpBtn = document.createElement('button');
-    moveUpBtn.className = 'rule-move-btn rule-move-up';
-    moveUpBtn.textContent = '↑';
-    moveUpBtn.title = 'Move up';
+  const moveUpBtn = document.createElement('button');
+  moveUpBtn.className = 'rule-move-btn rule-move-up';
+  moveUpBtn.textContent = '↑';
+  moveUpBtn.title = 'Move up';
 
-    const moveDownBtn = document.createElement('button');
-    moveDownBtn.className = 'rule-move-btn rule-move-down';
-    moveDownBtn.textContent = '↓';
-    moveDownBtn.title = 'Move down';
+  const moveDownBtn = document.createElement('button');
+  moveDownBtn.className = 'rule-move-btn rule-move-down';
+  moveDownBtn.textContent = '↓';
+  moveDownBtn.title = 'Move down';
 
+  row.appendChild(priority);
+  row.appendChild(toggle);
+  row.appendChild(name);
+  row.appendChild(moveUpBtn);
+  row.appendChild(moveDownBtn);
+
+  // Custom rules also get a delete button (hidden by default until hover).
+  if (isCustom) {
     const deleteBtn = document.createElement('button');
     deleteBtn.textContent = '×';
     deleteBtn.className = 'rule-delete-btn';
+    deleteBtn.style.opacity = '0.5';
     deleteBtn.addEventListener('click', () => {
       const updated = dlState.getValidationRules().filter((r) => r.id !== rule.id);
       dlState.setValidationRules(updated);
@@ -860,14 +851,60 @@ function renderPopoverCustomRules(): void {
     deleteBtn.addEventListener('mouseleave', () => {
       deleteBtn.style.opacity = '0.5';
     });
-
-    row.appendChild(priority);
-    row.appendChild(toggle);
-    row.appendChild(name);
-    row.appendChild(moveUpBtn);
-    row.appendChild(moveDownBtn);
     row.appendChild(deleteBtn);
+  }
+
+  return row;
+}
+
+/**
+ * Render either the preset rule list or the custom rule list into the given
+ * container. Filters rules by ID prefix (preset vs custom), then calls
+ * buildRuleRow for each with the appropriate absolute index.
+ */
+function renderRuleList(opts: RuleRowOptions): void {
+  const $list = document.getElementById(opts.containerId);
+  if (!$list) return;
+
+  const allRules = dlState.getValidationRules();
+  const filtered = opts.isCustom
+    ? allRules.filter((r) => r.id.startsWith('custom-'))
+    : allRules.filter((r) => !r.id.startsWith('custom-'));
+
+  $list.innerHTML = '';
+
+  filtered.forEach((rule, i) => {
+    const absoluteIndex = opts.indexOffset + i;
+    const row = buildRuleRow(rule, absoluteIndex, opts.isCustom);
     $list.appendChild(row);
+  });
+
+  // Empty-state message for the preset list (no equivalent for custom —
+  // the "+ Add custom rule" button serves as the empty affordance).
+  if (filtered.length === 0 && !opts.isCustom) {
+    $list.innerHTML = '<div class="popover-empty-state">No preset rules</div>';
+  }
+}
+
+function renderPopoverValidationRules(): void {
+  renderRuleList({
+    containerId: 'cfg-val-rules-list',
+    isCustom: false,
+    indexOffset: 0,
+  });
+}
+
+function renderPopoverCustomRules(): void {
+  // Custom rules start after all preset rules in the full rules array,
+  // so move-up/move-down swap with the appropriate neighbor.
+  const presetCount = dlState
+    .getValidationRules()
+    .filter((r) => !r.id.startsWith('custom-')).length;
+
+  renderRuleList({
+    containerId: 'cfg-val-custom-rules',
+    isCustom: true,
+    indexOffset: presetCount,
   });
 }
 

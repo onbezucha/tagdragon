@@ -63,17 +63,39 @@ const closeAllPopovers = vi.fn();
 
 vi.mock('@/panel/utils/dom', () => ({
   DOM: {
-    get envBadge() { return mockEnvBadge; },
-    get envSeparator() { return mockEnvSeparator; },
-    get envPopover() { return mockEnvPopover; },
-    get envDetectedUrl() { return mockEnvDetectedUrl; },
-    get envDetectedType() { return mockEnvDetectedType; },
-    get envUrlDev() { return mockEnvUrlDev; },
-    get envUrlAcc() { return mockEnvUrlAcc; },
-    get envUrlProd() { return mockEnvUrlProd; },
-    get envApply() { return mockEnvApply; },
-    get envReset() { return mockEnvReset; },
-    get envHostname() { return mockEnvHostname; },
+    get envBadge() {
+      return mockEnvBadge;
+    },
+    get envSeparator() {
+      return mockEnvSeparator;
+    },
+    get envPopover() {
+      return mockEnvPopover;
+    },
+    get envDetectedUrl() {
+      return mockEnvDetectedUrl;
+    },
+    get envDetectedType() {
+      return mockEnvDetectedType;
+    },
+    get envUrlDev() {
+      return mockEnvUrlDev;
+    },
+    get envUrlAcc() {
+      return mockEnvUrlAcc;
+    },
+    get envUrlProd() {
+      return mockEnvUrlProd;
+    },
+    get envApply() {
+      return mockEnvApply;
+    },
+    get envReset() {
+      return mockEnvReset;
+    },
+    get envHostname() {
+      return mockEnvHostname;
+    },
   },
   qsa: vi.fn((selector: string) => {
     if (selector === '.env-select-btn') {
@@ -90,8 +112,19 @@ vi.mock('@/panel/utils/popover-manager', () => ({
 
 vi.mock('@/panel/state', () => ({
   adobeEnvState: {
-    detected: null as { url: string; hostname: string; environment: string; libraryId: string; type: string } | null,
-    config: null as { active: string; urls: Record<string, string>; originalUrl: string; updatedAt?: string } | null,
+    detected: null as {
+      url: string;
+      hostname: string;
+      environment: string;
+      libraryId: string;
+      type: string;
+    } | null,
+    config: null as {
+      active: string;
+      urls: Record<string, string>;
+      originalUrl: string;
+      updatedAt?: string;
+    } | null,
     selectedEnv: null as string | null,
   },
 }));
@@ -154,17 +187,39 @@ beforeEach(async () => {
   // Re-apply mocks after resetModules
   vi.doMock('@/panel/utils/dom', () => ({
     DOM: {
-      get envBadge() { return mockEnvBadge; },
-      get envSeparator() { return mockEnvSeparator; },
-      get envPopover() { return mockEnvPopover; },
-      get envDetectedUrl() { return mockEnvDetectedUrl; },
-      get envDetectedType() { return mockEnvDetectedType; },
-      get envUrlDev() { return mockEnvUrlDev; },
-      get envUrlAcc() { return mockEnvUrlAcc; },
-      get envUrlProd() { return mockEnvUrlProd; },
-      get envApply() { return mockEnvApply; },
-      get envReset() { return mockEnvReset; },
-      get envHostname() { return mockEnvHostname; },
+      get envBadge() {
+        return mockEnvBadge;
+      },
+      get envSeparator() {
+        return mockEnvSeparator;
+      },
+      get envPopover() {
+        return mockEnvPopover;
+      },
+      get envDetectedUrl() {
+        return mockEnvDetectedUrl;
+      },
+      get envDetectedType() {
+        return mockEnvDetectedType;
+      },
+      get envUrlDev() {
+        return mockEnvUrlDev;
+      },
+      get envUrlAcc() {
+        return mockEnvUrlAcc;
+      },
+      get envUrlProd() {
+        return mockEnvUrlProd;
+      },
+      get envApply() {
+        return mockEnvApply;
+      },
+      get envReset() {
+        return mockEnvReset;
+      },
+      get envHostname() {
+        return mockEnvHostname;
+      },
     },
     qsa: vi.fn((selector: string) => {
       if (selector === '.env-select-btn') {
@@ -327,9 +382,7 @@ describe('Adobe Environment Switcher DOM', () => {
     });
 
     it('parsuje production URL správně', () => {
-      const result = parseAdobeLibraryUrl(
-        'https://assets.adobedtm.com/launch-ENabc123.min.js'
-      );
+      const result = parseAdobeLibraryUrl('https://assets.adobedtm.com/launch-ENabc123.min.js');
       expect(result.environment).toBe('prod');
       expect(result.libraryId).toBe('abc123');
       expect(result.type).toBe('Adobe Tags');
@@ -348,10 +401,12 @@ describe('Adobe Environment Switcher DOM', () => {
     it('zobrazí badge když Adobe Launch je detekován', async () => {
       buildFixture();
       mocks.devtoolsEval.mockImplementation((_: string, cb: (result: unknown) => void) => {
-        cb(JSON.stringify({
-          url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
-          hostname: 'example.com',
-        }));
+        cb(
+          JSON.stringify({
+            url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
+            hostname: 'example.com',
+          })
+        );
       });
 
       await initAdobeEnvSwitcher();
@@ -360,7 +415,7 @@ describe('Adobe Environment Switcher DOM', () => {
       expect(mockEnvBadge!.classList.contains('hidden')).toBe(false);
     });
 
-    it('skryje badge když Adobe Launch není detekován', async () => {
+    it('zobrazí badge v idle stavu když Adobe Launch není detekován', async () => {
       buildFixture();
       mocks.devtoolsEval.mockImplementation((_: string, cb: (result: unknown) => void) => {
         cb(null); // No Adobe detected
@@ -368,16 +423,29 @@ describe('Adobe Environment Switcher DOM', () => {
 
       await initAdobeEnvSwitcher();
 
-      expect(mockEnvBadge!.classList.contains('hidden')).toBe(true);
+      // Badge must stay visible (no longer hidden when Adobe is absent).
+      expect(mockEnvBadge!.classList.contains('hidden')).toBe(false);
+
+      // Idle-state styling: neutral dot color, generic "Adobe" label, reduced
+      // opacity, default cursor, and a tooltip that signals "not detected".
+      const dot = mockEnvBadge!.querySelector('.env-badge-dot') as HTMLElement;
+      const label = mockEnvBadge!.querySelector('.env-badge-label') as HTMLElement;
+      expect(dot.style.background).toBe('var(--text-3)');
+      expect(label.textContent).toBe('Adobe');
+      expect(mockEnvBadge!.style.opacity).toBe('0.5');
+      expect(mockEnvBadge!.style.cursor).toBe('default');
+      expect(mockEnvBadge!.dataset.tooltip).toBe('Adobe environment not detected on this page');
     });
 
     it('zobrazí "PROD" jako default label', async () => {
       buildFixture();
       mocks.devtoolsEval.mockImplementation((_: string, cb: (result: unknown) => void) => {
-        cb(JSON.stringify({
-          url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
-          hostname: 'example.com',
-        }));
+        cb(
+          JSON.stringify({
+            url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
+            hostname: 'example.com',
+          })
+        );
       });
 
       await initAdobeEnvSwitcher();
@@ -393,10 +461,12 @@ describe('Adobe Environment Switcher DOM', () => {
     it('zobrazí separator když badge je visible', async () => {
       buildFixture();
       mocks.devtoolsEval.mockImplementation((_: string, cb: (result: unknown) => void) => {
-        cb(JSON.stringify({
-          url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
-          hostname: 'example.com',
-        }));
+        cb(
+          JSON.stringify({
+            url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
+            hostname: 'example.com',
+          })
+        );
       });
 
       await initAdobeEnvSwitcher();
@@ -423,10 +493,12 @@ describe('Adobe Environment Switcher DOM', () => {
     it('detekuje PROD URL v detected info', async () => {
       buildFixture();
       mocks.devtoolsEval.mockImplementation((_: string, cb: (result: unknown) => void) => {
-        cb(JSON.stringify({
-          url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
-          hostname: 'example.com',
-        }));
+        cb(
+          JSON.stringify({
+            url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
+            hostname: 'example.com',
+          })
+        );
       });
 
       await initAdobeEnvSwitcher();
@@ -442,10 +514,12 @@ describe('Adobe Environment Switcher DOM', () => {
     it('detekuje DEV URL v detected info', async () => {
       buildFixture();
       mocks.devtoolsEval.mockImplementation((_: string, cb: (result: unknown) => void) => {
-        cb(JSON.stringify({
-          url: 'https://assets.adobedtm.com/launch-ENabc123-development.min.js',
-          hostname: 'example.com',
-        }));
+        cb(
+          JSON.stringify({
+            url: 'https://assets.adobedtm.com/launch-ENabc123-development.min.js',
+            hostname: 'example.com',
+          })
+        );
       });
 
       await initAdobeEnvSwitcher();
@@ -460,10 +534,12 @@ describe('Adobe Environment Switcher DOM', () => {
     it('detekuje ACC/STAGING URL v detected info', async () => {
       buildFixture();
       mocks.devtoolsEval.mockImplementation((_: string, cb: (result: unknown) => void) => {
-        cb(JSON.stringify({
-          url: 'https://assets.adobedtm.com/launch-ENabc123-staging.min.js',
-          hostname: 'example.com',
-        }));
+        cb(
+          JSON.stringify({
+            url: 'https://assets.adobedtm.com/launch-ENabc123-staging.min.js',
+            hostname: 'example.com',
+          })
+        );
       });
 
       await initAdobeEnvSwitcher();
@@ -478,10 +554,12 @@ describe('Adobe Environment Switcher DOM', () => {
     it('zobrazí hostname v footer', async () => {
       buildFixture();
       mocks.devtoolsEval.mockImplementation((_: string, cb: (result: unknown) => void) => {
-        cb(JSON.stringify({
-          url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
-          hostname: 'www.mysite.com',
-        }));
+        cb(
+          JSON.stringify({
+            url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
+            hostname: 'www.mysite.com',
+          })
+        );
       });
 
       await initAdobeEnvSwitcher();
@@ -506,10 +584,12 @@ describe('Adobe Environment Switcher DOM', () => {
     it('DEV a ACC inputy jsou editable', async () => {
       buildFixture();
       mocks.devtoolsEval.mockImplementation((_: string, cb: (result: unknown) => void) => {
-        cb(JSON.stringify({
-          url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
-          hostname: 'example.com',
-        }));
+        cb(
+          JSON.stringify({
+            url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
+            hostname: 'example.com',
+          })
+        );
       });
 
       await initAdobeEnvSwitcher();
@@ -524,10 +604,12 @@ describe('Adobe Environment Switcher DOM', () => {
     it('enable Apply button když DEV input se změní', async () => {
       buildFixture();
       mocks.devtoolsEval.mockImplementation((_: string, cb: (result: unknown) => void) => {
-        cb(JSON.stringify({
-          url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
-          hostname: 'example.com',
-        }));
+        cb(
+          JSON.stringify({
+            url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
+            hostname: 'example.com',
+          })
+        );
       });
 
       await initAdobeEnvSwitcher();
@@ -555,10 +637,12 @@ describe('Adobe Environment Switcher DOM', () => {
     it('enable Apply button když ACC input se změní', async () => {
       buildFixture();
       mocks.devtoolsEval.mockImplementation((_: string, cb: (result: unknown) => void) => {
-        cb(JSON.stringify({
-          url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
-          hostname: 'example.com',
-        }));
+        cb(
+          JSON.stringify({
+            url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
+            hostname: 'example.com',
+          })
+        );
       });
 
       await initAdobeEnvSwitcher();
@@ -586,10 +670,12 @@ describe('Adobe Environment Switcher DOM', () => {
     it('PROD env je vždy enabled', async () => {
       buildFixture();
       mocks.devtoolsEval.mockImplementation((_: string, cb: (result: unknown) => void) => {
-        cb(JSON.stringify({
-          url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
-          hostname: 'example.com',
-        }));
+        cb(
+          JSON.stringify({
+            url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
+            hostname: 'example.com',
+          })
+        );
       });
 
       await initAdobeEnvSwitcher();
@@ -613,10 +699,12 @@ describe('Adobe Environment Switcher DOM', () => {
     it('Apply odešle SET_ADOBE_REDIRECT zprávu', async () => {
       buildFixture();
       mocks.devtoolsEval.mockImplementation((_: string, cb: (result: unknown) => void) => {
-        cb(JSON.stringify({
-          url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
-          hostname: 'example.com',
-        }));
+        cb(
+          JSON.stringify({
+            url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
+            hostname: 'example.com',
+          })
+        );
       });
 
       await initAdobeEnvSwitcher();
@@ -651,10 +739,12 @@ describe('Adobe Environment Switcher DOM', () => {
     it('Apply pro PROD odešle CLEAR_ADOBE_REDIRECT', async () => {
       buildFixture();
       mocks.devtoolsEval.mockImplementation((_: string, cb: (result: unknown) => void) => {
-        cb(JSON.stringify({
-          url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
-          hostname: 'example.com',
-        }));
+        cb(
+          JSON.stringify({
+            url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
+            hostname: 'example.com',
+          })
+        );
       });
 
       await initAdobeEnvSwitcher();
@@ -686,10 +776,12 @@ describe('Adobe Environment Switcher DOM', () => {
     it('Reset obnoví původní URL a odešle CLEAR_ADOBE_REDIRECT', async () => {
       buildFixture();
       mocks.devtoolsEval.mockImplementation((_: string, cb: (result: unknown) => void) => {
-        cb(JSON.stringify({
-          url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
-          hostname: 'example.com',
-        }));
+        cb(
+          JSON.stringify({
+            url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
+            hostname: 'example.com',
+          })
+        );
       });
 
       await initAdobeEnvSwitcher();
@@ -712,10 +804,12 @@ describe('Adobe Environment Switcher DOM', () => {
     it('Reset vyčistí DEV a ACC inputy', async () => {
       buildFixture();
       mocks.devtoolsEval.mockImplementation((_: string, cb: (result: unknown) => void) => {
-        cb(JSON.stringify({
-          url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
-          hostname: 'example.com',
-        }));
+        cb(
+          JSON.stringify({
+            url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
+            hostname: 'example.com',
+          })
+        );
       });
 
       await initAdobeEnvSwitcher();
@@ -765,10 +859,12 @@ describe('Adobe Environment Switcher DOM', () => {
     it('badge click otevře popover', async () => {
       buildFixture();
       mocks.devtoolsEval.mockImplementation((_: string, cb: (result: unknown) => void) => {
-        cb(JSON.stringify({
-          url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
-          hostname: 'example.com',
-        }));
+        cb(
+          JSON.stringify({
+            url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
+            hostname: 'example.com',
+          })
+        );
       });
 
       await initAdobeEnvSwitcher();
@@ -789,10 +885,12 @@ describe('Adobe Environment Switcher DOM', () => {
     it.skip('badge click toggle zavře popover když je open', async () => {
       buildFixture();
       mocks.devtoolsEval.mockImplementation((_: string, cb: (result: unknown) => void) => {
-        cb(JSON.stringify({
-          url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
-          hostname: 'example.com',
-        }));
+        cb(
+          JSON.stringify({
+            url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
+            hostname: 'example.com',
+          })
+        );
       });
 
       await initAdobeEnvSwitcher();
@@ -815,10 +913,12 @@ describe('Adobe Environment Switcher DOM', () => {
     it('ukládá konfiguraci do chrome.storage.local', async () => {
       buildFixture();
       mocks.devtoolsEval.mockImplementation((_: string, cb: (result: unknown) => void) => {
-        cb(JSON.stringify({
-          url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
-          hostname: 'example.com',
-        }));
+        cb(
+          JSON.stringify({
+            url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
+            hostname: 'example.com',
+          })
+        );
       });
 
       await initAdobeEnvSwitcher();

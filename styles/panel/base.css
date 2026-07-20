@@ -7,12 +7,18 @@
   box-sizing: border-box;
 }
 
-html, body {
+html,
+body {
   margin: 0;
   padding: 0;
   height: 100%;
   width: 100%;
-  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family:
+    'IBM Plex Sans',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
   font-size: 13px;
   line-height: 1.4;
   color: var(--text-0);
@@ -22,7 +28,8 @@ html, body {
 body {
   display: grid;
   grid-template-columns: 1fr;
-  grid-template-rows: 32px 34px auto 1fr 24px 2px;
+  /* Unified toolbar (88px = 3 × 28px rows + 4px collapse handle) replaces rows 1-4 */
+  grid-template-rows: 88px auto 1fr 24px 2px;
   gap: 0;
   overflow: hidden;
 }
@@ -33,11 +40,12 @@ body.paused #status-bar {
 }
 
 /* Smooth theme transition */
-body, 
+body,
 body * {
-  transition: background-color 200ms var(--ease), 
-              border-color 200ms var(--ease),
-              color 200ms var(--ease);
+  transition:
+    background-color 200ms var(--ease),
+    border-color 200ms var(--ease),
+    color 200ms var(--ease);
 }
 
 /* Disable transitions on initial load */

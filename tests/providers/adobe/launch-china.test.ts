@@ -5,15 +5,21 @@ import { adobeLaunchChina } from '../../../src/providers/adobe/launch-china';
 
 describe('pattern matching', () => {
   it('matches assets.adobedc.cn domain', () => {
-    expect(adobeLaunchChina.pattern.test('https://assets.adobedc.cn/launch-ENabc123.min.js')).toBe(true);
+    expect(adobeLaunchChina.pattern.test('https://assets.adobedc.cn/launch-ENabc123.min.js')).toBe(
+      true
+    );
   });
 
   it('matches with production environment', () => {
-    expect(adobeLaunchChina.pattern.test('https://assets.adobedc.cn/launch-ENf123456.min.js')).toBe(true);
+    expect(adobeLaunchChina.pattern.test('https://assets.adobedc.cn/launch-ENf123456.min.js')).toBe(
+      true
+    );
   });
 
   it('does NOT match global Adobe DTM domain', () => {
-    expect(adobeLaunchChina.pattern.test('https://assets.adobedtm.com/abc123/def456/satelliteLib.js')).toBe(false);
+    expect(
+      adobeLaunchChina.pattern.test('https://assets.adobedtm.com/abc123/def456/satelliteLib.js')
+    ).toBe(false);
   });
 
   it('does NOT match generic adobe.com URLs', () => {

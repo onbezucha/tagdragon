@@ -7,17 +7,13 @@ describe('Adobe Analytics Provider', () => {
   describe('pattern matching', () => {
     it('matches .sc.omtrdc.net domain', () => {
       expect(
-        adobeAA.pattern.test(
-          'https://company.sc.omtrdc.net/b/ss/account/0/hit1.gif?pageName=Home'
-        )
+        adobeAA.pattern.test('https://company.sc.omtrdc.net/b/ss/account/0/hit1.gif?pageName=Home')
       ).toBe(true);
     });
 
     it('matches .2o7.net legacy domain', () => {
       expect(
-        adobeAA.pattern.test(
-          'https://company.2o7.net/b/ss/account/0/hit1.gif?pageName=Products'
-        )
+        adobeAA.pattern.test('https://company.2o7.net/b/ss/account/0/hit1.gif?pageName=Products')
       ).toBe(true);
     });
 
@@ -30,29 +26,19 @@ describe('Adobe Analytics Provider', () => {
     });
 
     it('matches .demdex.net for Audience Manager', () => {
-      expect(
-        adobeAA.pattern.test(
-          'https://dpm.demdex.net/ibs:dpid=1&dpuuid=user123'
-        )
-      ).toBe(true);
+      expect(adobeAA.pattern.test('https://dpm.demdex.net/ibs:dpid=1&dpuuid=user123')).toBe(true);
     });
 
     it('does NOT match omtrdc.net without .sc. prefix', () => {
-      expect(
-        adobeAA.pattern.test('https://company.omtrdc.net/something')
-      ).toBe(false);
+      expect(adobeAA.pattern.test('https://company.omtrdc.net/something')).toBe(false);
     });
 
     it('does NOT match unrelated adobe URLs', () => {
-      expect(
-        adobeAA.pattern.test('https://www.adobe.com/products/analytics.html')
-      ).toBe(false);
+      expect(adobeAA.pattern.test('https://www.adobe.com/products/analytics.html')).toBe(false);
     });
 
     it('does NOT match arbitrary URLs', () => {
-      expect(
-        adobeAA.pattern.test('https://example.com/page?param=value')
-      ).toBe(false);
+      expect(adobeAA.pattern.test('https://example.com/page?param=value')).toBe(false);
     });
   });
 
@@ -141,7 +127,9 @@ describe('Adobe Analytics Provider', () => {
         'https://company.sc.omtrdc.net/b/ss/rs/0/hit1.gif?c.pageType=error&c.userType=member',
         undefined
       );
-      expect(result['Context data']).toBe(JSON.stringify({ pageType: 'error', userType: 'member' }));
+      expect(result['Context data']).toBe(
+        JSON.stringify({ pageType: 'error', userType: 'member' })
+      );
     });
 
     it('does not include empty context data key', () => {

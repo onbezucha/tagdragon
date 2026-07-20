@@ -54,7 +54,7 @@ function updateThemeUI(): void {
   lightBtn?.classList.toggle('active', currentTheme === 'light');
 }
 
-function toggleTheme(): void {
+export function toggleTheme(): void {
   const next: Theme = currentTheme === 'dark' ? 'light' : 'dark';
   applyTheme(next, true);
   void saveTheme(next);
@@ -72,9 +72,5 @@ export async function initTheme(): Promise<void> {
   document.getElementById('theme-light')?.addEventListener('click', () => {
     applyTheme('light', true);
     void saveTheme('light');
-  });
-
-  document.getElementById('btn-theme-toggle')?.addEventListener('click', () => {
-    toggleTheme();
   });
 }

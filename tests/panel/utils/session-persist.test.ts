@@ -77,10 +77,7 @@ describe('session-persist', () => {
 
     it('returns empty array when items are missing required fields', async () => {
       const { loadPersistedRequests } = await importModule();
-      const invalidItems = [
-        { id: 1, url: 'https://example.com' },
-        { id: 2 },
-      ];
+      const invalidItems = [{ id: 1, url: 'https://example.com' }, { id: 2 }];
       sessionStorage.setItem('tagdragon_requests_42', JSON.stringify(invalidItems));
       const result = loadPersistedRequests();
       expect(result).toEqual([]);

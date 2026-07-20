@@ -4,7 +4,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 #status-bar {
-  grid-row: 5;
+  grid-row: 4; /* Unified toolbar takes row 1, filter-bar row 2, main row 3 */
   grid-column: 1;
   display: flex;
   align-items: center;

@@ -50,7 +50,7 @@ export function updateGroupStates(): void {
 // ─── HIDDEN COUNT BADGE ───────────────────────────────────────────────────────
 
 /**
- * Update the hidden count badge on the #btn-providers button.
+ * Update the hidden count badge on the #btn-providers-row3 button.
  */
 export function updateHiddenBadge(): void {
   const hiddenProviders = getHiddenProviders();

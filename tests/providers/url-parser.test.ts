@@ -16,7 +16,9 @@ describe('getParams', () => {
     });
 
     it('parses URL-encoded values', () => {
-      const result = getParams('https://example.com/track?name=John%20Doe&email=test%40example.com');
+      const result = getParams(
+        'https://example.com/track?name=John%20Doe&email=test%40example.com'
+      );
       expect(result.name).toBe('John Doe');
       expect(result.email).toBe('test@example.com');
     });
@@ -31,28 +33,22 @@ describe('getParams', () => {
 
   describe('POST body parsing', () => {
     it('merges POST body over URL params', () => {
-      const result = getParams(
-        'https://example.com/track?page=home',
-        'page=override&extra=yes'
-      );
+      const result = getParams('https://example.com/track?page=home', 'page=override&extra=yes');
       expect(result.page).toBe('override');
       expect(result.extra).toBe('yes');
     });
 
     it('handles object postBody by converting to URL-encoded', () => {
-      const result = getParams(
-        'https://example.com/track',
-        { key1: 'value1', key2: 'value2' }
-      );
+      const result = getParams('https://example.com/track', { key1: 'value1', key2: 'value2' });
       expect(result.key1).toBe('value1');
       expect(result.key2).toBe('value2');
     });
 
     it('handles HAR format postBody with text', () => {
-      const result = getParams(
-        'https://example.com/track',
-        { text: 'event=test&source=ga', mimeType: 'application/x-www-form-urlencoded' }
-      );
+      const result = getParams('https://example.com/track', {
+        text: 'event=test&source=ga',
+        mimeType: 'application/x-www-form-urlencoded',
+      });
       expect(result.event).toBe('test');
       expect(result.source).toBe('ga');
     });
@@ -91,7 +87,10 @@ describe('getParams', () => {
     it('stringifies arrays in JSON POST body', () => {
       const result = getParams(
         'https://api.segment.io/v1/t/abc123',
-        JSON.stringify({ events: [{ type: 'page_view' }], integrations: { Amplitude: false, Mixpanel: true } })
+        JSON.stringify({
+          events: [{ type: 'page_view' }],
+          integrations: { Amplitude: false, Mixpanel: true },
+        })
       );
       expect(result.events).toBe('[{"type":"page_view"}]');
       expect(result.events).not.toBe('[object Object]');

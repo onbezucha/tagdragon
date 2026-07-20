@@ -3,6 +3,7 @@
 import { COPY_SVG } from '@/shared/constants';
 import { esc } from '../utils/format';
 import { validateValue, parseAdobeEvents, parseAdobeProducts } from '../utils/categorize';
+import { getEventTypeCategory } from '../utils/decoded-copy';
 import type { CategoryMeta } from '@/types/categorized';
 import type { CategorizedParams } from '@/types/categorized';
 import { getConfig } from '@/panel/state';
@@ -176,16 +177,44 @@ function renderNormalParam(key: string, value: unknown, categoryMeta?: CategoryM
   if (validation.warning) {
     valueDisplay = `<span class="warning-icon">${validation.icon}</span>${esc(validation.warning)}`;
   } else {
-    valueDisplay = esc(valueStr);
+    // Click-to-copy: wrap value in a copyable span. The detail-pane event delegation
+    // handles .param-value-copyable clicks → clipboard + visual feedback.
+    valueDisplay = `<span class="param-value-copyable" data-copy="${esc(valueStr)}">${esc(valueStr)}</span>`;
   }
+
+  const typeBadge = renderTypeIndicator(key, value);
 
   return `
     <div class="param-row">
-      <div class="param-key">${esc(key)}</div>
+      <div class="param-key">${esc(key)}${typeBadge}</div>
       <div class="param-value decoded ${validation.warning ? 'missing' : ''}">
         ${valueDisplay}
       </div>
       <button class="param-copy-btn" data-copy="${esc(valueStr)}" aria-label="Copy value">${COPY_SVG}</button>
     </div>
   `;
+}
+
+/**
+ * Render a type-indicator badge if the key is an event-type classifier.
+ * Returns empty string for non-event keys.
+ */
+function renderTypeIndicator(key: string, value: unknown): string {
+  const eventTypeKeys = ['eventtype', 'en', 'event_name', 'requesttype', 'event'];
+  if (!eventTypeKeys.includes(key.toLowerCase())) return '';
+
+  const category = getEventTypeCategory(String(value ?? ''), {});
+  if (!category) return '';
+
+  const labels: Record<string, string> = {
+    page: 'PAGE',
+    interact: 'INTERACT',
+    identity: 'IDENTITY',
+  };
+  const classes: Record<string, string> = {
+    page: 'type-page',
+    interact: 'type-interact',
+    identity: 'type-identity',
+  };
+  return `<span class="type-indicator ${classes[category]}">${labels[category]}</span>`;
 }

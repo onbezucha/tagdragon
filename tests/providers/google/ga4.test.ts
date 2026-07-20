@@ -6,47 +6,31 @@ describe('GA4 Provider', () => {
 
   describe('pattern matching', () => {
     it('matches google-analytics.com/g/collect', () => {
-      expect(
-        ga4.pattern.test(
-          'https://www.google-analytics.com/g/collect?v=2&tid=G-ABC123'
-        )
-      ).toBe(true);
+      expect(ga4.pattern.test('https://www.google-analytics.com/g/collect?v=2&tid=G-ABC123')).toBe(
+        true
+      );
     });
 
     it('matches analytics.google.com/g/collect', () => {
-      expect(
-        ga4.pattern.test(
-          'https://analytics.google.com/g/collect?v=2&tid=G-XYZ'
-        )
-      ).toBe(true);
+      expect(ga4.pattern.test('https://analytics.google.com/g/collect?v=2&tid=G-XYZ')).toBe(true);
     });
 
     it('matches server-side GTM custom domain (/g/collect?v=2)', () => {
-      expect(
-        ga4.pattern.test(
-          'https://custom.example.com/g/collect?v=2&tid=G-TEST'
-        )
-      ).toBe(true);
+      expect(ga4.pattern.test('https://custom.example.com/g/collect?v=2&tid=G-TEST')).toBe(true);
     });
 
     it('does NOT match Universal Analytics (v=1)', () => {
-      expect(
-        ga4.pattern.test(
-          'https://www.google-analytics.com/collect?v=1&tid=UA-123-456'
-        )
-      ).toBe(false);
+      expect(ga4.pattern.test('https://www.google-analytics.com/collect?v=1&tid=UA-123-456')).toBe(
+        false
+      );
     });
 
     it('does NOT match unrelated Google URLs', () => {
-      expect(
-        ga4.pattern.test('https://www.google.com/search?q=test')
-      ).toBe(false);
+      expect(ga4.pattern.test('https://www.google.com/search?q=test')).toBe(false);
     });
 
     it('does NOT match GA4 URL without v=2 on custom domain', () => {
-      expect(
-        ga4.pattern.test('https://custom.example.com/g/collect?tid=G-TEST')
-      ).toBe(false);
+      expect(ga4.pattern.test('https://custom.example.com/g/collect?tid=G-TEST')).toBe(false);
     });
   });
 

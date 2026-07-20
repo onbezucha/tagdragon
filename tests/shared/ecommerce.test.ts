@@ -87,22 +87,22 @@ describe('detectEcommerceType', () => {
   });
 
   describe('edge cases', () => {
-    it("returns null for non-ecommerce event", () => {
+    it('returns null for non-ecommerce event', () => {
       const result = detectEcommerceType({ event: 'page_view' });
       expect(result).toBe(null);
     });
 
-    it("returns null for empty object", () => {
+    it('returns null for empty object', () => {
       const result = detectEcommerceType({});
       expect(result).toBe(null);
     });
 
-    it("event-name detection takes priority over ecommerce object", () => {
+    it('event-name detection takes priority over ecommerce object', () => {
       const result = detectEcommerceType({ event: 'purchase', ecommerce: { checkout: {} } });
       expect(result).toBe('purchase');
     });
 
-    it("handles missing event key gracefully", () => {
+    it('handles missing event key gracefully', () => {
       const result = detectEcommerceType({ ecommerce: { items: [] } });
       expect(result).toBe('impression');
     });

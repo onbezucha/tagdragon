@@ -26,7 +26,8 @@ import {
   ensureProviderPill,
   refreshHttpFilterPillStates,
   resetProviderCounts,
-  setProviderCounts,
+  incrementProviderCount,
+  decrementProviderCount,
 } from '../components/provider-filter';
 import { doApplyFilters, doUpdateActiveFilters } from './filter-callbacks';
 import {
@@ -40,9 +41,6 @@ import { USER_ID_PARAM_KEYS } from '@/shared/constants';
 
 /** Incremental navId → request count. Updated on add/prune/clear. */
 const _navRequestCounts = new Map<string, number>();
-
-/** Incremental provider name → count. Updated on add/prune/clear. */
-const _providerCounts: Record<string, number> = {};
 
 // ─── REQUEST INDEXING ─────────────────────────────────────────────────────────
 
@@ -94,9 +92,7 @@ function pruneIfNeeded(): void {
       else _navRequestCounts.set(r._pageNavId, current - 1);
     }
     // Decrement provider count
-    const pCount = _providerCounts[r.provider] ?? 0;
-    if (pCount <= 1) delete _providerCounts[r.provider];
-    else _providerCounts[r.provider] = pCount - 1;
+    decrementProviderCount(r.provider);
   }
 
   // Clean up heavy data for pruned requests
@@ -161,30 +157,6 @@ function pruneIfNeeded(): void {
   const totalDuration = Math.max(0, stats.totalDuration - removedDuration);
 
   // Use incrementally maintained provider counts
-  setProviderCounts(_providerCounts);
-
-  // Update provider pill counts and group badges in DOM
-  const groupList = DOM.providerGroupList;
-  const pills = groupList?.querySelectorAll('.ppill') ?? [];
-  pills.forEach((pill) => {
-    const provider = (pill as HTMLElement).dataset.provider!;
-    const count = _providerCounts[provider] || 0;
-    const countEl = pill.querySelector('.ppill-count') as HTMLElement;
-    if (countEl) countEl.textContent = String(count);
-  });
-  if (groupList) {
-    groupList.querySelectorAll('.pgroup').forEach((group) => {
-      const $badge = group.querySelector('.pgroup-count') as HTMLElement;
-      if (!$badge) return;
-      let total = 0;
-      group.querySelectorAll('.ppill').forEach((pill) => {
-        const provider = (pill as HTMLElement).dataset.provider!;
-        total += _providerCounts[provider] || 0;
-      });
-      $badge.textContent = total > 0 ? String(total) : '';
-    });
-  }
-
   state.updateStats(visibleCount, totalSize, totalDuration);
   showPruneNotification(removeCount);
 
@@ -320,7 +292,6 @@ function clearNetworkData(): void {
 
   // Reset incremental counts
   _navRequestCounts.clear();
-  for (const k of Object.keys(_providerCounts)) delete _providerCounts[k];
 
   // Clear visible row cache after network clear
   clearVisibleCache();
@@ -352,7 +323,7 @@ function restorePersistedRequests(): void {
     if (data._pageNavId) {
       _navRequestCounts.set(data._pageNavId, (_navRequestCounts.get(data._pageNavId) ?? 0) + 1);
     }
-    _providerCounts[data.provider] = (_providerCounts[data.provider] ?? 0) + 1;
+    incrementProviderCount(data.provider);
 
     const isVisible = !state.isProviderHidden(data.provider) && matchesFilter(data);
     if (isVisible) {
@@ -527,7 +498,7 @@ function receiveRequest(data: ParsedRequest): void {
     if (data._pageNavId) {
       _navRequestCounts.set(data._pageNavId, (_navRequestCounts.get(data._pageNavId) ?? 0) + 1);
     }
-    _providerCounts[data.provider] = (_providerCounts[data.provider] ?? 0) + 1;
+    incrementProviderCount(data.provider);
     scheduleSaveRequests(state.getAllRequests());
 
     // Memory budget check

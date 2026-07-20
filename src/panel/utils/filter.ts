@@ -48,10 +48,18 @@ export function matchesFilter(data: ParsedRequest): boolean {
   const filterMethod = state.getFilterMethod();
   const filterHasParam = state.getFilterHasParam();
 
-  // Text search – supports /regex/flags syntax, falls back to plain text
+  // Text search – supports /regex/flags syntax, falls back to plain text.
+  // BUG-9: stricter heuristic — require valid regex flags and a short tail
+  // so URL paths like '/page/view' are not mistakenly parsed as regex.
   if (filterText) {
+    const lastSlash = filterText.lastIndexOf('/');
+    const flagsPart = filterText.slice(lastSlash + 1);
     const isRegex =
-      filterText.length > 2 && filterText[0] === '/' && filterText.lastIndexOf('/') > 0;
+      filterText.length > 2 &&
+      filterText[0] === '/' &&
+      lastSlash > 0 &&
+      /^[gimsuy]*$/.test(flagsPart) && // only valid regex flags after last slash
+      filterText.length - lastSlash <= 7; // flags segment is short (max "gimsuy")
 
     if (isRegex) {
       const lastSlash = filterText.lastIndexOf('/');

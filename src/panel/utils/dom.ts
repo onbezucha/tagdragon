@@ -51,6 +51,7 @@ interface DOMRefs {
   readonly tabBadgeDatalayer: HTMLElement | null;
   readonly networkContext: HTMLElement | null;
   readonly datalayerContext: HTMLElement | null;
+  readonly viewModeSwitcher: HTMLElement | null; // Phase 6: Network-only sub-toolbar
   // ─── NETWORK REFS ───────────────────────────────────────────────────────
   readonly list: HTMLElement | null;
   readonly empty: HTMLElement | null;
@@ -93,13 +94,15 @@ interface DOMRefs {
   readonly infoPopover: HTMLElement | null;
   readonly btnInfo: HTMLElement | null;
   readonly infoProviderGroups: HTMLElement | null;
+  // ─── TOOLBAR REFS (Navbar v3 — Row 1) ─────────────────────────────────
+  readonly btnClear: HTMLElement | null;
+  readonly captureStatus: HTMLElement | null;
   // ─── DATALAYER REFS ─────────────────────────────────────────────────────
   readonly dlPushList: HTMLElement | null;
   readonly dlDetailPane: HTMLElement | null;
   readonly dlEmptyState: HTMLElement | null;
   readonly dlFilterInput: HTMLInputElement | null;
 
-  readonly dlBtnExport: HTMLElement | null;
   readonly dlView: HTMLElement | null;
   readonly dlFilterBar: HTMLElement | null;
   readonly dlDetailContent: HTMLElement | null;
@@ -123,6 +126,7 @@ let _tabBadgeNetwork: HTMLElement | null | undefined;
 let _tabBadgeDatalayer: HTMLElement | null | undefined;
 let _networkContext: HTMLElement | null | undefined;
 let _datalayerContext: HTMLElement | null | undefined;
+let _viewModeSwitcher: HTMLElement | null | undefined; // Phase 6
 let _list: HTMLElement | null | undefined;
 let _empty: HTMLElement | null | undefined;
 let _detail: HTMLElement | null | undefined;
@@ -164,12 +168,13 @@ let _consentPopover: HTMLElement | null | undefined;
 let _infoPopover: HTMLElement | null | undefined;
 let _btnInfo: HTMLElement | null | undefined;
 let _infoProviderGroups: HTMLElement | null | undefined;
+let _btnClear: HTMLElement | null | undefined;
+let _captureStatus: HTMLElement | null | undefined;
 let _dlPushList: HTMLElement | null | undefined;
 let _dlDetailPane: HTMLElement | null | undefined;
 let _dlEmptyState: HTMLElement | null | undefined;
 let _dlFilterInput: HTMLInputElement | null | undefined;
 
-let _dlBtnExport: HTMLElement | null | undefined;
 let _dlView: HTMLElement | null | undefined;
 let _dlFilterBar: HTMLElement | null | undefined;
 let _dlDetailContent: HTMLElement | null | undefined;
@@ -204,6 +209,11 @@ export const DOM: DOMRefs = {
   get datalayerContext() {
     if (_datalayerContext === undefined) _datalayerContext = $('datalayer-context');
     return _datalayerContext;
+  },
+  get viewModeSwitcher() {
+    // Phase 6: view-mode sub-toolbar (Network only)
+    if (_viewModeSwitcher === undefined) _viewModeSwitcher = $('view-mode-switcher');
+    return _viewModeSwitcher;
   },
   // ─── NETWORK REFS ───────────────────────────────────────────────────────
   get list() {
@@ -296,7 +306,8 @@ export const DOM: DOMRefs = {
     return _activeFilters;
   },
   get btnProviders() {
-    if (_btnProviders === undefined) _btnProviders = $('btn-providers');
+    // Phase 6: filter button moved from Row 2 (#btn-providers) to Row 3 (#btn-providers-row3)
+    if (_btnProviders === undefined) _btnProviders = $('btn-providers-row3');
     return _btnProviders;
   },
   get filterBar() {
@@ -371,6 +382,15 @@ export const DOM: DOMRefs = {
     if (_infoProviderGroups === undefined) _infoProviderGroups = $('info-provider-groups');
     return _infoProviderGroups;
   },
+  // ─── TOOLBAR REFS (Navbar v3 — Row 1) ─────────────────────────────────
+  get btnClear() {
+    if (_btnClear === undefined) _btnClear = $('btn-clear');
+    return _btnClear;
+  },
+  get captureStatus() {
+    if (_captureStatus === undefined) _captureStatus = $('capture-status');
+    return _captureStatus;
+  },
   // ─── DATALAYER REFS ─────────────────────────────────────────────────────
   get dlPushList() {
     if (_dlPushList === undefined) _dlPushList = $('dl-push-list');
@@ -389,10 +409,6 @@ export const DOM: DOMRefs = {
     return _dlFilterInput;
   },
 
-  get dlBtnExport() {
-    if (_dlBtnExport === undefined) _dlBtnExport = $('dl-btn-export');
-    return _dlBtnExport;
-  },
   get dlView() {
     if (_dlView === undefined) _dlView = $('datalayer-view');
     return _dlView;

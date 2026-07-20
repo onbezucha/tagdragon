@@ -1,6 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   DATALAYER FILTER BAR — #dl-filter-bar, DL filter chips, inputs
-   Extracted from public/panel.html inline <style>
+   DATALAYER FILTER — DL filter inputs, event/source selects, clear button
+   NOTE: #dl-filter-bar and .filter-chip styles removed — see TOOLBAR-REDESIGN-SPEC.md Phase 1.
+   DL filter chips are now rendered inside #dl-filter-chips (.search-pills) within the toolbar.
+   Active filter display styles are in unified-toolbar.css (.search-pills, .search-pill).
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* === DL STATE DISPLAY === */
@@ -16,65 +18,6 @@
   font-size: 12px;
   color: var(--text-2);
   padding: 8px 0;
-}
-
-/* === DL FILTER BAR === */
-#dl-filter-bar {
-  grid-row: 3;
-  grid-column: 1;
-  display: none;
-  align-items: center;
-  padding: 0 8px;
-  background-color: var(--bg-0);
-  border-bottom: 1px solid var(--border);
-  gap: 6px;
-  min-height: 28px;
-}
-
-#dl-filter-bar.visible {
-  display: flex;
-}
-
-/* === DL FILTER CHIPS === */
-#dl-filter-bar .filter-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 4px 2px 8px;
-  background: var(--accent-muted);
-  border: 1px solid var(--accent-glow);
-  border-radius: 10px;
-  font-size: 10px;
-  color: var(--accent);
-  white-space: nowrap;
-}
-
-#dl-filter-bar .filter-chip .chip-label {
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-}
-
-#dl-filter-bar .filter-chip .chip-value {
-  font-family: var(--font-mono);
-  max-width: 120px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-#dl-filter-bar .filter-chip .chip-remove {
-  padding: 0 2px;
-  font-size: 12px;
-  line-height: 1;
-  background: none;
-  border: none;
-  color: var(--accent);
-  cursor: pointer;
-  opacity: 0.6;
-}
-
-#dl-filter-bar .filter-chip .chip-remove:hover {
-  opacity: 1;
 }
 
 /* === DL FILTER EVENT SELECT === */
@@ -100,7 +43,9 @@
   font-family: inherit;
 }
 
-#dl-filter-input::placeholder { color: var(--text-2); }
+#dl-filter-input::placeholder {
+  color: var(--text-2);
+}
 
 #dl-filter-source {
   border: 1px solid var(--border);

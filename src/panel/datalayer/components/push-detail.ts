@@ -15,6 +15,7 @@ import {
   getCorrelationWindow,
   setCorrelationWindow,
   addWatchedPath,
+  getDlTimelineIndex,
 } from '../state';
 import { deepDiff, renderDiff } from '../utils/diff-renderer';
 import { renderEcommerceTable, detectEcommerceType } from '../utils/ecommerce-formatter';
@@ -436,7 +437,9 @@ function renderPushDataTab(container: HTMLElement, push: DataLayerPush): void {
 
   // Compute changed keys from previous cumulative state for diff badges
   const changedKeys = new Set<string>();
-  const pushArrayIndex = push.pushIndex - 1;
+  // Use global timeline index — push.pushIndex is per-source (GTM: 0,1,2; Tealium: 0,1,2)
+  // so push.pushIndex-1 is NOT the array index into dlState.all.
+  const pushArrayIndex = getDlTimelineIndex(push.id);
   if (pushArrayIndex > 0) {
     const prevState = computeCumulativeState(pushArrayIndex - 1);
     const currState = computeCumulativeState(pushArrayIndex);
@@ -514,10 +517,18 @@ function applyPushSearch(cardsContainer: HTMLElement, query: string, countEl: HT
     // Reset: show all rows and cards, remove highlights
     rows.forEach((row) => {
       row.classList.remove('dl-search-hidden', 'dl-search-match');
-      const keyEl = row.querySelector('.dl-kv-key');
-      const valEl = row.querySelector('.dl-kv-value');
-      if (keyEl) keyEl.innerHTML = keyEl.textContent ?? '';
-      if (valEl) valEl.innerHTML = valEl.textContent ?? '';
+      const keyEl = row.querySelector('.dl-kv-key') as HTMLElement | null;
+      const valEl = row.querySelector('.dl-kv-value') as HTMLElement | null;
+      // BUG-10: use textContent (not innerHTML) with the raw snapshot.
+      // `keyEl.innerHTML = keyEl.textContent` was a no-op — textContent
+      // already includes <mark> children, so the highlight survived. The
+      // data-raw attribute holds the original text without any markup.
+      if (keyEl && keyEl.dataset['raw'] !== undefined) {
+        keyEl.textContent = keyEl.dataset['raw'];
+      }
+      if (valEl && valEl.dataset['raw'] !== undefined) {
+        valEl.textContent = valEl.dataset['raw'];
+      }
     });
     cardsContainer.querySelectorAll('.dl-category-card').forEach((card) => {
       (card as HTMLElement).style.display = '';
@@ -577,6 +588,10 @@ function renderKvRow(
   const keyEl = document.createElement('span');
   keyEl.className = 'dl-kv-key';
   keyEl.textContent = key;
+  // BUG-10: store raw text on render so search-reset can restore it.
+  // innerHTML/textContent read doesn't remove <mark> children, so we need
+  // a separate snapshot to faithfully restore original text on clear.
+  keyEl.dataset['raw'] = key;
 
   // Validation error highlight
   if (errorMap?.has(key)) {
@@ -595,12 +610,15 @@ function renderKvRow(
   const valEl = document.createElement('span');
   valEl.className = 'dl-kv-value';
 
+  let valText: string;
   if (typeof value === 'object' && value !== null) {
-    valEl.textContent = JSON.stringify(value, null, 2);
+    valText = JSON.stringify(value, null, 2);
     valEl.className += ' dl-kv-value-json';
   } else {
-    valEl.textContent = String(value ?? '');
+    valText = String(value ?? '');
   }
+  valEl.textContent = valText;
+  valEl.dataset['raw'] = valText;
 
   // Copy value on click
   valEl.title = 'Click to copy';
@@ -619,7 +637,7 @@ function renderKvRow(
 // ─── DIFF TAB ────────────────────────────────────────────────────────────────
 
 function renderDiffTab(container: HTMLElement, push: DataLayerPush): void {
-  const pushArrayIndex = push.pushIndex - 1;
+  const pushArrayIndex = getDlTimelineIndex(push.id);
 
   if (pushArrayIndex <= 0) {
     container.innerHTML =
@@ -637,7 +655,7 @@ function renderDiffTab(container: HTMLElement, push: DataLayerPush): void {
 // ─── CURRENT STATE TAB ───────────────────────────────────────────────────────
 
 function renderCurrentStateTab(container: HTMLElement, push: DataLayerPush): void {
-  const pushArrayIndex = push.pushIndex - 1;
+  const pushArrayIndex = getDlTimelineIndex(push.id);
   if (pushArrayIndex < 0) return;
   const state = computeCumulativeState(pushArrayIndex);
   const header = document.createElement('div');
@@ -813,7 +831,8 @@ function renderCorrelationTab(
 // ─── LIVE TAB ──────────────────────────────────────────────────────────────
 
 function renderLiveTab(container: HTMLElement, push: DataLayerPush): void {
-  const pushArrayIndex = push.pushIndex - 1;
+  const pushArrayIndex = getDlTimelineIndex(push.id);
+  if (pushArrayIndex < 0) return;
   const state = computeCumulativeState(pushArrayIndex);
   renderLiveInspector(container, state);
 }

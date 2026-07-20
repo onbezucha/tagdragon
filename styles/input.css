@@ -11,8 +11,12 @@
 
 @import './panel/base.css';
 @import './panel/scrollbar.css';
+@import './panel/unified-toolbar.css';
 @import './panel/global-tab-bar.css';
+@import './panel/tab-switcher.css';
+@import './panel/filter-bar.css';
 @import './panel/context-toolbar.css';
+@import './panel/systems-pills.css'; /* Phase 6: Row 3 + collapse handle + view-mode-bar */
 
 /* Popovers */
 @import './panel/popovers/common.css';
@@ -22,10 +26,6 @@
 @import './panel/popovers/consent.css';
 @import './panel/popovers/info.css';
 
-/* Bars & switches */
-@import './panel/filter-bar.css';
-@import './panel/tab-switcher.css';
-
 /* Network view */
 @import './panel/request-list.css';
 @import './panel/empty-state.css';
@@ -33,6 +33,12 @@
 @import './panel/detail-pane/summary.css';
 @import './panel/detail-pane/tabs.css';
 @import './panel/detail-pane/triggered-by.css';
+@import './panel/detail-pane/headers.css';
+@import './panel/detail-pane/post-syntax.css';
+@import './panel/detail-pane/query-tree.css';
+@import './panel/detail-pane/response.css';
+@import './panel/detail-pane/decoded-improvements.css';
+@import './panel/detail-pane/copy-dropdown.css';
 
 /* Status & memory */
 @import './panel/status-bar.css';
@@ -52,6 +58,10 @@
 @import './panel/datalayer/nav-marker.css';
 @import './panel/page-divider.css';
 
+/* Analysis views */
+@import './panel/views/grouped.css';
+@import './panel/views/stack.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -65,7 +75,7 @@
     font-display: swap;
     src: url('../public/fonts/IBMPlexSans-Regular.woff2') format('woff2');
   }
-  
+
   @font-face {
     font-family: 'IBM Plex Sans';
     font-style: normal;
@@ -73,7 +83,7 @@
     font-display: swap;
     src: url('../public/fonts/IBMPlexSans-Medium.woff2') format('woff2');
   }
-  
+
   @font-face {
     font-family: 'IBM Plex Sans';
     font-style: normal;
@@ -81,7 +91,7 @@
     font-display: swap;
     src: url('../public/fonts/IBMPlexSans-SemiBold.woff2') format('woff2');
   }
-  
+
   @font-face {
     font-family: 'IBM Plex Mono';
     font-style: normal;
@@ -89,7 +99,7 @@
     font-display: swap;
     src: url('../public/fonts/IBMPlexMono-Regular.woff2') format('woff2');
   }
-  
+
   @font-face {
     font-family: 'IBM Plex Mono';
     font-style: normal;
@@ -101,47 +111,66 @@
   /* ═══════════════════════════════════════════════════════════════════════════
        TAGDRAGON "DRAGON EYE" COLOR PALETTE
        ═══════════════════════════════════════════════════════════════════════════ */
-  
+
   /* Default: Dark Mode */
   :root {
     /* ─── POZADÍ ─────────────────────────────────────────────────────────────── */
-    --bg-0: #141210;          /* Nejtmavší — jemně teplý podtón */
-    --bg-1: #1a1816;          /* Panel pozadí */
-    --bg-2: #221f1c;          /* Karty, sekce */
-    --bg-3: #2a2622;          /* Elevated elementy */
-    --bg-hover: #2e2925;      /* Hover stav */
-    --bg-active: #3d2a1a;     /* Aktivní/vybraný — oranžový tón */
+    --bg-0: #141210; /* Nejtmavší — jemně teplý podtón */
+    --bg-1: #1a1816; /* Panel pozadí */
+    --bg-2: #221f1c; /* Karty, sekce */
+    --bg-3: #2a2622; /* Elevated elementy */
+    --bg-hover: #2e2925; /* Hover stav */
+    --bg-active: #3d2a1a; /* Aktivní/vybraný — oranžový tón */
 
     /* ─── OKRAJE ─────────────────────────────────────────────────────────────── */
-    --border: rgba(251, 191, 36, 0.12);         /* Jemný zlatý */
-    --border-subtle: rgba(251, 191, 36, 0.06);  /* Velmi jemný */
-    --border-strong: rgba(245, 158, 11, 0.25);  /* Výrazný */
+    --border: rgba(251, 191, 36, 0.12); /* Jemný zlatý */
+    --border-subtle: rgba(251, 191, 36, 0.06); /* Velmi jemný */
+    --border-strong: rgba(245, 158, 11, 0.25); /* Výrazný */
 
     /* ─── TEXT ───────────────────────────────────────────────────────────────── */
-    --text-0: #f5f0e8;        /* Primární — teplá bílá */
-    --text-1: #b8a89a;        /* Sekundární — teplá šedá */
-    --text-2: #7a6b5c;        /* Terciární */
-    --text-3: #4d4339;        /* Disabled / placeholder */
+    --text-0: #f5f0e8; /* Primární — teplá bílá */
+    --text-1: #b8a89a; /* Sekundární — teplá šedá */
+    --text-2: #7a6b5c; /* Terciární */
+    --text-3: #4d4339; /* Disabled / placeholder */
 
     /* ─── PRIMÁRNÍ AKCENT (Dragon Amber) ─────────────────────────────────────── */
-    --accent: #F59E0B;
-    --accent-hover: #D97706;
-    --accent-active: #E8710A;
+    --accent: #f59e0b;
+    --accent-hover: #d97706;
+    --accent-active: #e8710a;
     --accent-muted: rgba(245, 158, 11, 0.15);
-    --accent-glow: rgba(251, 191, 36, 0.30);
+    --accent-glow: rgba(251, 191, 36, 0.3);
 
     /* ─── DRAGON BRAND BARVY (z loga) ────────────────────────────────────────── */
-    --dragon-gold: #FBBF24;
-    --dragon-orange: #E8710A;
-    --dragon-ember: #C2410C;
-    --dragon-red: #DC2626;
+    --dragon-gold: #fbbf24;
+    --dragon-orange: #e8710a;
+    --dragon-ember: #c2410c;
+    --dragon-red: #dc2626;
     --orange: var(--dragon-orange);
 
     /* ─── SÉMANTICKÉ BARVY ───────────────────────────────────────────────────── */
-    --green: #3ecf8e;         /* Success */
-    --red: #ef5350;           /* Error */
-    --yellow: #FBBF24;        /* Warning — sjednoceno s dragon-gold */
-    --purple: #ab47bc;        /* Info / special */
+    --green: #3ecf8e; /* Success */
+    --red: #ef5350; /* Error */
+    --yellow: #fbbf24; /* Warning — sjednoceno s dragon-gold */
+    --purple: #ab47bc; /* Info / special */
+
+    /* ─── REDesign: JSON & SYNTAX TOKENS ─────────────────────────────────────── */
+    --blue: #60a5fa;
+    --json-key: #f59e0b;
+    --json-string: #3ecf8e;
+    --json-number: #60a5fa;
+    --json-bool: #fbbf24;
+    --json-null: #4d4339;
+    --json-punct: #7a6b5c;
+    --json-match: rgba(245, 158, 11, 0.25);
+
+    /* ─── REDesign: HEADER SYNTAX TOKENS ─────────────────────────────────────── */
+    --header-pseudo: #4d4339;
+    --header-http: #b8a89a;
+    --header-response: #3ecf8e;
+
+    /* ─── REDesign: PROVIDER BRAND TOKENS ────────────────────────────────────── */
+    --provider-color: var(--accent);
+    --provider-glow: var(--accent-glow);
 
     /* ─── FONTY ──────────────────────────────────────────────────────────────── */
     --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', monospace;
@@ -154,15 +183,15 @@
     --ease: cubic-bezier(0.4, 0, 0.2, 1);
 
     /* ─── ICON SPACING TOKENS ───────────────────────────────────────────────── */
-    --icon-gap-xs: 3px;   /* micro: dot → label (status bar pb-item) */
-    --icon-gap-sm: 5px;   /* small: pill internal (ppill) */
-    --icon-gap-md: 8px;   /* medium: icon → text in rows */
-    --icon-gap-lg: 10px;  /* large: between logical groups */
+    --icon-gap-xs: 3px; /* micro: dot → label (status bar pb-item) */
+    --icon-gap-sm: 5px; /* small: pill internal (ppill) */
+    --icon-gap-md: 8px; /* medium: icon → text in rows */
+    --icon-gap-lg: 10px; /* large: between logical groups */
 
     /* Icon size tokens */
-    --icon-sm: 12px;      /* group header icons */
-    --icon-md: 14px;      /* pill icons, toolbar buttons */
-    --icon-lg: 20px;      /* row icons, detail summary */
+    --icon-sm: 12px; /* group header icons */
+    --icon-md: 14px; /* pill icons, toolbar buttons */
+    --icon-lg: 20px; /* row icons, detail summary */
 
     /* ─── THEME TOGGLE ICON ──────────────────────────────────────────────────── */
     --theme-icon-sun: block;
@@ -172,14 +201,14 @@
   /* ═══════════════════════════════════════════════════════════════════════════
        LIGHT MODE
        ═══════════════════════════════════════════════════════════════════════════ */
-  [data-theme="light"] {
+  [data-theme='light'] {
     /* ─── POZADÍ (inspirováno sclerou z loga) ────────────────────────────────── */
-    --bg-0: #FEF7ED;          /* Nejtmavší — krémová */
-    --bg-1: #FFFBF5;          /* Panel pozadí */
-    --bg-2: #FFF8EE;          /* Karty */
-    --bg-3: #FEF3E2;          /* Elevated */
-    --bg-hover: #FDF0D5;      /* Hover */
-    --bg-active: #FEEAC2;     /* Aktivní — zlatý tón */
+    --bg-0: #fef7ed; /* Nejtmavší — krémová */
+    --bg-1: #fffbf5; /* Panel pozadí */
+    --bg-2: #fff8ee; /* Karty */
+    --bg-3: #fef3e2; /* Elevated */
+    --bg-hover: #fdf0d5; /* Hover */
+    --bg-active: #feeac2; /* Aktivní — zlatý tón */
 
     /* ─── OKRAJE ─────────────────────────────────────────────────────────────── */
     --border: rgba(194, 65, 12, 0.15);
@@ -187,31 +216,50 @@
     --border-strong: rgba(232, 113, 10, 0.25);
 
     /* ─── TEXT (inspirováno zornicí z loga) ─────────────────────────────────── */
-    --text-0: #1F2937;        /* Primární — tmavá z loga */
-    --text-1: #4B5563;        /* Sekundární */
-    --text-2: #6B7280;        /* Terciární */
-    --text-3: #9CAFBF;        /* Disabled */
+    --text-0: #1f2937; /* Primární — tmavá z loga */
+    --text-1: #4b5563; /* Sekundární */
+    --text-2: #6b7280; /* Terciární */
+    --text-3: #9cafbf; /* Disabled */
 
     /* ─── AKCENT (výrazně tmavší pro kontrast na světlém pozadí) ─────────────── */
-    --accent: #92400E;
-    --accent-hover: #78350F;
-    --accent-active: #7C2D12;
+    --accent: #92400e;
+    --accent-hover: #78350f;
+    --accent-active: #7c2d12;
     --accent-muted: rgba(146, 64, 14, 0.12);
     --accent-glow: rgba(146, 64, 14, 0.25);
 
     /* ─── SÉMANTICKÉ (tmavší verze pro light mode) ───────────────────────────── */
     --green: #059669;
-    --red: #DC2626;
-    --yellow: #D97706;
-    --purple: #7C3AED;
+    --red: #dc2626;
+    --yellow: #d97706;
+    --purple: #7c3aed;
 
     /* ─── DRAGON BRAND (tmavší pro light mode) ───────────────────────────────── */
-    --dragon-gold: #92400E;
-    --dragon-orange: #7C2D12;
-    --dragon-ember: #6B1F1A;
-    --dragon-red: #991B1B;
+    --dragon-gold: #92400e;
+    --dragon-orange: #7c2d12;
+    --dragon-ember: #6b1f1a;
+    --dragon-red: #991b1b;
     --orange: var(--dragon-orange);
-    
+
+    /* ─── REDesign: JSON & SYNTAX TOKENS (light) ─────────────────────────────── */
+    --blue: #2563eb;
+    --json-key: #b45309;
+    --json-string: #059669;
+    --json-number: #2563eb;
+    --json-bool: #d97706;
+    --json-null: #6b7280;
+    --json-punct: #9ca3af;
+    --json-match: rgba(217, 119, 6, 0.25);
+
+    /* ─── REDesign: HEADER SYNTAX TOKENS (light) ─────────────────────────────── */
+    --header-pseudo: #6b7280;
+    --header-http: #4b5563;
+    --header-response: #059669;
+
+    /* ─── REDesign: PROVIDER BRAND TOKENS (light defaults) ────────────────────── */
+    --provider-color: var(--accent);
+    --provider-glow: var(--accent-glow);
+
     /* ─── THEME TOGGLE ICON ──────────────────────────────────────────────────── */
     --theme-icon-sun: none;
     --theme-icon-moon: block;
@@ -239,7 +287,10 @@
     border-bottom: 1px solid var(--border-subtle);
     cursor: pointer;
     border-left: 3px solid transparent;
-    transition: background 100ms var(--ease), opacity 150ms var(--ease), border-left-color 100ms var(--ease);
+    transition:
+      background 100ms var(--ease),
+      opacity 150ms var(--ease),
+      border-left-color 100ms var(--ease);
     display: flex;
     flex-direction: column;
     gap: 3px;
@@ -286,7 +337,7 @@
     background-color: rgba(239, 83, 80, 0.08);
   }
   .req-row.error-row.active {
-    background-color: rgba(239, 83, 80, 0.10);
+    background-color: rgba(239, 83, 80, 0.1);
   }
 
   /* Slow request highlighting (NEW) */
@@ -320,10 +371,21 @@
   }
 
   .req-provider-name {
-    font-weight: 500;
+    font-weight: 600;
     font-size: 11px;
     color: var(--text-1);
     flex-shrink: 0;
+  }
+
+  .req-endpoint {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
   }
 
   .req-category-icon {
@@ -352,10 +414,14 @@
 
   /* Provider dot (NEW) */
   .req-provider-dot {
-    width: 6px;
-    height: 6px;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
     flex-shrink: 0;
+    background: var(--provider-color, var(--text-3));
+    box-shadow:
+      0 0 0 2px var(--bg-0),
+      0 0 8px var(--provider-glow, transparent);
   }
 
   .req-time {
@@ -582,7 +648,10 @@
     color: var(--text-2);
     padding: 4px;
     border-radius: var(--radius-sm);
-    transition: opacity 100ms var(--ease), color 100ms var(--ease), background 100ms var(--ease);
+    transition:
+      opacity 100ms var(--ease),
+      color 100ms var(--ease),
+      background 100ms var(--ease);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -766,125 +835,10 @@
   }
 
   /* ═════════════════════════════════════════════════════════════════════
-       FILTER PILLS (filter bar - dynamically created by JS)
+       FILTER PILLS (legacy — replaced by .search-pill in unified-toolbar.css)
+       These styles are kept only for the "Clear all" button which still uses
+       the .filter-clear-all class in filter-bar.ts
        ═════════════════════════════════════════════════════════════════════ */
-
-  @keyframes pillFadeIn {
-    from {
-      opacity: 0;
-      transform: translateX(-6px) scale(0.95);
-    }
-    to {
-      opacity: 1;
-      transform: translateX(0) scale(1);
-    }
-  }
-
-  .filter-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 2px 8px 2px 6px;
-    border-radius: 12px;
-    font-size: 11px;
-    font-weight: 500;
-    cursor: default;
-    animation: pillFadeIn 150ms var(--ease) both;
-    transition: opacity 150ms var(--ease);
-    white-space: nowrap;
-  }
-
-  .filter-pill-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-
-  .filter-pill-icon {
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
-    width: 12px;
-    height: 12px;
-  }
-
-  .filter-pill-icon svg {
-    width: 12px;
-    height: 12px;
-  }
-
-  .filter-pill-label {
-    line-height: 1;
-  }
-
-  .filter-pill-count {
-    font-family: var(--font-mono);
-    font-size: 9px;
-    opacity: 0.7;
-  }
-
-  .filter-pill-remove {
-    cursor: pointer;
-    opacity: 0.5;
-    transition: opacity 100ms var(--ease);
-    font-size: 14px;
-    line-height: 1;
-    margin-left: 2px;
-  }
-
-  .filter-pill-remove:hover {
-    opacity: 1;
-  }
-
-  /* Filter pill color variants */
-  .filter-pill--search {
-    background: var(--accent-muted);
-    border: 1px solid var(--accent-glow);
-    color: var(--dragon-gold);
-  }
-
-  .filter-pill--event {
-    background: rgba(171, 71, 188, 0.12);
-    border: 1px solid rgba(171, 71, 188, 0.25);
-    color: #d4a0de;
-  }
-
-  .filter-pill--status {
-    background: rgba(62, 207, 142, 0.12);
-    border: 1px solid rgba(62, 207, 142, 0.25);
-    color: #8fe0be;
-  }
-
-  .filter-pill--method {
-    background: rgba(255, 167, 38, 0.12);
-    border: 1px solid rgba(255, 167, 38, 0.25);
-    color: #ffcf8f;
-  }
-
-  .filter-pill--userid {
-    background: rgba(168, 173, 192, 0.12);
-    border: 1px solid rgba(168, 173, 192, 0.25);
-    color: #c8cce0;
-  }
-
-  .filter-pill--has-param {
-    background: rgba(239, 83, 80, 0.12);
-    border: 1px solid rgba(239, 83, 80, 0.25);
-    color: #f5a8a7;
-  }
-
-  .filter-pill--provider {
-    border-style: dashed !important;
-    border-color: var(--text-3) !important;
-    background: transparent !important;
-    opacity: 0.85;
-  }
-
-  .filter-pill--provider:hover {
-    opacity: 1;
-    border-color: var(--accent) !important;
-  }
 
   /* Clear all button */
   .filter-clear-all {
@@ -934,7 +888,7 @@
     border-bottom-color: var(--red);
   }
 
-  body.paused label[for="chk-pause"] {
+  body.paused label[for='chk-pause'] {
     color: var(--red);
     background: rgba(239, 83, 80, 0.1);
   }
@@ -956,25 +910,6 @@
   .warning-icon {
     margin-right: 4px;
     font-size: 11px;
-  }
-
-  /* ═════════════════════════════════════════════════════════════════════
-       HEADERS SECTION TITLES (merged Headers tab)
-       ═════════════════════════════════════════════════════════════════════ */
-
-  .headers-section-title {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text-1);
-    padding: 8px 10px;
-    background: var(--bg-2);
-    border-bottom: 1px solid var(--border-subtle);
-    margin-top: 8px;
-    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  }
-
-  .headers-section-title:first-child {
-    margin-top: 0;
   }
 
   /* ═════════════════════════════════════════════════════════════════════
@@ -1016,83 +951,20 @@
   }
 
   @keyframes tooltipFadeIn {
-    from { opacity: 0; transform: translateY(2px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+      opacity: 0;
+      transform: translateY(2px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   ADOBE ENVIRONMENT SWITCHER
+   ENVIRONMENT POPOVER (legacy — deprecated, kept for compatibility)
    ═══════════════════════════════════════════════════════════════════════════ */
-
-/* Badge in toolbar */
-.env-badge {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 10px;
-  font-weight: 500;
-  font-family: var(--font-mono);
-  transition: background-color 150ms, opacity 150ms;
-  user-select: none;
-}
-
-.env-badge:hover {
-  filter: brightness(1.2);
-}
-
-.env-badge.hidden {
-  display: none;
-}
-
-.env-badge-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-/* Badge color variants */
-.env-badge[data-env="prod"] {
-  background: rgba(34, 197, 94, 0.15);
-  color: #22c55e;
-}
-.env-badge[data-env="prod"] .env-badge-dot {
-  background: #22c55e;
-}
-
-.env-badge[data-env="dev"] {
-  background: rgba(234, 179, 8, 0.15);
-  color: #eab308;
-}
-.env-badge[data-env="dev"] .env-badge-dot {
-  background: #eab308;
-}
-
-.env-badge[data-env="acc"] {
-  background: rgba(249, 115, 22, 0.15);
-  color: #f97316;
-}
-.env-badge[data-env="acc"] .env-badge-dot {
-  background: #f97316;
-}
-
-.env-badge[data-env="warning"] {
-  background: rgba(148, 163, 184, 0.15);
-  color: #94a3b8;
-  animation: env-pulse 2s ease-in-out infinite;
-}
-.env-badge[data-env="warning"] .env-badge-dot {
-  background: #94a3b8;
-}
-
-@keyframes env-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
-}
 
 /* Environment Popover */
 #env-popover {
@@ -1102,7 +974,9 @@
   background-color: var(--bg-1);
   border: 1px solid var(--border);
   border-radius: 6px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.2);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.4),
+    0 2px 8px rgba(0, 0, 0, 0.2);
   z-index: 1000;
   min-width: 340px;
   max-width: 400px;
@@ -1231,9 +1105,15 @@
   height: 6px;
   border-radius: 50%;
 }
-.env-dot-dev { background: #eab308; }
-.env-dot-acc { background: #f97316; }
-.env-dot-prod { background: #22c55e; }
+.env-dot-dev {
+  background: #eab308;
+}
+.env-dot-acc {
+  background: #f97316;
+}
+.env-dot-prod {
+  background: #22c55e;
+}
 
 /* Action buttons */
 .env-apply-btn {
@@ -1289,159 +1169,8 @@
   font-weight: 500;
 }
 
-/* ─── Export Split Button ───────────────────────────────────────────────── */
-
-#export-split-btn {
-  display: flex;
-  gap: 0;
-  position: relative;
-}
-
-#export-split-btn > button:first-child {
-  border-radius: 4px 0 0 4px;
-}
-
-.export-format-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  padding: 0 4px;
-  border: none;
-  background: var(--bg-2);
-  color: var(--text-2);
-  cursor: pointer;
-  border-radius: 0 4px 4px 0;
-  border-left: 1px solid var(--border);
-  font-size: 11px;
-  flex-shrink: 0;
-}
-
-.export-format-btn:hover {
-  color: var(--text-1);
-  background: var(--bg-1);
-}
-
-#export-format-menu {
-  display: none;
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  background: var(--bg-2);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 4px;
-  z-index: 200;
-  min-width: 80px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-}
-
-#export-format-menu.visible {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.export-format-option {
-  padding: 4px 10px;
-  border: none;
-  background: none;
-  color: var(--text-1);
-  font-size: 12px;
-  cursor: pointer;
-  border-radius: 4px;
-  text-align: left;
-}
-
-.export-format-option:hover {
-  background: var(--bg-1);
-}
-
-.export-format-option.active {
-  color: var(--accent);
-  font-weight: 600;
-}
-
-/* ─── DataLayer Export Split Button ──────────────────────────────── */
-
-#dl-export-split-btn {
-  display: flex;
-  gap: 0;
-  position: relative;
-}
-
-#dl-export-split-btn > button:first-child {
-  border-radius: 4px 0 0 4px;
-}
-
-#dl-btn-export {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
-  font-size: 12px;
-}
-
-#dl-btn-export svg {
-  width: 12px;
-  height: 12px;
-}
-
-#dl-export-format-menu {
-  display: none;
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  background: var(--bg-2);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 4px;
-  z-index: 200;
-  min-width: 80px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-}
-
-#dl-export-format-menu.visible {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 /* Copy feedback animations */
 .copy-fail {
   color: var(--red) !important;
   transition: color 150ms ease;
 }
-
-/* ─── Response Truncation Warning ─────────────────────────────────────── */
-
-.response-truncation-warning {
-  background: rgba(234, 179, 8, 0.1);
-  border-top: 1px solid rgba(234, 179, 8, 0.3);
-  color: var(--text-2);
-  font-size: 12px;
-  padding: 8px 12px;
-  text-align: center;
-}
-
-/* ─── Adobe Env Badge Visual Strength ─────────────────────────────────── */
-
-.env-badge--dev {
-  background: var(--red) !important;
-  color: white !important;
-}
-
-.env-badge--dev .env-badge-dot {
-  background: white !important;
-}
-
-.env-badge--acc {
-  background: rgba(234, 179, 8, 0.2) !important;
-  color: #eab308 !important;
-}
-
-.env-badge--acc .env-badge-dot {
-  background: #eab308 !important;
-}
-
-

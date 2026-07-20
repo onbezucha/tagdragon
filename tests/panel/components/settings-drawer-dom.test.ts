@@ -156,13 +156,27 @@ const {
 // ─── DOM ─────────────────────────────────────────────────────────────────────
 
 const mockDOM = {
-  get settingsPopover() { return document.getElementById('settings-popover'); },
-  get popoverBody() { return document.getElementById('popover-body'); },
-  get btnSettingsClose() { return document.getElementById('btn-settings-close'); },
-  get settingsSearch() { return document.getElementById('settings-search') as HTMLInputElement | null; },
-  get filterInput() { return document.getElementById('filter-input') as HTMLInputElement | null; },
-  get clearFilter() { return document.getElementById('btn-clear-filter'); },
-  get dlFilterInput() { return document.getElementById('dl-filter-input') as HTMLInputElement | null; },
+  get settingsPopover() {
+    return document.getElementById('settings-popover');
+  },
+  get popoverBody() {
+    return document.getElementById('popover-body');
+  },
+  get btnSettingsClose() {
+    return document.getElementById('btn-settings-close');
+  },
+  get settingsSearch() {
+    return document.getElementById('settings-search') as HTMLInputElement | null;
+  },
+  get filterInput() {
+    return document.getElementById('filter-input') as HTMLInputElement | null;
+  },
+  get clearFilter() {
+    return document.getElementById('btn-clear-filter');
+  },
+  get dlFilterInput() {
+    return document.getElementById('dl-filter-input') as HTMLInputElement | null;
+  },
 };
 
 vi.mock('@/panel/utils/dom', () => ({
@@ -266,8 +280,6 @@ interface DrawerContext {
   getActiveView: () => 'network' | 'datalayer';
   doApplyFilters: () => void;
   doUpdateActiveFilters: () => void;
-  syncQuickButtons: () => void;
-  syncDlQuickButtons: () => void;
   applyWrapValuesClass: () => void;
   applyCompactRowsClass: () => void;
 }
@@ -314,8 +326,6 @@ function buildMinimalContext(): DrawerContext {
     getActiveView: vi.fn(() => 'network'),
     doApplyFilters: vi.fn(),
     doUpdateActiveFilters: vi.fn(),
-    syncQuickButtons: vi.fn(),
-    syncDlQuickButtons: vi.fn(),
     applyWrapValuesClass: vi.fn(),
     applyCompactRowsClass: vi.fn(),
   };
@@ -389,7 +399,9 @@ describe('settings-drawer', () => {
     it('přidá event delegation na .popover-tab pro tab switching', () => {
       settingsDrawer.initSettingsDrawer(ctx);
 
-      const datalayerTab = document.querySelector<HTMLElement>('.popover-tab[data-tab="datalayer"]')!;
+      const datalayerTab = document.querySelector<HTMLElement>(
+        '.popover-tab[data-tab="datalayer"]'
+      )!;
       datalayerTab.click();
 
       // Tab should switch (active class moves to datalayer tab)
@@ -461,7 +473,9 @@ describe('settings-drawer', () => {
       expect(document.getElementById('settings-popover')!.classList.contains('visible')).toBe(true);
 
       settingsDrawer.toggleSettings();
-      expect(document.getElementById('settings-popover')!.classList.contains('visible')).toBe(false);
+      expect(document.getElementById('settings-popover')!.classList.contains('visible')).toBe(
+        false
+      );
     });
 
     it('closeSettings zavře popover (.visible removal)', () => {
@@ -470,7 +484,9 @@ describe('settings-drawer', () => {
       expect(document.getElementById('settings-popover')!.classList.contains('visible')).toBe(true);
 
       settingsDrawer.closeSettings();
-      expect(document.getElementById('settings-popover')!.classList.contains('visible')).toBe(false);
+      expect(document.getElementById('settings-popover')!.classList.contains('visible')).toBe(
+        false
+      );
     });
 
     it('closeSettings volá closeAllExpands (skryje otevřené filtry)', () => {
@@ -570,7 +586,9 @@ describe('settings-drawer', () => {
       const networkTab = document.querySelector<HTMLElement>('.popover-tab[data-tab="network"]')!;
       networkTab.click();
 
-      const updatedDlTab = document.querySelector<HTMLElement>('.popover-tab[data-tab="datalayer"]')!;
+      const updatedDlTab = document.querySelector<HTMLElement>(
+        '.popover-tab[data-tab="datalayer"]'
+      )!;
       expect(networkTab.classList.contains('active')).toBe(true);
       expect(updatedDlTab.classList.contains('active')).toBe(false);
     });
@@ -760,7 +778,9 @@ describe('settings-drawer', () => {
       const btn = document.getElementById('btn-popover-reset-all')!;
       btn.click();
 
-      expect(confirmSpy).toHaveBeenCalledWith('Reset all settings to defaults? This cannot be undone.');
+      expect(confirmSpy).toHaveBeenCalledWith(
+        'Reset all settings to defaults? This cannot be undone.'
+      );
     });
 
     it('Reset to defaults obnoví celý config když uživatel potvrdí', () => {
@@ -771,8 +791,6 @@ describe('settings-drawer', () => {
 
       expect(mockResetConfig).toHaveBeenCalledTimes(1);
       expect(mockInitDlSortState).toHaveBeenCalledTimes(1);
-      expect(ctx.syncQuickButtons).toHaveBeenCalled();
-      expect(ctx.syncDlQuickButtons).toHaveBeenCalled();
       expect(ctx.applyWrapValuesClass).toHaveBeenCalled();
       expect(ctx.applyCompactRowsClass).toHaveBeenCalled();
     });
@@ -842,7 +860,9 @@ describe('settings-drawer', () => {
 
       // The element should become visible (class added or style changed)
       // check for .visible class since showSaveConfirm adds it
-      expect(confirmEl.classList.contains('visible') || confirmEl.style.display !== 'none').toBe(true);
+      expect(confirmEl.classList.contains('visible') || confirmEl.style.display !== 'none').toBe(
+        true
+      );
     });
 
     it('skryje save confirm po 1500ms (auto-hide)', () => {
@@ -971,7 +991,7 @@ describe('settings-drawer', () => {
       expect(mockSetDlSortField).toHaveBeenCalledWith('keycount');
     });
 
-    it('cfg-dl-sort-order select volá setDlSortOrder a syncDlQuickButtons', () => {
+    it('cfg-dl-sort-order select volá setDlSortOrder', () => {
       const select = document.getElementById('cfg-dl-sort-order') as HTMLSelectElement | null;
       expect(select).not.toBeNull();
 
@@ -979,7 +999,6 @@ describe('settings-drawer', () => {
       select!.dispatchEvent(new Event('change'));
 
       expect(mockSetDlSortOrder).toHaveBeenCalledWith('desc');
-      expect(ctx.syncDlQuickButtons).toHaveBeenCalled();
     });
 
     it('cfg-dl-group-by-source checkbox volá setDlGroupBySource', () => {
@@ -1031,7 +1050,9 @@ describe('settings-drawer', () => {
     });
 
     it('klik na validation filter toggle otevře cfg-validation-expand', () => {
-      const toggle = document.querySelector('[data-filter-toggle="validation"]') as HTMLElement | null;
+      const toggle = document.querySelector(
+        '[data-filter-toggle="validation"]'
+      ) as HTMLElement | null;
       const expand = document.getElementById('cfg-validation-expand');
 
       expect(toggle).not.toBeNull();
@@ -1043,7 +1064,9 @@ describe('settings-drawer', () => {
     });
 
     it('opakovaný click na validation toggle zavře expand', () => {
-      const toggle = document.querySelector('[data-filter-toggle="validation"]') as HTMLElement | null;
+      const toggle = document.querySelector(
+        '[data-filter-toggle="validation"]'
+      ) as HTMLElement | null;
       const expand = document.getElementById('cfg-validation-expand')!;
 
       // Open
@@ -1074,12 +1097,12 @@ describe('settings-drawer', () => {
       expect(settingsDrawer.isOpen()).toBe(true);
     });
 
-    it('cfg-sort-order select volá syncQuickButtons callback', () => {
+    it('cfg-sort-order select změní config', () => {
       const select = document.getElementById('cfg-sort-order') as HTMLSelectElement;
       select.value = 'desc';
       select.dispatchEvent(new Event('change'));
 
-      expect(ctx.syncQuickButtons).toHaveBeenCalled();
+      expect(mockUpdateConfig).toHaveBeenCalledWith('sortOrder', 'desc');
     });
 
     it('cfg-wrap-values checkbox volá applyWrapValuesClass callback', () => {
@@ -1098,12 +1121,12 @@ describe('settings-drawer', () => {
       expect(ctx.applyCompactRowsClass).toHaveBeenCalled();
     });
 
-    it('cfg-auto-expand checkbox volá syncQuickButtons callback', () => {
+    it('cfg-auto-expand checkbox změní config', () => {
       const checkbox = document.getElementById('cfg-auto-expand') as HTMLInputElement;
       checkbox.checked = true;
       checkbox.dispatchEvent(new Event('change'));
 
-      expect(ctx.syncQuickButtons).toHaveBeenCalled();
+      expect(mockUpdateConfig).toHaveBeenCalledWith('autoExpand', true);
     });
 
     it('cfg-default-tab select změní config', () => {
@@ -1229,8 +1252,6 @@ describe('settings-drawer', () => {
         getActiveView: () => 'network',
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
-        syncQuickButtons: vi.fn(),
-        syncDlQuickButtons: vi.fn(),
         applyWrapValuesClass: vi.fn(),
         applyCompactRowsClass: vi.fn(),
       });

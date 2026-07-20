@@ -127,7 +127,7 @@ export const SOURCE_TOOLTIPS: Record<DataLayerSource, string> = {
   custom: 'Custom data layer source',
 };
 
-export const SOURCE_COLORS: Record<string, string> = {
+const SOURCE_COLORS: Record<string, string> = {
   gtm: '#E8710A',
   tealium: '#2C7A7B',
   adobe: '#E53E3E',

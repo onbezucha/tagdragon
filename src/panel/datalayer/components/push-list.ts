@@ -7,11 +7,12 @@ import type {
   DataLayerSource,
   DlNavMarker,
   DlTimelineEntry,
+  ValidationResult,
 } from '@/types/datalayer';
 import { DOM } from '../../utils/dom';
 import { formatTimestamp, esc } from '../../utils/format';
 import { getConfig } from '../../state';
-import { downloadCsv, downloadJson } from '../../utils/export';
+import { downloadJson } from '../../utils/export';
 import { SOURCE_LABELS, SOURCE_TOOLTIPS, getSourceColor } from '@/shared/datalayer-constants';
 
 // Re-export for consumers that import from push-list
@@ -28,6 +29,7 @@ import {
   getDlNavMarkers,
 } from '../state';
 import { updateDlStatusBar } from '../../components/status-bar';
+import { createNavDivider } from '../../utils/nav-divider';
 
 export type DlSelectCallback = (push: DataLayerPush, row: HTMLElement) => void;
 
@@ -35,6 +37,25 @@ export type DlSelectCallback = (push: DataLayerPush, row: HTMLElement) => void;
 
 export function getSourceBadge(source: DataLayerSource): string {
   return SOURCE_LABELS[source] ?? source.toUpperCase();
+}
+
+// ─── VALIDATION BADGE HELPER ────────────────────────────────────────────────
+
+/**
+ * Build the red validation-error dot + count badge.
+ * Shared between createDlPushRow() and updateDlRowValidation() so the markup
+ * stays identical across both call sites.
+ */
+function buildValidationDot(valErrors: ValidationResult[]): HTMLElement {
+  const dot = document.createElement('span');
+  dot.className = 'dl-validation-dot has-errors';
+  const lines = valErrors.map((e) => `• ${e.ruleName}: ${e.checkMessage}`);
+  dot.title = `${valErrors.length} validation error(s):\n${lines.join('\n')}`;
+  const badge = document.createElement('span');
+  badge.className = 'dl-validation-badge';
+  badge.textContent = String(valErrors.length);
+  dot.appendChild(badge);
+  return dot;
 }
 
 // ─── ROW TEMPLATE ────────────────────────────────────────────────────────────
@@ -156,14 +177,7 @@ export function createDlPushRow(
   // Validation error indicator
   const valErrors = getValidationErrors(push.id);
   if (valErrors.length > 0) {
-    const dot = document.createElement('span');
-    dot.className = 'dl-validation-dot has-errors';
-    const lines = valErrors.map((e) => `• ${e.ruleName}: ${e.checkMessage}`);
-    dot.title = `${valErrors.length} validation error(s):\n${lines.join('\n')}`;
-    const badge = document.createElement('span');
-    badge.className = 'dl-validation-badge';
-    badge.textContent = String(valErrors.length);
-    dot.appendChild(badge);
+    const dot = buildValidationDot(valErrors);
     row.querySelector('.dl-push-primary')?.insertBefore(dot, row.querySelector('.dl-push-index'));
   }
 
@@ -202,55 +216,17 @@ export function createDlPushRow(
  * Render a navigation marker row in the push list.
  * Visual separator between pushes from different pages.
  * Returns the DOM element (does NOT append to list — caller handles placement).
+ *
+ * Thin wrapper around the shared createNavDivider helper from utils/nav-divider.
  */
 export function renderDlNavMarker(marker: DlNavMarker): HTMLElement {
-  const divider = document.createElement('div');
-  divider.className = 'dl-page-divider';
-  divider.dataset.navId = String(marker.id);
-  divider.dataset.navMarker = 'true';
-
-  // Parse URL into hostname + path
-  let hostname = '';
-  let displayPath = '';
-  try {
-    const u = new URL(marker.url);
-    hostname = u.hostname;
-    displayPath = u.pathname + u.search;
-  } catch {
-    displayPath = marker.url;
-  }
-
-  // Parse timestamp
-  const time = new Date(marker.timestamp);
-  const timeStr = time.toLocaleTimeString('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
+  return createNavDivider({
+    url: marker.url,
+    timestamp: marker.timestamp,
+    navId: String(marker.id),
+    classPrefix: 'dl-page-divider',
+    dataset: { navMarker: 'true' },
   });
-
-  divider.innerHTML = `
-    <div class="dl-page-divider-left">
-      <svg class="dl-page-divider-chevron" width="12" height="12" viewBox="0 0 24 24"
-           fill="none" stroke="currentColor" stroke-width="2">
-        <path d="m6 9 6 6 6-6"/>
-      </svg>
-      <svg class="dl-page-divider-favicon" width="16" height="16" viewBox="0 0 24 24"
-           fill="none" stroke="currentColor" stroke-width="1.5">
-        <circle cx="12" cy="12" r="10"/>
-        <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/>
-        <path d="M2 12h20"/>
-      </svg>
-      <span class="dl-page-divider-hostname">${esc(hostname)}</span>
-      <span class="dl-page-divider-time">${esc(timeStr)}</span>
-      <span class="dl-page-divider-path">${esc(displayPath)}</span>
-    </div>
-    <div class="dl-page-divider-right">
-      <span class="dl-page-divider-count">0</span>
-    </div>
-  `;
-
-  divider.title = marker.url;
-  return divider;
 }
 
 function buildPreview(data: Record<string, unknown>): string {
@@ -427,37 +403,6 @@ export function exportDlJson(pushes: DataLayerPush[]): void {
     })),
   };
   downloadJson(payload, `datalayer-${Date.now()}.json`);
-}
-
-/**
- * Export DataLayer pushes as CSV.
- */
-export function exportDlCsv(pushes: DataLayerPush[]): void {
-  if (pushes.length === 0) return;
-
-  const allKeys = new Set<string>();
-  pushes.forEach((p) => Object.keys(p.data).forEach((k) => allKeys.add(k)));
-  const dataKeys = [...allKeys].sort();
-
-  const metaCols = ['id', 'timestamp', 'source', 'pushIndex', 'event'];
-  const headers = [...metaCols, ...dataKeys];
-
-  const rows = pushes.map((p) => {
-    const meta = [
-      String(p.id),
-      String(p.timestamp),
-      p.source,
-      String(p.pushIndex),
-      p._eventName ?? '',
-    ];
-    const data = dataKeys.map((k) => {
-      const v = p.data[k];
-      return typeof v === 'object' ? JSON.stringify(v) : String(v ?? '');
-    });
-    return [...meta, ...data];
-  });
-
-  downloadCsv(headers, rows, `datalayer-${Date.now()}.csv`);
 }
 
 // ─── FILTER ──────────────────────────────────────────────────────────────────
@@ -719,14 +664,7 @@ export function updateDlRowValidation(): void {
     const errors = getValidationErrors(id);
     const existing = row.querySelector('.dl-validation-dot');
     if (errors.length > 0 && !existing) {
-      const dot = document.createElement('span');
-      dot.className = 'dl-validation-dot has-errors';
-      const lines = errors.map((e) => `• ${e.ruleName}: ${e.checkMessage}`);
-      dot.title = `${errors.length} validation error(s):\n${lines.join('\n')}`;
-      const badge = document.createElement('span');
-      badge.className = 'dl-validation-badge';
-      badge.textContent = String(errors.length);
-      dot.appendChild(badge);
+      const dot = buildValidationDot(errors);
       row.querySelector('.dl-push-primary')?.insertBefore(dot, row.querySelector('.dl-push-index'));
     }
   });

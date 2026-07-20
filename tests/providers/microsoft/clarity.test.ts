@@ -52,7 +52,20 @@ describe('parseParams', () => {
   it('decodes envelope fields (Project ID, User ID, Session ID, Upload Type, Platform)', () => {
     // Envelope: [version, sequence, start, duration, projectId, userId, sessionId, pageNum, upload, end, platform, url]
     const payload = {
-      e: ['1.0', 5, 1000, 5000, 'proj123', 'user456', 'sess789', 2, 0, 0, 0, 'https://example.com/page'],
+      e: [
+        '1.0',
+        5,
+        1000,
+        5000,
+        'proj123',
+        'user456',
+        'sess789',
+        2,
+        0,
+        0,
+        0,
+        'https://example.com/page',
+      ],
       a: [],
     };
 
@@ -169,7 +182,9 @@ describe('parseParams', () => {
 
     const result = microsoftClarity.parseParams(baseUrl, payload);
 
-    expect(result['Consent [0]']).toBe('source=Shopify Pixel, ad_storage=Granted, analytics_storage=Granted');
+    expect(result['Consent [0]']).toBe(
+      'source=Shopify Pixel, ad_storage=Granted, analytics_storage=Granted'
+    );
   });
 
   it('decodes Metric events with sub-key/value pairs', () => {
@@ -311,9 +326,7 @@ describe('parseParams', () => {
   it('extracts _eventName from Navigation with truncated URL', () => {
     const payload = {
       e: ['1.0', 1, 0, 0, 'proj', 'user', 'sess', 1, 0, 0, 0, 'https://example.com'],
-      a: [
-        [1000, 29, '/new-page?param1=value1&param2=value2&param3=value3'],
-      ],
+      a: [[1000, 29, '/new-page?param1=value1&param2=value2&param3=value3']],
     };
 
     const result = microsoftClarity.parseParams(baseUrl, payload);
@@ -525,7 +538,20 @@ describe('parseParams', () => {
 
   it('combines envelope, metrics, dimensions, and events in output', () => {
     const payload = {
-      e: ['1.0', 2, 0, 10000, 'projABC', 'userXYZ', 'sessDEF', 1, 1, 1, 0, 'https://shop.com/product'],
+      e: [
+        '1.0',
+        2,
+        0,
+        10000,
+        'projABC',
+        'userXYZ',
+        'sessDEF',
+        1,
+        1,
+        1,
+        0,
+        'https://shop.com/product',
+      ],
       a: [
         [1000, 0, 14, 2560, 15, 1440],
         [1100, 1, 0, 'Safari', 3, 'Product Page'],

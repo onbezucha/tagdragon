@@ -125,9 +125,7 @@ describe('computeProviderStats', () => {
   });
 
   it('should use Unknown for requests without provider', () => {
-    const requests = [
-      mockRequest({ id: 'req-1', provider: undefined }),
-    ];
+    const requests = [mockRequest({ id: 'req-1', provider: undefined })];
     const result = computeProviderStats(requests);
     expect(result[0].name).toBe('Unknown');
   });

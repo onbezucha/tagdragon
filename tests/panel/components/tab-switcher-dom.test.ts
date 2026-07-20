@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Component integration tests for the global tab bar — switching between
+ * Component integration tests for the unified toolbar — switching between
  * Network and DataLayer views.
  *
  * switchView is a private function in src/panel/index.ts. Rather than mock
@@ -16,27 +16,23 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 // MOCK COLLECTOR
 // ═══════════════════════════════════════════════════════════════════════════════
 
-const {
-  mockUpdateNetworkStatusBar,
-  mockUpdateStatusBar,
-  mockUpdateDlStatusBar,
-  mockGetStats,
-} = vi.hoisted(() => {
-  const mockUpdateNetworkStatusBar = vi.fn();
-  const mockUpdateStatusBar = vi.fn();
-  const mockUpdateDlStatusBar = vi.fn();
-  const mockGetStats = vi.fn(() => ({
-    visibleCount: 0,
-    totalSize: 0,
-    totalDuration: 0,
-  }));
-  return {
-    mockUpdateNetworkStatusBar,
-    mockUpdateStatusBar,
-    mockUpdateDlStatusBar,
-    mockGetStats,
-  };
-});
+const { mockUpdateNetworkStatusBar, mockUpdateStatusBar, mockUpdateDlStatusBar, mockGetStats } =
+  vi.hoisted(() => {
+    const mockUpdateNetworkStatusBar = vi.fn();
+    const mockUpdateStatusBar = vi.fn();
+    const mockUpdateDlStatusBar = vi.fn();
+    const mockGetStats = vi.fn(() => ({
+      visibleCount: 0,
+      totalSize: 0,
+      totalDuration: 0,
+    }));
+    return {
+      mockUpdateNetworkStatusBar,
+      mockUpdateStatusBar,
+      mockUpdateDlStatusBar,
+      mockGetStats,
+    };
+  });
 
 // ─── MODULE MOCKS ────────────────────────────────────────────────────────────
 
@@ -57,20 +53,22 @@ vi.mock('@/panel/components/status-bar', () => ({
 /** Minimal but complete HTML fixture for tab-switcher + status bar integration. */
 function buildFixture(): void {
   document.body.innerHTML = `
-    <div id="global-tab-bar">
-      <div id="tab-switcher">
-        <button class="tab-btn active" data-view="network">
-          Network
-          <span id="tab-badge-network" class="tab-badge">0</span>
-        </button>
-        <button class="tab-btn" data-view="datalayer">
-          DataLayer
-          <span id="tab-badge-datalayer" class="tab-badge">0</span>
-        </button>
+    <div id="unified-toolbar">
+      <div class="toolbar-tabs">
+        <div id="tab-switcher" class="tab-switcher">
+          <button class="tab-switcher-item active" data-view="network">
+            Network
+            <span id="tab-count-network" class="tab-count">0</span>
+          </button>
+          <button class="tab-switcher-item" data-view="datalayer">
+            DataLayer
+            <span id="tab-count-datalayer" class="tab-count">0</span>
+          </button>
+        </div>
       </div>
+      <div id="network-context" class="toolbar-context"></div>
+      <div id="datalayer-context" class="toolbar-context" style="display:none;"></div>
     </div>
-    <div id="network-context" class="context-toolbar"></div>
-    <div id="datalayer-context" class="context-toolbar" style="display:none;"></div>
     <div id="main"></div>
     <div id="datalayer-view" style="display:none;"></div>
     <div id="status-bar">
@@ -102,11 +100,8 @@ function switchView(view: 'network' | 'datalayer'): void {
   if ($dlView) $dlView.style.display = view === 'datalayer' ? '' : 'none';
 
   // Update tab buttons
-  document.querySelectorAll('.tab-btn[data-view]').forEach((btn) => {
-    (btn as HTMLElement).classList.toggle(
-      'active',
-      (btn as HTMLElement).dataset['view'] === view
-    );
+  document.querySelectorAll('.tab-switcher-item[data-view]').forEach((btn) => {
+    (btn as HTMLElement).classList.toggle('active', (btn as HTMLElement).dataset['view'] === view);
   });
 
   // Update status bar
@@ -133,7 +128,7 @@ function switchView(view: 'network' | 'datalayer'): void {
 
 /** Wire click handlers on tab buttons so user-click scenarios work. */
 function wireTabClickHandlers(): void {
-  document.querySelectorAll<HTMLElement>('.tab-btn[data-view]').forEach((btn) => {
+  document.querySelectorAll<HTMLElement>('.tab-switcher-item[data-view]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const view = btn.dataset['view'] as 'network' | 'datalayer';
       if (view) switchView(view);
@@ -218,23 +213,25 @@ describe('TabSwitcher — switchView DOM integration', () => {
   // ─── TAB BUTTON STATES ───────────────────────────────────────────────────
 
   describe('Tab Button States', () => {
-    it('přidá .active na .tab-btn[data-view="network"] při view="network"', () => {
+    it('přidá .active na .tab-switcher-item[data-view="network"] při view="network"', () => {
       switchView('network');
-      const btn = document.querySelector<HTMLElement>('.tab-btn[data-view="network"]');
+      const btn = document.querySelector<HTMLElement>('.tab-switcher-item[data-view="network"]');
       expect(btn).not.toBeNull();
       expect(btn!.classList.contains('active')).toBe(true);
     });
 
-    it('přidá .active na .tab-btn[data-view="datalayer"] při view="datalayer"', () => {
+    it('přidá .active na .tab-switcher-item[data-view="datalayer"] při view="datalayer"', () => {
       switchView('datalayer');
-      const btn = document.querySelector<HTMLElement>('.tab-btn[data-view="datalayer"]');
+      const btn = document.querySelector<HTMLElement>('.tab-switcher-item[data-view="datalayer"]');
       expect(btn).not.toBeNull();
       expect(btn!.classList.contains('active')).toBe(true);
     });
 
     it('odstraní .active z network tab při switch na datalayer', () => {
       switchView('network');
-      const networkBtn = document.querySelector<HTMLElement>('.tab-btn[data-view="network"]');
+      const networkBtn = document.querySelector<HTMLElement>(
+        '.tab-switcher-item[data-view="network"]'
+      );
       expect(networkBtn!.classList.contains('active')).toBe(true);
       switchView('datalayer');
       expect(networkBtn!.classList.contains('active')).toBe(false);
@@ -242,7 +239,9 @@ describe('TabSwitcher — switchView DOM integration', () => {
 
     it('odstraní .active z datalayer tab při switch na network', () => {
       switchView('datalayer');
-      const dlBtn = document.querySelector<HTMLElement>('.tab-btn[data-view="datalayer"]');
+      const dlBtn = document.querySelector<HTMLElement>(
+        '.tab-switcher-item[data-view="datalayer"]'
+      );
       expect(dlBtn!.classList.contains('active')).toBe(true);
       switchView('network');
       expect(dlBtn!.classList.contains('active')).toBe(false);
@@ -277,25 +276,23 @@ describe('TabSwitcher — switchView DOM integration', () => {
       switchView('datalayer');
       const hint = document.querySelector('.status-hint');
       expect(hint).not.toBeNull();
-      expect(hint!.textContent).toBe(
-        'Backspace clear · / filter · ↑↓ navigate · Esc close'
-      );
+      expect(hint!.textContent).toBe('Backspace clear · / filter · ↑↓ navigate · Esc close');
     });
   });
 
   // ─── BADGE COUNTERS — READ FROM DOM ─────────────────────────────────────
 
   describe('Badge Counters — read from DOM', () => {
-    it('čte #tab-badge-network pro network count', () => {
+    it('čte #tab-count-network pro network count', () => {
       // Pre-populate badge
-      const badge = document.getElementById('tab-badge-network');
+      const badge = document.getElementById('tab-count-network');
       expect(badge).not.toBeNull();
       badge!.textContent = '42';
       expect(badge!.textContent).toBe('42');
     });
 
-    it('čte #tab-badge-datalayer pro datalayer count', () => {
-      const badge = document.getElementById('tab-badge-datalayer');
+    it('čte #tab-count-datalayer pro datalayer count', () => {
+      const badge = document.getElementById('tab-count-datalayer');
       expect(badge).not.toBeNull();
       badge!.textContent = '17';
       expect(badge!.textContent).toBe('17');
@@ -306,8 +303,8 @@ describe('TabSwitcher — switchView DOM integration', () => {
 
   describe('Tab Badge Updates', () => {
     it('aktualizuje badge textContent při count změně', () => {
-      const networkBadge = document.getElementById('tab-badge-network');
-      const dlBadge = document.getElementById('tab-badge-datalayer');
+      const networkBadge = document.getElementById('tab-count-network');
+      const dlBadge = document.getElementById('tab-count-datalayer');
 
       // Simulate badge update after some activity
       networkBadge!.textContent = '0';
@@ -328,8 +325,8 @@ describe('TabSwitcher — switchView DOM integration', () => {
     });
 
     it('resetuje badge na 0 při clear', () => {
-      const networkBadge = document.getElementById('tab-badge-network');
-      const dlBadge = document.getElementById('tab-badge-datalayer');
+      const networkBadge = document.getElementById('tab-count-network');
+      const dlBadge = document.getElementById('tab-count-datalayer');
 
       // Simulate accumulated counts
       networkBadge!.textContent = '23';
@@ -355,7 +352,7 @@ describe('TabSwitcher — switchView DOM integration', () => {
   describe('Click handler wiring', () => {
     it('switchView se zavolá při click na network tab button', () => {
       const networkBtn = document.querySelector<HTMLElement>(
-        '.tab-btn[data-view="network"]'
+        '.tab-switcher-item[data-view="network"]'
       )!;
 
       networkBtn.click();
@@ -365,7 +362,7 @@ describe('TabSwitcher — switchView DOM integration', () => {
 
     it('switchView se zavolá při click na datalayer tab button', () => {
       const dlBtn = document.querySelector<HTMLElement>(
-        '.tab-btn[data-view="datalayer"]'
+        '.tab-switcher-item[data-view="datalayer"]'
       )!;
 
       dlBtn.click();
@@ -375,7 +372,7 @@ describe('TabSwitcher — switchView DOM integration', () => {
 
     it('dvojnásobný click nemění nic navíc (idempotentní)', () => {
       const networkBtn = document.querySelector<HTMLElement>(
-        '.tab-btn[data-view="network"]'
+        '.tab-switcher-item[data-view="network"]'
       )!;
 
       networkBtn.click(); // → network

@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
 
-import { PROVIDER_GROUPS, getProviderGroup, UNGROUPED_ID, UNGROUPED_LABEL } from '@/shared/provider-groups';
+import {
+  PROVIDER_GROUPS,
+  getProviderGroup,
+  UNGROUPED_ID,
+  UNGROUPED_LABEL,
+} from '@/shared/provider-groups';
 import { PROVIDERS } from '@/providers/index';
 
 describe('PROVIDER_GROUPS', () => {

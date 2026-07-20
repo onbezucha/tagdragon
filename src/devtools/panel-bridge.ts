@@ -6,6 +6,7 @@
 import type { ParsedRequest, PageNavigation } from '@/types/request';
 import type { DataLayerPush, DataLayerSource } from '@/types/datalayer';
 import { MAX_BUFFER } from '@/shared/constants';
+import type { ScriptNode } from './script-tracker';
 
 interface HeavyData {
   responseBody: string;
@@ -161,11 +162,17 @@ export interface PanelWindow extends Window {
   flushPendingDlPushes: () => void;
   insertDlNavMarker: (url: string) => void;
   receivePageNavigation: (nav: PageNavigation) => void;
+  receiveScriptLoad: (node: ScriptNode) => void;
+  /** Start the script tracker (BUG-8) — polls Performance Resource Timing. */
+  startScriptTracking: () => void;
+  /** Stop the script tracker — clears the polling interval. */
+  stopScriptTracking: () => void;
 }
 
 let panelWindow: PanelWindow | null = null;
 let buffer: ParsedRequest[] = [];
 let navBuffer: PageNavigation[] = [];
+let scriptLoadBuffer: ScriptNode[] = [];
 
 // ─── HEAVY DATA STORE ─────────────────────────────────────────────────────
 // Map from request ID to heavy data (response body, headers).
@@ -227,6 +234,24 @@ export function sendPageNavigation(nav: PageNavigation): void {
 }
 
 /**
+ * Send a script load event to the panel window.
+ * Buffers if panel is not yet open.
+ */
+export function sendScriptLoadToPanel(node: ScriptNode): void {
+  if (panelWindow && !panelWindow.closed && panelWindow.receiveScriptLoad) {
+    try {
+      panelWindow.receiveScriptLoad(node);
+      return;
+    } catch {
+      // fall through to buffer
+    }
+  }
+  scriptLoadBuffer.push(node);
+  if (scriptLoadBuffer.length > MAX_BUFFER)
+    scriptLoadBuffer.splice(0, scriptLoadBuffer.length - MAX_BUFFER);
+}
+
+/**
  * Retrieve heavy data (response body, headers) for a request.
  * Called by panel when user opens a tab that needs this data.
  */
@@ -278,6 +303,18 @@ export function setPanelWindow(win: PanelWindow): void {
     }
   });
   navBuffer = [];
+
+  // Flush buffered script loads
+  scriptLoadBuffer.forEach((node) => {
+    try {
+      if (win.receiveScriptLoad) {
+        win.receiveScriptLoad(node);
+      }
+    } catch {
+      // ignore
+    }
+  });
+  scriptLoadBuffer = [];
 }
 
 /**

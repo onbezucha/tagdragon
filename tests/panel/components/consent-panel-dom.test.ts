@@ -89,10 +89,18 @@ const mockDOMProxy = {
   get consentPopover() {
     return document.getElementById('consent-popover') as HTMLElement | null;
   },
-  get infoPopover() { return document.getElementById('info-popover'); },
-  get btnInfo() { return document.getElementById('btn-info'); },
-  get envBadge() { return document.getElementById('adobe-env-badge'); },
-  get envPopover() { return document.getElementById('env-popover'); },
+  get infoPopover() {
+    return document.getElementById('info-popover');
+  },
+  get btnInfo() {
+    return document.getElementById('btn-info');
+  },
+  get envBadge() {
+    return document.getElementById('adobe-env-badge');
+  },
+  get envPopover() {
+    return document.getElementById('env-popover');
+  },
 };
 
 vi.mock('@/panel/utils/dom', () => ({
@@ -163,8 +171,20 @@ function makeConsentData(overrides: Partial<ConsentData> = {}): ConsentData {
   return {
     cmp: { name: 'OneTrust', type: 'onetrust', isActive: true, hasTCF: false },
     categories: [
-      { type: 'necessary', label: 'Necessary', description: 'Required', granted: true, readonly: true },
-      { type: 'marketing', label: 'Marketing', description: 'Ads', granted: false, readonly: false },
+      {
+        type: 'necessary',
+        label: 'Necessary',
+        description: 'Required',
+        granted: true,
+        readonly: true,
+      },
+      {
+        type: 'marketing',
+        label: 'Marketing',
+        description: 'Ads',
+        granted: false,
+        readonly: false,
+      },
     ],
     googleConsentMode: null,
     tcf: null,
@@ -249,24 +269,21 @@ describe('consent-panel', () => {
   // ═══════════════════════════════════════════════════════════════════════════
 
   describe('initConsentPanel — popover toggle', () => {
-    it.skip(
-      'zavře popover na toggle (klik když je viditelný)',
-      // Skip reason: initConsentPanel registers a click handler that calls
-      // refreshConsentData() synchronously (sets isRefreshing=true, calls eval).
-      // When the second click (close) fires before the eval callback resolves,
-      // the handler sees isRefreshing=true from the first eval and skips closing.
-      // Fix would require exposing isRefreshing or using vi.hoisted() for test injection.
-      async () => {
-        const cp = await loadConsentPanel();
-        await cp.initConsentPanel();
+    // Skip reason: initConsentPanel registers a click handler that calls
+    // refreshConsentData() synchronously (sets isRefreshing=true, calls eval).
+    // When the second click (close) fires before the eval callback resolves,
+    // the handler sees isRefreshing=true from the first eval and skips closing.
+    // Fix would require exposing isRefreshing or using vi.hoisted() for test injection.
+    it.skip('zavře popover na toggle (klik když je viditelný)', async () => {
+      const cp = await loadConsentPanel();
+      await cp.initConsentPanel();
 
-        const $btn = document.getElementById('btn-consent') as HTMLButtonElement;
-        document.getElementById('consent-popover')!.classList.add('visible');
-        $btn.click();
+      const $btn = document.getElementById('btn-consent') as HTMLButtonElement;
+      document.getElementById('consent-popover')!.classList.add('visible');
+      $btn.click();
 
-        expect(cp.isConsentOpen()).toBe(false);
-      }
-    );
+      expect(cp.isConsentOpen()).toBe(false);
+    });
 
     it('otevře popover na toggle (klik když není viditelný)', async () => {
       const cp = await loadConsentPanel();
@@ -318,128 +335,156 @@ describe('consent-panel', () => {
       $btn.click();
 
       const consentData = makeConsentData();
-      mockChromeDevtoolsEval.mockImplementation((_script: string, cb: (result: unknown, _isException: unknown) => void) => {
-        cb(JSON.stringify(consentData), null);
-      });
+      mockChromeDevtoolsEval.mockImplementation(
+        (_script: string, cb: (result: unknown, _isException: unknown) => void) => {
+          cb(JSON.stringify(consentData), null);
+        }
+      );
 
-      await new Promise(resolve => setTimeout(resolve, 60));
+      await new Promise((resolve) => setTimeout(resolve, 60));
 
       const $cmpInfo = document.getElementById('consent-cmp-info')!;
       expect($cmpInfo.textContent).toContain('OneTrust');
       expect($cmpInfo.textContent).toContain('Active');
     });
 
-    it.skip(
-      'zobrazí TCF badge když CMP má hasTCF=true',
-      // Same eval callback timing issue as above — TCF badge is rendered
-      // inside renderConsentPanel() which fires in the eval callback.
-      async () => {
-        const cp = await loadConsentPanel();
-        await cp.initConsentPanel();
+    // Same eval callback timing issue as above — TCF badge is rendered
+    // inside renderConsentPanel() which fires in the eval callback.
+    it.skip('zobrazí TCF badge když CMP má hasTCF=true', async () => {
+      const cp = await loadConsentPanel();
+      await cp.initConsentPanel();
 
-        const $btn = document.getElementById('btn-consent') as HTMLButtonElement;
-        $btn.click();
+      const $btn = document.getElementById('btn-consent') as HTMLButtonElement;
+      $btn.click();
 
-        const consentData = makeConsentData({
-          cmp: { name: 'OneTrust', type: 'onetrust', isActive: true, hasTCF: true },
-        });
-        mockChromeDevtoolsEval.mockImplementation((_script: string, cb: (result: unknown, _isException: unknown) => void) => {
+      const consentData = makeConsentData({
+        cmp: { name: 'OneTrust', type: 'onetrust', isActive: true, hasTCF: true },
+      });
+      mockChromeDevtoolsEval.mockImplementation(
+        (_script: string, cb: (result: unknown, _isException: unknown) => void) => {
           cb(JSON.stringify(consentData), null);
-        });
+        }
+      );
 
-        await new Promise(resolve => setTimeout(resolve, 60));
-        const $cmpInfo = document.getElementById('consent-cmp-info')!;
-        expect($cmpInfo.textContent).toContain('TCF 2.0');
-      }
-    );
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      const $cmpInfo = document.getElementById('consent-cmp-info')!;
+      expect($cmpInfo.textContent).toContain('TCF 2.0');
+    });
 
-    it.skip(
-      'zobrazí "CMP not detected" když eval vrátí null CMP',
-      // Same eval callback timing issue — renderNoData() is called inside
-      // the eval callback when result.cmp is null.
-      async () => {
-        const cp = await loadConsentPanel();
-        await cp.initConsentPanel();
+    // Same eval callback timing issue — renderNoData() is called inside
+    // the eval callback when result.cmp is null.
+    it.skip('zobrazí "CMP not detected" když eval vrátí null CMP', async () => {
+      const cp = await loadConsentPanel();
+      await cp.initConsentPanel();
 
-        const $btn = document.getElementById('btn-consent') as HTMLButtonElement;
-        $btn.click();
+      const $btn = document.getElementById('btn-consent') as HTMLButtonElement;
+      $btn.click();
 
-        const consentData = makeConsentData({ cmp: null });
-        mockChromeDevtoolsEval.mockImplementation((_script: string, cb: (result: unknown, _isException: unknown) => void) => {
+      const consentData = makeConsentData({ cmp: null });
+      mockChromeDevtoolsEval.mockImplementation(
+        (_script: string, cb: (result: unknown, _isException: unknown) => void) => {
           cb(JSON.stringify(consentData), null);
-        });
+        }
+      );
 
-        await new Promise(resolve => setTimeout(resolve, 60));
+      await new Promise((resolve) => setTimeout(resolve, 60));
 
-        const $cmpInfo = document.getElementById('consent-cmp-info')!;
-        expect($cmpInfo.textContent).toContain('CMP not detected');
-      }
-    );
+      const $cmpInfo = document.getElementById('consent-cmp-info')!;
+      expect($cmpInfo.textContent).toContain('CMP not detected');
+    });
   });
 
   describe('render — Consent categories', () => {
-    it.skip(
-      'zobrazí consent categories s .granted pro granted=true',
-      // Same eval callback timing issue — categories are rendered by
-      // renderConsentPanel() inside the async eval callback.
-      async () => {
-        const cp = await loadConsentPanel();
-        await cp.initConsentPanel();
+    // Same eval callback timing issue — categories are rendered by
+    // renderConsentPanel() inside the async eval callback.
+    it.skip('zobrazí consent categories s .granted pro granted=true', async () => {
+      const cp = await loadConsentPanel();
+      await cp.initConsentPanel();
 
-        const $btn = document.getElementById('btn-consent') as HTMLButtonElement;
-        $btn.click();
+      const $btn = document.getElementById('btn-consent') as HTMLButtonElement;
+      $btn.click();
 
-        const consentData = makeConsentData({
-          categories: [
-            { type: 'necessary', label: 'Necessary', description: 'Required', granted: true, readonly: true },
-            { type: 'marketing', label: 'Marketing', description: 'Ads', granted: false, readonly: false },
-            { type: 'performance', label: 'Performance', description: 'Stats', granted: true, readonly: false },
-          ],
-        });
-        mockChromeDevtoolsEval.mockImplementation((_script: string, cb: (result: unknown, _isException: unknown) => void) => {
+      const consentData = makeConsentData({
+        categories: [
+          {
+            type: 'necessary',
+            label: 'Necessary',
+            description: 'Required',
+            granted: true,
+            readonly: true,
+          },
+          {
+            type: 'marketing',
+            label: 'Marketing',
+            description: 'Ads',
+            granted: false,
+            readonly: false,
+          },
+          {
+            type: 'performance',
+            label: 'Performance',
+            description: 'Stats',
+            granted: true,
+            readonly: false,
+          },
+        ],
+      });
+      mockChromeDevtoolsEval.mockImplementation(
+        (_script: string, cb: (result: unknown, _isException: unknown) => void) => {
           cb(JSON.stringify(consentData), null);
-        });
+        }
+      );
 
-        await new Promise(resolve => setTimeout(resolve, 60));
+      await new Promise((resolve) => setTimeout(resolve, 60));
 
-        const $categories = document.getElementById('consent-categories')!;
-        const granted = $categories.querySelectorAll('.consent-category.granted');
-        const denied = $categories.querySelectorAll('.consent-category.denied');
+      const $categories = document.getElementById('consent-categories')!;
+      const granted = $categories.querySelectorAll('.consent-category.granted');
+      const denied = $categories.querySelectorAll('.consent-category.denied');
 
-        expect(granted.length).toBeGreaterThan(0);
-        expect(denied.length).toBeGreaterThan(0);
-        expect($categories.querySelectorAll('.consent-category').length).toBe(3);
-      }
-    );
+      expect(granted.length).toBeGreaterThan(0);
+      expect(denied.length).toBeGreaterThan(0);
+      expect($categories.querySelectorAll('.consent-category').length).toBe(3);
+    });
 
-    it.skip(
-      'zobrazí ✅ pro granted categories a ❌ pro denied categories',
-      // Same eval callback timing issue — ✅/❌ emojis are generated by
-      // renderConsentPanel() inside the async eval callback.
-      async () => {
-        const cp = await loadConsentPanel();
-        await cp.initConsentPanel();
+    // Same eval callback timing issue — ✅/❌ emojis are generated by
+    // renderConsentPanel() inside the async eval callback.
+    it.skip('zobrazí ✅ pro granted categories a ❌ pro denied categories', async () => {
+      const cp = await loadConsentPanel();
+      await cp.initConsentPanel();
 
-        const $btn = document.getElementById('btn-consent') as HTMLButtonElement;
-        $btn.click();
+      const $btn = document.getElementById('btn-consent') as HTMLButtonElement;
+      $btn.click();
 
-        const consentData = makeConsentData({
-          categories: [
-            { type: 'necessary', label: 'Necessary', description: 'Required', granted: true, readonly: true },
-            { type: 'marketing', label: 'Marketing', description: 'Ads', granted: false, readonly: false },
-          ],
-        });
-        mockChromeDevtoolsEval.mockImplementation((_script: string, cb: (result: unknown, _isException: unknown) => void) => {
+      const consentData = makeConsentData({
+        categories: [
+          {
+            type: 'necessary',
+            label: 'Necessary',
+            description: 'Required',
+            granted: true,
+            readonly: true,
+          },
+          {
+            type: 'marketing',
+            label: 'Marketing',
+            description: 'Ads',
+            granted: false,
+            readonly: false,
+          },
+        ],
+      });
+      mockChromeDevtoolsEval.mockImplementation(
+        (_script: string, cb: (result: unknown, _isException: unknown) => void) => {
           cb(JSON.stringify(consentData), null);
-        });
+        }
+      );
 
-        await new Promise(resolve => setTimeout(resolve, 60));
+      await new Promise((resolve) => setTimeout(resolve, 60));
 
-        const $categories = document.getElementById('consent-categories')!;
-        expect($categories.textContent).toContain('✅');
-        expect($categories.textContent).toContain('❌');
-      }
-    );
+      const $categories = document.getElementById('consent-categories')!;
+      expect($categories.textContent).toContain('✅');
+      expect($categories.textContent).toContain('❌');
+    });
   });
 
   describe('render — Accept/Reject actions', () => {
@@ -450,12 +495,16 @@ describe('consent-panel', () => {
       const $btn = document.getElementById('btn-consent') as HTMLButtonElement;
       $btn.click();
 
-      const consentData = makeConsentData({ cmp: { name: 'OneTrust', type: 'onetrust', isActive: true, hasTCF: false } });
-      mockChromeDevtoolsEval.mockImplementation((_script: string, cb: (result: unknown, _isException: unknown) => void) => {
-        cb(JSON.stringify(consentData), null);
+      const consentData = makeConsentData({
+        cmp: { name: 'OneTrust', type: 'onetrust', isActive: true, hasTCF: false },
       });
+      mockChromeDevtoolsEval.mockImplementation(
+        (_script: string, cb: (result: unknown, _isException: unknown) => void) => {
+          cb(JSON.stringify(consentData), null);
+        }
+      );
 
-      await new Promise(resolve => setTimeout(resolve, 60));
+      await new Promise((resolve) => setTimeout(resolve, 60));
 
       const $acceptBtn = document.getElementById('consent-accept-all');
       const $rejectBtn = document.getElementById('consent-reject-all');
@@ -473,22 +522,24 @@ describe('consent-panel', () => {
       const $btn = document.getElementById('btn-consent') as HTMLButtonElement;
       $btn.click();
 
-      mockChromeDevtoolsEval.mockImplementation((script: string, cb: (result: unknown, _isException: unknown) => void) => {
-        if (script === GET_CONSENT_DATA_SCRIPT) {
-          cb(JSON.stringify(makeConsentData()), null);
-        } else if (script === ACCEPT_ALL_SCRIPT) {
-          cb('onetrust:AllowAll', null);
-        } else {
-          cb(null, null);
+      mockChromeDevtoolsEval.mockImplementation(
+        (script: string, cb: (result: unknown, _isException: unknown) => void) => {
+          if (script === GET_CONSENT_DATA_SCRIPT) {
+            cb(JSON.stringify(makeConsentData()), null);
+          } else if (script === ACCEPT_ALL_SCRIPT) {
+            cb('onetrust:AllowAll', null);
+          } else {
+            cb(null, null);
+          }
         }
-      });
+      );
 
-      await new Promise(resolve => setTimeout(resolve, 60));
+      await new Promise((resolve) => setTimeout(resolve, 60));
 
       const $acceptBtn = document.getElementById('consent-accept-all') as HTMLButtonElement;
       $acceptBtn.click();
 
-      await new Promise(resolve => setTimeout(resolve, 60));
+      await new Promise((resolve) => setTimeout(resolve, 60));
 
       const $status = document.getElementById('consent-action-status')!;
       expect($status.style.display).toBe('block');
@@ -502,22 +553,24 @@ describe('consent-panel', () => {
       const $btn = document.getElementById('btn-consent') as HTMLButtonElement;
       $btn.click();
 
-      mockChromeDevtoolsEval.mockImplementation((script: string, cb: (result: unknown, _isException: unknown) => void) => {
-        if (script === GET_CONSENT_DATA_SCRIPT) {
-          cb(JSON.stringify(makeConsentData()), null);
-        } else if (script === ACCEPT_ALL_SCRIPT) {
-          cb(false, null);
-        } else {
-          cb(null, null);
+      mockChromeDevtoolsEval.mockImplementation(
+        (script: string, cb: (result: unknown, _isException: unknown) => void) => {
+          if (script === GET_CONSENT_DATA_SCRIPT) {
+            cb(JSON.stringify(makeConsentData()), null);
+          } else if (script === ACCEPT_ALL_SCRIPT) {
+            cb(false, null);
+          } else {
+            cb(null, null);
+          }
         }
-      });
+      );
 
-      await new Promise(resolve => setTimeout(resolve, 60));
+      await new Promise((resolve) => setTimeout(resolve, 60));
 
       const $acceptBtn = document.getElementById('consent-accept-all') as HTMLButtonElement;
       $acceptBtn.click();
 
-      await new Promise(resolve => setTimeout(resolve, 60));
+      await new Promise((resolve) => setTimeout(resolve, 60));
 
       const $status = document.getElementById('consent-action-status')!;
       expect($status.textContent).toContain('CMP API not found');
@@ -525,89 +578,86 @@ describe('consent-panel', () => {
   });
 
   describe('render — TCF section', () => {
-    it.skip(
-      'zobrazí TCF section pro CMP s TCF daty',
-      // Same eval callback timing issue — TCF section is populated inside
-      // renderConsentPanel() which is triggered from the eval callback.
-      async () => {
-        const cp = await loadConsentPanel();
-        await cp.initConsentPanel();
+    // Same eval callback timing issue — TCF section is populated inside
+    // renderConsentPanel() which is triggered from the eval callback.
+    it.skip('zobrazí TCF section pro CMP s TCF daty', async () => {
+      const cp = await loadConsentPanel();
+      await cp.initConsentPanel();
 
-        const $btn = document.getElementById('btn-consent') as HTMLButtonElement;
-        $btn.click();
+      const $btn = document.getElementById('btn-consent') as HTMLButtonElement;
+      $btn.click();
 
-        const consentData = makeConsentData({
-          tcf: {
-            tcString: 'BOEFEAyOEFEAyAHABDENAI4AAAB9vABAASAABAASAiAAAAAA',
-            purposesConsent: [1, 2, 3],
-            vendorConsents: [10, 20],
-          },
-        });
-        mockChromeDevtoolsEval.mockImplementation((_script: string, cb: (result: unknown, _isException: unknown) => void) => {
+      const consentData = makeConsentData({
+        tcf: {
+          tcString: 'BOEFEAyOEFEAyAHABDENAI4AAAB9vABAASAABAASAiAAAAAA',
+          purposesConsent: [1, 2, 3],
+          vendorConsents: [10, 20],
+        },
+      });
+      mockChromeDevtoolsEval.mockImplementation(
+        (_script: string, cb: (result: unknown, _isException: unknown) => void) => {
           cb(JSON.stringify(consentData), null);
-        });
+        }
+      );
 
-        await new Promise(resolve => setTimeout(resolve, 60));
+      await new Promise((resolve) => setTimeout(resolve, 60));
 
-        const $tcf = document.getElementById('consent-tcf')!;
-        expect($tcf.textContent).toContain('TCF 2.0 String');
+      const $tcf = document.getElementById('consent-tcf')!;
+      expect($tcf.textContent).toContain('TCF 2.0 String');
 
-        const $showBtn = document.getElementById('consent-show-tcf');
-        const $copyBtn = document.getElementById('consent-copy-tcf');
-        expect($showBtn).not.toBeNull();
-        expect($copyBtn).not.toBeNull();
-      }
-    );
+      const $showBtn = document.getElementById('consent-show-tcf');
+      const $copyBtn = document.getElementById('consent-copy-tcf');
+      expect($showBtn).not.toBeNull();
+      expect($copyBtn).not.toBeNull();
+    });
 
-    it.skip(
-      'zobrazí "TCF not supported" když tcf=null',
-      // Same eval callback timing issue — when tcf=null, renderConsentPanel()
-      // should display "TCF not supported" but the update happens in the
-      // async eval callback.
-      async () => {
-        const cp = await loadConsentPanel();
-        await cp.initConsentPanel();
+    // Same eval callback timing issue — when tcf=null, renderConsentPanel()
+    // should display "TCF not supported" but the update happens in the
+    // async eval callback.
+    it.skip('zobrazí "TCF not supported" když tcf=null', async () => {
+      const cp = await loadConsentPanel();
+      await cp.initConsentPanel();
 
-        const $btn = document.getElementById('btn-consent') as HTMLButtonElement;
-        $btn.click();
+      const $btn = document.getElementById('btn-consent') as HTMLButtonElement;
+      $btn.click();
 
-        const consentData = makeConsentData({ tcf: null });
-        mockChromeDevtoolsEval.mockImplementation((_script: string, cb: (result: unknown, _isException: unknown) => void) => {
+      const consentData = makeConsentData({ tcf: null });
+      mockChromeDevtoolsEval.mockImplementation(
+        (_script: string, cb: (result: unknown, _isException: unknown) => void) => {
           cb(JSON.stringify(consentData), null);
-        });
+        }
+      );
 
-        await new Promise(resolve => setTimeout(resolve, 60));
+      await new Promise((resolve) => setTimeout(resolve, 60));
 
-        const $tcf = document.getElementById('consent-tcf')!;
-        expect($tcf.textContent).toContain('TCF not supported');
-      }
-    );
+      const $tcf = document.getElementById('consent-tcf')!;
+      expect($tcf.textContent).toContain('TCF not supported');
+    });
   });
 
   describe('render — Timestamp', () => {
-    it.skip(
-      'zobrazí timestamp poslední změny consentu',
-      // Same eval callback timing issue — timestamp is rendered inside
-      // renderConsentPanel() from the async eval callback result.
-      async () => {
-        const cp = await loadConsentPanel();
-        await cp.initConsentPanel();
+    // Same eval callback timing issue — timestamp is rendered inside
+    // renderConsentPanel() from the async eval callback result.
+    it.skip('zobrazí timestamp poslední změny consentu', async () => {
+      const cp = await loadConsentPanel();
+      await cp.initConsentPanel();
 
-        const $btn = document.getElementById('btn-consent') as HTMLButtonElement;
-        $btn.click();
+      const $btn = document.getElementById('btn-consent') as HTMLButtonElement;
+      $btn.click();
 
-        const consentData = makeConsentData({ timestamp: '2024-03-15T10:30:00.000Z' });
-        mockChromeDevtoolsEval.mockImplementation((_script: string, cb: (result: unknown, _isException: unknown) => void) => {
+      const consentData = makeConsentData({ timestamp: '2024-03-15T10:30:00.000Z' });
+      mockChromeDevtoolsEval.mockImplementation(
+        (_script: string, cb: (result: unknown, _isException: unknown) => void) => {
           cb(JSON.stringify(consentData), null);
-        });
+        }
+      );
 
-        await new Promise(resolve => setTimeout(resolve, 60));
+      await new Promise((resolve) => setTimeout(resolve, 60));
 
-        const $timestamp = document.getElementById('consent-timestamp')!;
-        expect($timestamp.textContent).toContain('🕐');
-        expect($timestamp.textContent).toContain('Loaded:');
-      }
-    );
+      const $timestamp = document.getElementById('consent-timestamp')!;
+      expect($timestamp.textContent).toContain('🕐');
+      expect($timestamp.textContent).toContain('Loaded:');
+    });
   });
 
   describe('render — Override badge', () => {
@@ -652,9 +702,11 @@ describe('consent-panel', () => {
     it('zavolá chrome.runtime.sendMessage s CLEAR_COOKIES', async () => {
       const cp = await loadConsentPanel();
       runtimeSendMessage.mockResolvedValue({ deleted: 5 });
-      mockChromeDevtoolsEval.mockImplementation((_script: string, cb: (result: unknown) => void) => {
-        cb('https://example.com');
-      });
+      mockChromeDevtoolsEval.mockImplementation(
+        (_script: string, cb: (result: unknown) => void) => {
+          cb('https://example.com');
+        }
+      );
 
       const count = await cp.clearAllCookies();
 
@@ -666,9 +718,11 @@ describe('consent-panel', () => {
 
     it('vrátí 0 když eval vrátí prázdný URL', async () => {
       const cp = await loadConsentPanel();
-      mockChromeDevtoolsEval.mockImplementation((_script: string, cb: (result: unknown) => void) => {
-        cb('');
-      });
+      mockChromeDevtoolsEval.mockImplementation(
+        (_script: string, cb: (result: unknown) => void) => {
+          cb('');
+        }
+      );
 
       const count = await cp.clearAllCookies();
 
@@ -677,40 +731,39 @@ describe('consent-panel', () => {
   });
 
   describe('refresh button', () => {
-    it.skip(
-      'refresh button znovu načte consent stav',
-      // Skip reason: the refresh button calls refreshConsentData() which
-      // calls eval(). The mock for eval() was already registered during the
-      // btn.click() → refreshConsentData() call from initConsentPanel toggle.
-      // When the refresh button click fires, the mock's .mockImplementation
-      // callback may have already been consumed or may fire in an order that
-      // doesn't match the test's expectations. This is a mock ordering issue
-      // in tests that call initConsentPanel + toggle + mock eval + button.
-      async () => {
-        const cp = await loadConsentPanel();
-        await cp.initConsentPanel();
+    // Skip reason: the refresh button calls refreshConsentData() which
+    // calls eval(). The mock for eval() was already registered during the
+    // btn.click() → refreshConsentData() call from initConsentPanel toggle.
+    // When the refresh button click fires, the mock's .mockImplementation
+    // callback may have already been consumed or may fire in an order that
+    // doesn't match the test's expectations. This is a mock ordering issue
+    // in tests that call initConsentPanel + toggle + mock eval + button.
+    it.skip('refresh button znovu načte consent stav', async () => {
+      const cp = await loadConsentPanel();
+      await cp.initConsentPanel();
 
-        const $btn = document.getElementById('btn-consent') as HTMLButtonElement;
-        $btn.click();
+      const $btn = document.getElementById('btn-consent') as HTMLButtonElement;
+      $btn.click();
 
-        mockChromeDevtoolsEval.mockImplementation((script: string, cb: (result: unknown, _isException: unknown) => void) => {
+      mockChromeDevtoolsEval.mockImplementation(
+        (script: string, cb: (result: unknown, _isException: unknown) => void) => {
           if (script === GET_CONSENT_DATA_SCRIPT) {
             cb(JSON.stringify(makeConsentData()), null);
           } else {
             cb(null, null);
           }
-        });
+        }
+      );
 
-        const $refreshBtn = document.getElementById('consent-refresh') as HTMLButtonElement;
-        $refreshBtn.click();
+      const $refreshBtn = document.getElementById('consent-refresh') as HTMLButtonElement;
+      $refreshBtn.click();
 
-        const $cmpInfo = document.getElementById('consent-cmp-info')!;
-        expect($cmpInfo.textContent).toContain('Loading');
+      const $cmpInfo = document.getElementById('consent-cmp-info')!;
+      expect($cmpInfo.textContent).toContain('Loading');
 
-        await new Promise(resolve => setTimeout(resolve, 60));
-        expect(mockChromeDevtoolsEval).toHaveBeenCalled();
-      }
-    );
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      expect(mockChromeDevtoolsEval).toHaveBeenCalled();
+    });
   });
 
   // ═══════════════════════════════════════════════════════════════════════════

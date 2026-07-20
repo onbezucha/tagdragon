@@ -6,11 +6,9 @@ describe('Adobe ECID Provider', () => {
 
   describe('pattern matching', () => {
     it('matches demdex.net/id with query string', () => {
-      expect(
-        adobeECID.pattern.test(
-          'https://dpm.demdex.net/id?d_mid=123456&d_orgid=ORG123'
-        )
-      ).toBe(true);
+      expect(adobeECID.pattern.test('https://dpm.demdex.net/id?d_mid=123456&d_orgid=ORG123')).toBe(
+        true
+      );
     });
 
     it('matches demdex.net/id with multiple parameters', () => {
@@ -22,47 +20,33 @@ describe('Adobe ECID Provider', () => {
     });
 
     it('matches demdex.net/id without path segments', () => {
-      expect(
-        adobeECID.pattern.test(
-          'https://company.demdex.net/id?d_mid=mid-789'
-        )
-      ).toBe(true);
+      expect(adobeECID.pattern.test('https://company.demdex.net/id?d_mid=mid-789')).toBe(true);
     });
 
     it('does NOT match demdex.net/ibs (AAM, not ECID)', () => {
-      expect(
-        adobeECID.pattern.test('https://dpm.demdex.net/ibs:dpid=1&dpuuid=user123')
-      ).toBe(false);
+      expect(adobeECID.pattern.test('https://dpm.demdex.net/ibs:dpid=1&dpuuid=user123')).toBe(
+        false
+      );
     });
 
     it('does NOT match demdex.net/event (AAM event, not ECID)', () => {
-      expect(
-        adobeECID.pattern.test('https://dpm.demdex.net/event?d_mid=mid-456')
-      ).toBe(false);
+      expect(adobeECID.pattern.test('https://dpm.demdex.net/event?d_mid=mid-456')).toBe(false);
     });
 
     it('does NOT match demdex.net without /id path', () => {
-      expect(
-        adobeECID.pattern.test('https://dpm.demdex.net/')
-      ).toBe(false);
+      expect(adobeECID.pattern.test('https://dpm.demdex.net/')).toBe(false);
     });
 
     it('does NOT match demdex.net alone', () => {
-      expect(
-        adobeECID.pattern.test('https://dpm.demdex.net')
-      ).toBe(false);
+      expect(adobeECID.pattern.test('https://dpm.demdex.net')).toBe(false);
     });
 
     it('does NOT match other demdex.net paths', () => {
-      expect(
-        adobeECID.pattern.test('https://dpm.demdex.net/other/path')
-      ).toBe(false);
+      expect(adobeECID.pattern.test('https://dpm.demdex.net/other/path')).toBe(false);
     });
 
     it('does NOT match unrelated URLs', () => {
-      expect(
-        adobeECID.pattern.test('https://example.com/page?param=value')
-      ).toBe(false);
+      expect(adobeECID.pattern.test('https://example.com/page?param=value')).toBe(false);
     });
   });
 
@@ -86,18 +70,12 @@ describe('Adobe ECID Provider', () => {
     });
 
     it('extracts Version (d_ver) from query parameters', () => {
-      const result = adobeECID.parseParams(
-        'https://dpm.demdex.net/id?d_ver=1.5',
-        undefined
-      );
+      const result = adobeECID.parseParams('https://dpm.demdex.net/id?d_ver=1.5', undefined);
       expect(result.Version).toBe('1.5');
     });
 
     it('extracts Response (d_rtbd) from query parameters', () => {
-      const result = adobeECID.parseParams(
-        'https://dpm.demdex.net/id?d_rtbd=json',
-        undefined
-      );
+      const result = adobeECID.parseParams('https://dpm.demdex.net/id?d_rtbd=json', undefined);
       expect(result.Response).toBe('json');
     });
 
@@ -110,26 +88,17 @@ describe('Adobe ECID Provider', () => {
     });
 
     it('extracts Device Co-op (dpv) from query parameters', () => {
-      const result = adobeECID.parseParams(
-        'https://dpm.demdex.net/id?dpv=1',
-        undefined
-      );
+      const result = adobeECID.parseParams('https://dpm.demdex.net/id?dpv=1', undefined);
       expect(result['Device Co-op']).toBe('1');
     });
 
     it('extracts Platform (d_ptype) from query parameters', () => {
-      const result = adobeECID.parseParams(
-        'https://dpm.demdex.net/id?d_ptype=web',
-        undefined
-      );
+      const result = adobeECID.parseParams('https://dpm.demdex.net/id?d_ptype=web', undefined);
       expect(result.Platform).toBe('web');
     });
 
     it('extracts Region (dcs_region) from query parameters', () => {
-      const result = adobeECID.parseParams(
-        'https://dpm.demdex.net/id?dcs_region=6',
-        undefined
-      );
+      const result = adobeECID.parseParams('https://dpm.demdex.net/id?dcs_region=6', undefined);
       expect(result.Region).toBe('6');
     });
 
@@ -158,10 +127,7 @@ describe('Adobe ECID Provider', () => {
     });
 
     it('returns undefined for missing parameters', () => {
-      const result = adobeECID.parseParams(
-        'https://dpm.demdex.net/id?d_mid=mid-only',
-        undefined
-      );
+      const result = adobeECID.parseParams('https://dpm.demdex.net/id?d_mid=mid-only', undefined);
       expect(result.MID).toBe('mid-only');
       expect(result['Org ID']).toBeUndefined();
       expect(result.Version).toBeUndefined();
@@ -173,10 +139,9 @@ describe('Adobe ECID Provider', () => {
     });
 
     it('works with HAR format post body', () => {
-      const result = adobeECID.parseParams(
-        'https://dpm.demdex.net/id',
-        { text: 'd_mid=har-mid-789&d_orgid=HARORG' }
-      );
+      const result = adobeECID.parseParams('https://dpm.demdex.net/id', {
+        text: 'd_mid=har-mid-789&d_orgid=HARORG',
+      });
       expect(result.MID).toBe('har-mid-789');
       expect(result['Org ID']).toBe('HARORG');
     });

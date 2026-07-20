@@ -15,15 +15,15 @@ describe('Adobe Target Provider', () => {
 
     it('does NOT match CNAME aliases (target.company.com)', () => {
       expect(
-        adobeTarget.pattern.test('https://target.company.com/rest/v1/delivery?client=ACME&mbox=homepage')
+        adobeTarget.pattern.test(
+          'https://target.company.com/rest/v1/delivery?client=ACME&mbox=homepage'
+        )
       ).toBe(false);
     });
 
     it('matches .tt.omtrdc.net subdomains', () => {
       expect(
-        adobeTarget.pattern.test(
-          'https://emea.tt.omtrdc.net/rest/v1/delivery?client=EMEA'
-        )
+        adobeTarget.pattern.test('https://emea.tt.omtrdc.net/rest/v1/delivery?client=EMEA')
       ).toBe(true);
     });
 
@@ -34,21 +34,17 @@ describe('Adobe Target Provider', () => {
     });
 
     it('does NOT match sc.omtrdc.net (Analytics, not Target)', () => {
-      expect(
-        adobeTarget.pattern.test('https://company.sc.omtrdc.net/b/ss/rs/0/hit1.gif')
-      ).toBe(false);
+      expect(adobeTarget.pattern.test('https://company.sc.omtrdc.net/b/ss/rs/0/hit1.gif')).toBe(
+        false
+      );
     });
 
     it('does NOT match unrelated adobe URLs', () => {
-      expect(
-        adobeTarget.pattern.test('https://www.adobe.com/target.html')
-      ).toBe(false);
+      expect(adobeTarget.pattern.test('https://www.adobe.com/target.html')).toBe(false);
     });
 
     it('does NOT match arbitrary URLs', () => {
-      expect(
-        adobeTarget.pattern.test('https://example.com/page?param=value')
-      ).toBe(false);
+      expect(adobeTarget.pattern.test('https://example.com/page?param=value')).toBe(false);
     });
   });
 
@@ -125,10 +121,7 @@ describe('Adobe Target Provider', () => {
         JSON.stringify({
           request: {
             execute: {
-              mboxes: [
-                { name: 'hero-banner' },
-                { name: 'product-recommendations' },
-              ],
+              mboxes: [{ name: 'hero-banner' }, { name: 'product-recommendations' }],
             },
           },
         })
@@ -212,7 +205,9 @@ describe('Adobe Target Provider', () => {
     it('extracts page URL from body context address', () => {
       const result = adobeTarget.parseParams(
         'https://company.tt.omtrdc.net/rest/v1/delivery?client=ACME',
-        JSON.stringify({ request: { context: { address: { url: 'https://example.com/product/123' } } } })
+        JSON.stringify({
+          request: { context: { address: { url: 'https://example.com/product/123' } } },
+        })
       );
       expect(result['Page URL']).toBe('https://example.com/product/123');
     });
@@ -220,7 +215,9 @@ describe('Adobe Target Provider', () => {
     it('extracts referring URL from body context address', () => {
       const result = adobeTarget.parseParams(
         'https://company.tt.omtrdc.net/rest/v1/delivery?client=ACME',
-        JSON.stringify({ request: { context: { address: { referringUrl: 'https://google.com/search' } } } })
+        JSON.stringify({
+          request: { context: { address: { referringUrl: 'https://google.com/search' } } },
+        })
       );
       expect(result.Referrer).toBe('https://google.com/search');
     });
@@ -236,7 +233,9 @@ describe('Adobe Target Provider', () => {
     it('extracts user agent from body', () => {
       const result = adobeTarget.parseParams(
         'https://company.tt.omtrdc.net/rest/v1/delivery?client=ACME',
-        JSON.stringify({ request: { context: { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' } } })
+        JSON.stringify({
+          request: { context: { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' } },
+        })
       );
       expect(result['User Agent']).toBe('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)');
     });

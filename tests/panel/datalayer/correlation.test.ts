@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { findCorrelatedRequests, type CorrelatedRequest } from '../../../src/panel/datalayer/utils/correlation';
+import {
+  findCorrelatedRequests,
+  type CorrelatedRequest,
+} from '../../../src/panel/datalayer/utils/correlation';
 import type { ParsedRequest } from '@/types/request';
 import type { DataLayerPush } from '@/types/datalayer';
 
@@ -62,9 +65,7 @@ describe('findCorrelatedRequests', () => {
 
     it('returns empty array for requests with invalid timestamps', () => {
       const push = makePush('2024-01-01T12:00:00.000Z', {}, 1, 'gtm', undefined, 1704110400000);
-      const requests: ParsedRequest[] = [
-        makeRequest('invalid-timestamp', 1),
-      ];
+      const requests: ParsedRequest[] = [makeRequest('invalid-timestamp', 1)];
       expect(findCorrelatedRequests(push, requests)).toEqual([]);
     });
 
@@ -188,7 +189,12 @@ describe('findCorrelatedRequests', () => {
   describe('returns request metadata', () => {
     it('includes request object and delayMs in result', () => {
       const push = makePush('2024-01-01T12:00:00.000Z', {}, 1, 'gtm', undefined, 1000);
-      const req = makeRequest('2024-01-01T12:00:01.000Z', 42, 'https://analytics.google.com/batch', 2000);
+      const req = makeRequest(
+        '2024-01-01T12:00:01.000Z',
+        42,
+        'https://analytics.google.com/batch',
+        2000
+      );
       req._eventName = 'page_view';
       const requests = [req];
       const result = findCorrelatedRequests(push, requests);

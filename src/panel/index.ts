@@ -16,11 +16,7 @@ import { initProviderBar, initProviderFilterPopover } from './components/provide
 import { initAdobeEnvSwitcher } from './components/adobe-env-switcher';
 import { initConsentPanel } from './components/consent-panel';
 import { initInfoPopover } from './components/info-popover';
-import {
-  initSettingsDrawer,
-  toggleSettings,
-  syncSettingsControl,
-} from './components/settings-drawer';
+import { initSettingsDrawer, toggleSettings } from './components/settings-drawer';
 import { initTheme } from './theme';
 import { initSplitter } from './splitter';
 import { initKeyboardHandlers } from './keyboard-shortcuts';
@@ -34,7 +30,6 @@ import {
   dlApplyFilter,
   setGotoNetworkRequest,
   setSwitchView,
-  setSyncPauseUI,
 } from './controllers/datalayer-controller';
 import { initDlFilterPopover } from './components/dl-filter-popover';
 import { init as initTooltip } from './utils/tooltip';
@@ -45,18 +40,31 @@ import { updateDlRowValidation } from './datalayer/components/push-list';
 import { createIcons } from 'lucide';
 import { PANEL_ICONS } from './utils/lucide-icons';
 
+// ─── VIEW MODE INFRASTRUCTURE (Phase 1-3) ────────────────────────────────────
+import { ViewModeManager } from './views/view-mode-manager';
+import { StreamView } from './views/stream-view';
+import { initViewModeSwitcher } from './views/view-mode-switcher';
+import { setViewModeManager } from './views/view-mode-accessor';
+
+// ─── VIEW MODES (Phase 1-3) ──────────────────────────────────────────────────
+import { PinnedView, initPinnedView } from './views/pinned-view';
+import { GroupedView, initGroupedView } from './views/grouped-view';
+import { StackView, initStackView } from './views/stack-view';
+import { addScriptNode } from './views/script-node-store';
+import type { ScriptNode } from '@/devtools/script-tracker';
+
 // Toolbar controller imports
 import {
   initToolbarHandlers,
-  syncPauseUI,
-  syncQuickButtons,
-  syncDlQuickButtons,
   doSelectRequest,
   doSelectPush,
   applyWrapValuesClass,
   applyCompactRowsClass,
   initRequestListHandler,
 } from './controllers/toolbar-controller';
+
+// Systems pills (Phase 6: Row 3)
+import { initSystemsPillsActions, renderSystemsPills } from './components/systems-pills';
 
 import { doApplyFilters, doUpdateActiveFilters } from './controllers/filter-callbacks';
 
@@ -78,6 +86,11 @@ declare global {
     flushPendingDlPushes: () => void;
     insertDlNavMarker: (url: string) => void;
     receivePageNavigation: (nav: import('@/types/request').PageNavigation) => void;
+    receiveScriptLoad: (node: import('@/devtools/script-tracker').ScriptNode) => void;
+    /** BUG-8: start the script tracker (Stack View visible). */
+    startScriptTracking: () => void;
+    /** BUG-8: stop the script tracker (Stack View hidden). */
+    stopScriptTracking: () => void;
   }
 }
 
@@ -85,18 +98,38 @@ declare global {
 
 /**
  * Navigate to a network request row from DataLayer correlation view.
- * Makes the row visible if it's hidden by filter or provider filter.
+ * If any filter or hidden provider would obscure the target row, clear them
+ * temporarily so the row becomes visible and stats stay consistent.
  */
 function gotoNetworkRequest(reqId: number): void {
   switchView('network');
   const reqData = state.getRequestMap().get(String(reqId));
   if (!reqData) return;
+
+  // Snapshot current filters to detect if clearing is needed
+  const hasActiveFilters =
+    state.getFilterText() ||
+    state.getFilterEventType() ||
+    state.getFilterUserId() ||
+    state.getFilterStatus() ||
+    state.getFilterMethod() ||
+    state.getFilterHasParam() ||
+    state.isProviderHidden(reqData.provider);
+
+  if (hasActiveFilters) {
+    // Clear text/event/user/status/method/hasParam filters
+    state.resetFilters();
+    // Unhide the request's provider so it becomes visible
+    state.removeHiddenProvider(reqData.provider);
+    state.syncHiddenProviders();
+    // Rebuild filteredIds + stats + DOM visibility + provider pills
+    doApplyFilters();
+    // Show transient hint
+    showFilterClearedHint();
+  }
+
   const row = document.querySelector(`.req-row[data-id="${reqId}"]`) as HTMLElement | null;
   if (!row) return;
-  if (row.classList.contains('filtered-out') || row.classList.contains('provider-hidden')) {
-    row.classList.remove('filtered-out', 'provider-hidden');
-    row.style.display = '';
-  }
   selectRequest(reqData, row);
 
   // Flash highlight to help user locate the row after cross-tab navigation
@@ -108,6 +141,22 @@ function gotoNetworkRequest(reqId: number): void {
     },
     { once: true }
   );
+}
+
+/**
+ * Briefly show "Filters cleared to show request" in the status-hint area,
+ * then restore the previous text. Skipped if no status-hint element exists.
+ */
+function showFilterClearedHint(): void {
+  const $hint = document.querySelector('.status-hint') as HTMLElement | null;
+  if (!$hint) return;
+  const original = $hint.textContent;
+  $hint.textContent = 'Filters cleared to show request';
+  setTimeout(() => {
+    if ($hint.textContent === 'Filters cleared to show request') {
+      $hint.textContent = original;
+    }
+  }, 2500);
 }
 
 /**
@@ -169,6 +218,12 @@ function switchView(view: 'network' | 'datalayer'): void {
     } else {
       $hint.textContent = 'Backspace to clear';
     }
+  }
+
+  // Toggle view-mode sub-tabs visibility (only shown for Network view)
+  const $viewModeBar = DOM.viewModeSwitcher;
+  if ($viewModeBar) {
+    $viewModeBar.hidden = view !== 'network';
   }
 }
 
@@ -241,7 +296,6 @@ function initCopyHandler(): void {
 // Register index.ts functions with the datalayer controller
 setGotoNetworkRequest(gotoNetworkRequest);
 setSwitchView(switchView);
-setSyncPauseUI(syncPauseUI);
 
 // ─── INITIALIZE ──────────────────────────────────────────────────────────────
 
@@ -285,11 +339,33 @@ async function init(): Promise<void> {
   // Restore requests from previous panel session (survives DevTools panel reload)
   restorePersistedRequests();
 
+  // ─── VIEW MODE INFRASTRUCTURE (Phase 1-3) ────────────────────────────────────
+  const viewModeManager = new ViewModeManager();
+  viewModeManager.register(new StreamView());
+  viewModeManager.register(new PinnedView());
+  viewModeManager.register(new GroupedView());
+  viewModeManager.register(new StackView());
+  setViewModeManager(viewModeManager);
+  initViewModeSwitcher(viewModeManager);
+
+  // Show view-mode bar on initial load (default tab is network)
+  const $viewModeBar = DOM.viewModeSwitcher;
+  if ($viewModeBar) $viewModeBar.hidden = false;
+
+  // ─── VIEW MODE INITIALIZATION (Phase 1-3) ────────────────────────────────────
+  void initPinnedView();
+  initGroupedView();
+  initStackView();
+
+  // ─── SCRIPT LOAD BRIDGE (Stack View data source) ────────────────────────────
+  // Receives script load events from the devtools ScriptTracker and stores them
+  // for Stack View's dependency hierarchy.
+  window.receiveScriptLoad = (node: ScriptNode): void => {
+    addScriptNode(node);
+  };
+
   // Initialize DataLayer sort state from persisted config
   initDlSortState();
-
-  // Sync DataLayer quick buttons visual state
-  syncDlQuickButtons();
 
   // Initialize all handlers
   initTabHandlers();
@@ -304,13 +380,6 @@ async function init(): Promise<void> {
     toggleSettingsDrawer: toggleSettings,
   });
   await initSplitter();
-  document.getElementById('btn-quick-sort')?.addEventListener('click', () => {
-    const next = state.getConfig().sortOrder === 'asc' ? 'desc' : 'asc';
-    state.updateConfig('sortOrder', next);
-    syncQuickButtons();
-    syncSettingsControl('cfg-sort-order', next);
-  });
-  syncQuickButtons(); // Initial arrow state
   applyWrapValuesClass();
   initCategoryToggle();
   initCopyHandler();
@@ -322,11 +391,13 @@ async function init(): Promise<void> {
     getActiveView: () => activeView,
     doApplyFilters,
     doUpdateActiveFilters,
-    syncQuickButtons,
-    syncDlQuickButtons,
     applyWrapValuesClass,
     applyCompactRowsClass,
   });
+
+  // Phase 6: Initialize systems pills (Row 3) click actions + initial render
+  initSystemsPillsActions(doApplyFilters, doUpdateActiveFilters);
+  renderSystemsPills();
 
   initProviderFilterPopover({
     doApplyFilters,

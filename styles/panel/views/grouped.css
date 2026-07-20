@@ -1,0 +1,243 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   GROUPED VIEW
+   Pivot-dimension grouping of request rows (e.g. by Provider, Event,
+   Category, Page). Children rows are always rendered in the DOM; collapse
+   state is reflected via the .collapsed class on .group-header and hidden
+   via the sibling-combinator rule below. This guarantees that "Expand all"
+   works after filter changes or incremental updates.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ─── ROOT CONTAINER ─────────────────────────────────────────────────────── */
+
+.grouped-list {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--bg-0);
+  color: var(--text-0);
+  overflow: hidden;
+}
+
+/* ─── TOOLBAR ────────────────────────────────────────────────────────────── */
+
+.grouped-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--bg-1);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.grouped-pivot-select {
+  font-size: 11px;
+  font-family: var(--font-sans);
+  background: var(--bg-2);
+  color: var(--text-0);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 3px 6px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 100ms var(--ease), background 100ms var(--ease);
+}
+
+.grouped-pivot-select:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-3);
+}
+
+.grouped-pivot-select:focus {
+  border-color: var(--accent);
+}
+
+.grouped-expand-all,
+.grouped-collapse-all {
+  font-size: 11px;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  color: var(--text-1);
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 3px 8px;
+  cursor: pointer;
+  outline: none;
+  transition: background 100ms var(--ease), color 100ms var(--ease), border-color 100ms var(--ease);
+}
+
+.grouped-expand-all:hover,
+.grouped-collapse-all:hover {
+  background: var(--bg-3);
+  color: var(--text-0);
+  border-color: var(--border-strong);
+}
+
+.grouped-expand-all:active,
+.grouped-collapse-all:active {
+  background: var(--bg-hover);
+}
+
+.grouped-count {
+  margin-left: auto;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text-2);
+  padding: 2px 6px;
+  background: var(--bg-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  white-space: nowrap;
+}
+
+/* ─── GROUPS CONTAINER (scrolls) ────────────────────────────────────────── */
+
+.grouped-groups {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px 0 8px;
+}
+
+/* ─── EMPTY STATE ───────────────────────────────────────────────────────── */
+
+.grouped-empty {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--text-2);
+  font-size: 12px;
+  font-style: italic;
+}
+
+/* ─── SINGLE GROUP ──────────────────────────────────────────────────────── */
+
+.group-wrap {
+  margin: 4px 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--bg-1);
+  overflow: hidden;
+}
+
+.group-wrap:first-child {
+  margin-top: 8px;
+}
+
+.group-wrap:last-child {
+  margin-bottom: 8px;
+}
+
+/* ─── GROUP HEADER (clickable collapsible section) ──────────────────────── */
+
+.group-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  cursor: pointer;
+  user-select: none;
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background 100ms var(--ease);
+}
+
+.group-header:hover {
+  background: var(--bg-3);
+}
+
+/* Hide the bottom border when the group is collapsed so the panel doesn't
+   show a 1px line above the (hidden) children block. */
+.group-header.collapsed {
+  border-bottom-color: transparent;
+}
+
+.group-chevron {
+  flex-shrink: 0;
+  display: block;
+  color: var(--text-2);
+  transition: transform 150ms var(--ease);
+  transform: rotate(0deg);
+}
+
+/* SVG path is a down-chevron (`m6 9 6 6 6-6`). Rotate -90deg to make it
+   point right when the group is collapsed. */
+.group-header.collapsed .group-chevron {
+  transform: rotate(-90deg);
+}
+
+.group-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-0);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+}
+
+.group-count-badge {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: var(--text-1);
+  background: var(--bg-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 1px 7px;
+  min-width: 20px;
+  text-align: center;
+}
+
+.group-header.collapsed .group-count-badge {
+  color: var(--accent);
+  border-color: var(--border-strong);
+}
+
+/* ─── CHILDREN CONTAINER (CRITICAL collapse rule) ───────────────────────── */
+
+.group-children {
+  display: block;
+}
+
+/* Sibling combinator: the children block is the next sibling of the header.
+   When the header has .collapsed, hide the children block entirely. */
+.group-header.collapsed + .group-children {
+  display: none;
+}
+
+/* Rows inside groups reuse the .req-row styling defined in request-list.css.
+   A few tweaks specific to the grouped context: tighten the left padding to
+   hint at the hierarchy and ensure the bottom border blends with the group. */
+.group-children .req-row {
+  padding: 6px 10px 6px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-1);
+}
+
+.group-children .req-row:last-child {
+  border-bottom: none;
+}
+
+.group-children .req-row:hover {
+  background: var(--bg-hover);
+}
+
+.group-children .req-row.active {
+  background: var(--bg-active);
+}
+
+/* ─── THEME TOGGLE SAFETY ───────────────────────────────────────────────── */
+
+/* Ensure sticky toolbar stays above scroll-shadows that some browsers add. */
+.grouped-toolbar {
+  isolation: isolate;
+}

@@ -53,7 +53,7 @@ export function resetActiveVisibleIdx(): void {
 import type { ParsedRequest, PageNavigation } from '@/types/request';
 import type { AppConfig } from '@/shared/constants';
 import { DOM } from '../utils/dom';
-import { getEventName, formatTimestamp, esc } from '../utils/format';
+import { getEventName, formatTimestamp } from '../utils/format';
 import {
   getHiddenProviders,
   getFilteredIds,
@@ -62,6 +62,9 @@ import {
   getAllRequests,
 } from '../state';
 import { getCachedIcon } from '../utils/icon-builder';
+import { isPinnedRequest } from '../views/pinned-state';
+import { getProviderColor, getProviderGlow } from '@/shared/provider-brand-colors';
+import { createNavDivider } from '../utils/nav-divider';
 
 export type SelectCallback = (data: ParsedRequest, row: HTMLElement) => void;
 
@@ -79,7 +82,11 @@ rowTemplate.innerHTML = `
       <span class="req-provider-name"></span>
       <span class="req-method"></span>
       <span class="req-status"></span>
+      <span class="req-endpoint"></span>
     </div>
+    <button class="pin-btn" data-tooltip="Pin this event" aria-label="Pin event">
+      <svg class="pin-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14l-1.5-3h-11z"/><path d="M8 14V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v10"/></svg>
+    </button>
   </div>
 `;
 
@@ -100,6 +107,13 @@ export function createRequestRow(
   const row = rowTemplate.content.firstElementChild?.cloneNode(true) as HTMLElement;
   row.dataset.id = String(data.id);
 
+  // Re-apply pinned state for previously-pinned requests (e.g. after page
+  // reload — the store persists across reloads but DOM rows are recreated
+  // from scratch, so the .is-pinned class would otherwise be missing).
+  if (isPinnedRequest(row.dataset.id)) {
+    row.classList.add('is-pinned');
+  }
+
   if (data._pageNavId) {
     row.dataset.pageNavId = data._pageNavId;
   }
@@ -119,6 +133,8 @@ export function createRequestRow(
   const nameEl = secondary.children[1] as HTMLElement;
   const methodEl = secondary.children[2] as HTMLElement;
   const statusEl = secondary.children[3] as HTMLElement;
+  // row.children[2] is the .pin-btn — handled via click delegation in pinned-view.ts
+  // (no per-row wiring needed here; the button is always present in the template)
 
   const iconFragment = getCachedIcon(data.provider);
   if (iconFragment) {
@@ -131,12 +147,19 @@ export function createRequestRow(
   reqEvent.title = eventName;
   reqTime.textContent = time;
 
-  // Secondary line (dot + provider name + method + status)
-  // Provider dot
-  if (dotEl) dotEl.style.background = data.color;
+  // Secondary line (dot + provider name + method + status + endpoint)
+  // Provider dot — 10px with glow, using brand color
+  const brandColor = getProviderColor(data.provider);
+  const brandGlow = getProviderGlow(data.provider);
+  if (dotEl) {
+    dotEl.style.background = brandColor;
+    dotEl.style.setProperty('--provider-color', brandColor);
+    dotEl.style.setProperty('--provider-glow', brandGlow);
+  }
 
-  // Provider name (now in secondary, neutral color)
+  // Provider name — colored with brand color
   nameEl.textContent = data.provider;
+  nameEl.style.color = brandColor;
 
   // Extension badge
   if (data.source === 'extension') {
@@ -154,6 +177,24 @@ export function createRequestRow(
   // Status
   statusEl.textContent = String(data.status || '—');
   if (data.status) statusEl.classList.add(`status-${String(data.status)[0]}`);
+
+  // Endpoint subtext — extract path from URL
+  // Use querySelector instead of children[4] because the .badge-ext insertion
+  // (for extension-sourced requests) shifts child indices by +1.
+  const endpointEl = secondary.querySelector('.req-endpoint') as HTMLElement | null;
+  if (endpointEl) {
+    let path = '';
+    try {
+      const url = new URL(data.url);
+      path = url.pathname + (url.search ? url.search : '');
+    } catch {
+      path = '';
+    }
+    if (path) {
+      endpointEl.textContent = path;
+      endpointEl.title = path;
+    }
+  }
 
   // Status-based row classes
   if (data.status) {
@@ -184,57 +225,17 @@ export function createRequestRow(
 /**
  * Create a page navigation divider element.
  * Not a .req-row — ignored by keyboard navigation, filters, and selection.
+ *
+ * Thin wrapper around the shared createNavDivider helper from utils/nav-divider.
  */
 export function createPageDivider(nav: PageNavigation): HTMLElement {
-  const divider = document.createElement('div');
-  divider.className = 'page-divider';
-  divider.dataset.navId = nav.id;
-  divider.dataset.pageUrl = nav.url;
-
-  // Parse URL into hostname + path
-  let hostname = '';
-  let displayPath = '';
-  try {
-    const u = new URL(nav.url);
-    hostname = u.hostname;
-    displayPath = u.pathname + u.search;
-  } catch {
-    displayPath = nav.url;
-  }
-
-  // Parse timestamp
-  const time = new Date(nav.timestamp);
-  const timeStr = time.toLocaleTimeString('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
+  return createNavDivider({
+    url: nav.url,
+    timestamp: nav.timestamp,
+    navId: nav.id,
+    classPrefix: 'page-divider',
+    dataset: { pageUrl: nav.url },
   });
-
-  divider.innerHTML = `
-    <div class="page-divider-left">
-      <svg class="page-divider-chevron" width="12" height="12" viewBox="0 0 24 24"
-           fill="none" stroke="currentColor" stroke-width="2">
-        <path d="m6 9 6 6 6-6"/>
-      </svg>
-      <svg class="page-divider-favicon" width="16" height="16" viewBox="0 0 24 24"
-           fill="none" stroke="currentColor" stroke-width="1.5">
-        <circle cx="12" cy="12" r="10"/>
-        <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/>
-        <path d="M2 12h20"/>
-      </svg>
-      <span class="page-divider-hostname">${esc(hostname)}</span>
-      <span class="page-divider-time">${esc(timeStr)}</span>
-      <span class="page-divider-path">${esc(displayPath)}</span>
-    </div>
-    <div class="page-divider-right">
-      <span class="page-divider-count">0</span>
-    </div>
-  `;
-
-  // Full URL on hover
-  divider.title = nav.url;
-
-  return divider;
 }
 
 /**

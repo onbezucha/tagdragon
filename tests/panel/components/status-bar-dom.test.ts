@@ -27,9 +27,7 @@ const mocks = vi.hoisted(() => {
   // it is declared. Each beforeEach resets it to DEFAULT_CFG; per-test overrides
   // set it to a specific config object before initTimestampToggle is called.
   let _cfg: AppConfig | null = null;
-  const getConfig = vi.fn((): Readonly<AppConfig> =>
-    _cfg ? { ..._cfg } : { ...DEFAULT_CFG }
-  );
+  const getConfig = vi.fn((): Readonly<AppConfig> => (_cfg ? { ..._cfg } : { ...DEFAULT_CFG }));
   const getAllRequests = vi.fn(() => []);
   const getStats = vi.fn(() => ({ visibleCount: 0, totalSize: 0, totalDuration: 0 }));
   const updateConfig = vi.fn((_key: keyof AppConfig, value: AppConfig[keyof AppConfig]) => {
@@ -68,32 +66,80 @@ const mocks = vi.hoisted(() => {
     getDlTotalCount,
     renderProviderBreakdown,
     // Mutable config — accessible for per-test overrides
-    get _cfg() { return _cfg; },
-    set _cfg(v: AppConfig) { _cfg = v; },
+    get _cfg() {
+      return _cfg;
+    },
+    set _cfg(v: AppConfig) {
+      _cfg = v;
+    },
     // DOM getters (live refs to fixture elements)
-    get statusStats() { return statusStats; },
-    get sizeBadge() { return sizeBadge; },
-    get timeBadge() { return timeBadge; },
-    get statusBar() { return statusBar; },
-    get memBarFill() { return memBarFill; },
-    get memBarTopFill() { return memBarTopFill; },
-    get memBar() { return memBar; },
-    get memBarTop() { return memBarTop; },
-    get btnTimestamp() { return btnTimestamp; },
-    get timestampLabel() { return timestampLabel; },
-    get separators() { return separators; },
+    get statusStats() {
+      return statusStats;
+    },
+    get sizeBadge() {
+      return sizeBadge;
+    },
+    get timeBadge() {
+      return timeBadge;
+    },
+    get statusBar() {
+      return statusBar;
+    },
+    get memBarFill() {
+      return memBarFill;
+    },
+    get memBarTopFill() {
+      return memBarTopFill;
+    },
+    get memBar() {
+      return memBar;
+    },
+    get memBarTop() {
+      return memBarTop;
+    },
+    get btnTimestamp() {
+      return btnTimestamp;
+    },
+    get timestampLabel() {
+      return timestampLabel;
+    },
+    get separators() {
+      return separators;
+    },
     // Setters for re-setup in beforeEach
-    set statusStats(v: HTMLElement | null) { statusStats = v; },
-    set sizeBadge(v: HTMLElement | null) { sizeBadge = v; },
-    set timeBadge(v: HTMLElement | null) { timeBadge = v; },
-    set statusBar(v: HTMLElement | null) { statusBar = v; },
-    set memBarFill(v: HTMLElement | null) { memBarFill = v; },
-    set memBarTopFill(v: HTMLElement | null) { memBarTopFill = v; },
-    set memBar(v: HTMLElement | null) { memBar = v; },
-    set memBarTop(v: HTMLElement | null) { memBarTop = v; },
-    set btnTimestamp(v: HTMLElement | null) { btnTimestamp = v; },
-    set timestampLabel(v: HTMLElement | null) { timestampLabel = v; },
-    set separators(v: HTMLElement[]) { separators = v; },
+    set statusStats(v: HTMLElement | null) {
+      statusStats = v;
+    },
+    set sizeBadge(v: HTMLElement | null) {
+      sizeBadge = v;
+    },
+    set timeBadge(v: HTMLElement | null) {
+      timeBadge = v;
+    },
+    set statusBar(v: HTMLElement | null) {
+      statusBar = v;
+    },
+    set memBarFill(v: HTMLElement | null) {
+      memBarFill = v;
+    },
+    set memBarTopFill(v: HTMLElement | null) {
+      memBarTopFill = v;
+    },
+    set memBar(v: HTMLElement | null) {
+      memBar = v;
+    },
+    set memBarTop(v: HTMLElement | null) {
+      memBarTop = v;
+    },
+    set btnTimestamp(v: HTMLElement | null) {
+      btnTimestamp = v;
+    },
+    set timestampLabel(v: HTMLElement | null) {
+      timestampLabel = v;
+    },
+    set separators(v: HTMLElement[]) {
+      separators = v;
+    },
   };
 });
 
@@ -162,9 +208,15 @@ beforeEach(async () => {
   // Re-setup DOM mocks with live fixture element refs
   vi.doMock('@/panel/utils/dom', () => ({
     DOM: {
-      get statusStats() { return mocks.statusStats; },
-      get sizeBadge() { return mocks.sizeBadge; },
-      get timeBadge() { return mocks.timeBadge; },
+      get statusStats() {
+        return mocks.statusStats;
+      },
+      get sizeBadge() {
+        return mocks.sizeBadge;
+      },
+      get timeBadge() {
+        return mocks.timeBadge;
+      },
     },
     $: (id: string): HTMLElement | null => {
       if (id === 'status-bar') return mocks.statusBar;
@@ -358,9 +410,11 @@ describe('status-bar component', () => {
     mocks.getAllRequests.mockReturnValue([]);
     mocks.getStats.mockReturnValue({ visibleCount: 0, totalSize: 0, totalDuration: 0 });
     mocks.updateConfig.mockClear();
-    mocks.updateConfig.mockImplementation((_key: keyof AppConfig, value: AppConfig[keyof AppConfig]) => {
-      mocks._cfg = { ...mocks._cfg, [_key]: value };
-    });
+    mocks.updateConfig.mockImplementation(
+      (_key: keyof AppConfig, value: AppConfig[keyof AppConfig]) => {
+        mocks._cfg = { ...mocks._cfg, [_key]: value };
+      }
+    );
     mocks.getAllDlPushes.mockReturnValue([]);
     mocks.getDlVisibleCount.mockReturnValue(0);
     mocks.getDlTotalCount.mockReturnValue(0);
@@ -571,7 +625,9 @@ describe('status-bar component', () => {
 
     it('obnoví visibility separátorů', () => {
       // Precondition: all separators are hidden from DL view
-      mocks.separators.forEach((s) => { s.style.display = 'none'; });
+      mocks.separators.forEach((s) => {
+        s.style.display = 'none';
+      });
 
       updateNetworkStatusBar();
 
@@ -755,7 +811,10 @@ describe('status-bar component', () => {
 
     it('nastaví text s "(N oldest removed)"', () => {
       vi.useFakeTimers();
-      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => { cb(0); return 0; });
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+        cb(0);
+        return 0;
+      });
       mocks.getAllRequests.mockReturnValue([makeRequest(), makeRequest()]);
       mocks.getStats.mockReturnValue({ visibleCount: 2, totalSize: 0, totalDuration: 0 });
 
@@ -771,7 +830,10 @@ describe('status-bar component', () => {
 
     it('nastaví orange barvu na status bar', () => {
       vi.useFakeTimers();
-      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => { cb(0); return 0; });
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+        cb(0);
+        return 0;
+      });
       mocks.getAllRequests.mockReturnValue([makeRequest()]);
       mocks.getStats.mockReturnValue({ visibleCount: 1, totalSize: 0, totalDuration: 0 });
 
@@ -787,7 +849,10 @@ describe('status-bar component', () => {
 
     it('nastaví opacity transition a fade out/in', () => {
       vi.useFakeTimers();
-      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => { cb(0); return 0; });
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+        cb(0);
+        return 0;
+      });
       mocks.getAllRequests.mockReturnValue([makeRequest()]);
       mocks.getStats.mockReturnValue({ visibleCount: 1, totalSize: 0, totalDuration: 0 });
 
@@ -804,7 +869,10 @@ describe('status-bar component', () => {
 
     it('obnoví text po 3 sekundách (setTimeout)', () => {
       vi.useFakeTimers();
-      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => { cb(0); return 0; });
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+        cb(0);
+        return 0;
+      });
       mocks.getAllRequests.mockReturnValue([makeRequest(), makeRequest(), makeRequest()]);
       mocks.getStats.mockReturnValue({ visibleCount: 3, totalSize: 2048, totalDuration: 300 });
       mocks.formatBytes.mockReturnValue('2.0KB');
@@ -824,7 +892,10 @@ describe('status-bar component', () => {
 
     it('zruší předchozí timer při dalším prune', () => {
       vi.useFakeTimers();
-      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => { cb(0); return 0; });
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+        cb(0);
+        return 0;
+      });
       mocks.getAllRequests.mockReturnValue([makeRequest()]);
       mocks.getStats.mockReturnValue({ visibleCount: 1, totalSize: 0, totalDuration: 0 });
 
@@ -850,7 +921,10 @@ describe('status-bar component', () => {
 
     it('vyčistí timer přes clearPruneTimer', () => {
       vi.useFakeTimers();
-      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => { cb(0); return 0; });
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+        cb(0);
+        return 0;
+      });
       mocks.getAllRequests.mockReturnValue([makeRequest()]);
       mocks.getStats.mockReturnValue({ visibleCount: 1, totalSize: 0, totalDuration: 0 });
 
@@ -1029,7 +1103,9 @@ describe('status-bar component', () => {
 
     it('obnoví visibility všech elementů (display = "")', () => {
       // Precondition: hide all separators
-      mocks.separators.forEach((s) => { s.style.display = 'none'; });
+      mocks.separators.forEach((s) => {
+        s.style.display = 'none';
+      });
 
       resetStatusBar();
 
@@ -1042,7 +1118,10 @@ describe('status-bar component', () => {
 
     it('vyčistí prune timer', () => {
       vi.useFakeTimers();
-      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => { cb(0); return 0; });
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+        cb(0);
+        return 0;
+      });
       mocks.getAllRequests.mockReturnValue([makeRequest()]);
       mocks.getStats.mockReturnValue({ visibleCount: 1, totalSize: 0, totalDuration: 0 });
 

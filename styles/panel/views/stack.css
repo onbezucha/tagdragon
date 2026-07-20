@@ -1,0 +1,326 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   STACK VIEW — MarTech stack audit tree
+   ═══════════════════════════════════════════════════════════════════════════
+   Renders the provider hierarchy (who loaded whom) with confidence dots,
+   an Expand/Collapse all toolbar, per-node chevrons, and an Export dropdown.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ─── CONTAINER ─────────────────────────────────────────────────────────────── */
+
+.stack-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--bg-0);
+  font-size: 12px;
+  color: var(--text-0);
+  font-family: var(--font-sans);
+}
+
+/* ─── HEADER ────────────────────────────────────────────────────────────────── */
+
+.stack-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg-1);
+  border-bottom: 1px solid var(--border-subtle);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  flex-shrink: 0;
+}
+
+.stack-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-0);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stack-count {
+  font-size: 11px;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ─── ACTIONS (Expand all / Collapse all) ──────────────────────────────────── */
+
+.stack-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.stack-expand-all,
+.stack-collapse-all {
+  padding: 3px 8px;
+  font-size: 10px;
+  font-weight: 500;
+  font-family: var(--font-sans);
+  color: var(--text-1);
+  background: var(--bg-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color 100ms var(--ease), border-color 100ms var(--ease), background 100ms var(--ease);
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.stack-expand-all:hover,
+.stack-collapse-all:hover {
+  color: var(--accent);
+  border-color: var(--accent-muted);
+  background: var(--bg-3);
+}
+
+.stack-expand-all:active,
+.stack-collapse-all:active {
+  background: var(--accent-muted);
+}
+
+/* ─── EXPORT DROPDOWN ───────────────────────────────────────────────────────── */
+
+.stack-export-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.stack-export-btn {
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 500;
+  font-family: var(--font-sans);
+  color: var(--text-1);
+  background: var(--bg-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color 100ms var(--ease), border-color 100ms var(--ease), background 100ms var(--ease);
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.stack-export-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent-muted);
+  background: var(--bg-3);
+}
+
+.stack-export-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 180px;
+  padding: 4px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.25);
+  z-index: 100;
+}
+
+.stack-export-menu.visible {
+  display: flex;
+}
+
+.stack-export-option {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-family: var(--font-sans);
+  color: var(--text-1);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  text-align: left;
+  transition: background 100ms var(--ease), color 100ms var(--ease);
+}
+
+.stack-export-option:hover {
+  background: var(--bg-hover);
+  color: var(--accent);
+}
+
+/* ─── TREE ──────────────────────────────────────────────────────────────────── */
+
+.stack-tree {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
+}
+
+.stack-node-wrap {
+  display: block;
+}
+
+.stack-node {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px 5px 8px;
+  min-height: 26px;
+  border-bottom: 1px solid transparent;
+  cursor: default;
+  transition: background 100ms var(--ease);
+  /* padding-left is set inline based on depth (8 + depth * 16) */
+}
+
+.stack-node:hover {
+  background: var(--bg-hover);
+}
+
+/* ─── CHEVRON ───────────────────────────────────────────────────────────────── */
+
+.stack-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--text-2);
+  cursor: pointer;
+  border-radius: 2px;
+  transition: transform 150ms var(--ease), color 100ms var(--ease), background 100ms var(--ease);
+  user-select: none;
+}
+
+.stack-chevron svg {
+  display: block;
+}
+
+.stack-chevron:hover {
+  color: var(--accent);
+  background: var(--bg-3);
+}
+
+.stack-chevron.collapsed {
+  transform: rotate(-90deg);
+}
+
+.stack-chevron.spacer {
+  cursor: default;
+  pointer-events: none;
+}
+
+.stack-chevron.spacer:hover {
+  background: transparent;
+  color: var(--text-2);
+}
+
+/* ─── PROVIDER DOT ──────────────────────────────────────────────────────────── */
+
+.stack-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  /* background set inline from node.color */
+}
+
+.stack-provider {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-0);
+  flex-shrink: 0;
+}
+
+.stack-category {
+  font-size: 11px;
+  color: var(--text-2);
+  font-style: italic;
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ─── CONFIDENCE INDICATORS ─────────────────────────────────────────────────── */
+
+.stack-confidence-high {
+  color: var(--green);
+  font-size: 11px;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  line-height: 1;
+}
+
+.stack-confidence-medium {
+  color: var(--yellow);
+  font-size: 11px;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  line-height: 1;
+}
+
+.stack-confidence-low {
+  color: var(--red);
+  font-size: 11px;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  line-height: 1;
+  opacity: 0.85;
+}
+
+/* ─── REQUEST COUNT (right-aligned) ─────────────────────────────────────────── */
+
+.stack-req-count {
+  margin-left: auto;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text-2);
+  flex-shrink: 0;
+  padding: 1px 6px;
+  background: var(--bg-2);
+  border-radius: 8px;
+}
+
+/* ─── EMPTY STATE ───────────────────────────────────────────────────────────── */
+
+.stack-empty {
+  padding: 32px 16px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-2);
+  font-style: italic;
+}
+
+/* ─── LEGEND ────────────────────────────────────────────────────────────────── */
+
+.stack-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-1);
+  font-size: 10px;
+  color: var(--text-2);
+  flex-shrink: 0;
+}
+
+.stack-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

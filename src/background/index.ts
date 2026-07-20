@@ -266,7 +266,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 });
 
 // ─── EXTENSION REQUEST RELAY ──────────────────────────────────────────────────
-// Listen for requests from other extensions and relay them to the devtools script
+// Listen for requests from other extensions and relay them to the devtools script.
+// Targets the specific DevTools port for the originating tab to avoid broadcasting
+// to every open DevTools window (BUG-7). Falls back to sendMessage only when
+// tabId is unknown (extension-initiated, -1).
 chrome.webRequest.onBeforeSendHeaders.addListener(
   (details) => {
     // Only capture requests from other extensions, not from ourselves
@@ -275,30 +278,40 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
       details.initiator.startsWith('chrome-extension://') &&
       details.initiator !== `chrome-extension://${chrome.runtime.id}`
     ) {
-      // Send message to devtools script (if active)
-      chrome.runtime
-        .sendMessage({
-          type: 'EXT_REQUEST',
-          data: {
-            id: generateId(),
-            url: details.url,
-            method: details.method,
-            timestamp: new Date().toISOString(),
-            duration: 0,
-            status: 0,
-            source: 'extension',
-            initiator: details.initiator,
-            allParams: {},
-            decoded: {},
-            postBody: null,
-            responseBody: '',
-            requestHeaders: headersToObj(details.requestHeaders),
-            responseHeaders: {},
-          },
-        })
-        .catch(() => {
+      const payload = {
+        id: generateId(),
+        url: details.url,
+        method: details.method,
+        timestamp: new Date().toISOString(),
+        duration: 0,
+        status: 0,
+        source: 'extension' as const,
+        initiator: details.initiator,
+        allParams: {},
+        decoded: {},
+        postBody: null,
+        responseBody: '',
+        requestHeaders: headersToObj(details.requestHeaders),
+        responseHeaders: {},
+      };
+
+      const requestTabId = details.tabId;
+      const port = requestTabId > 0 ? devToolsPorts.get(requestTabId) : undefined;
+      if (port) {
+        // Targeted delivery to the DevTools panel inspecting this tab
+        try {
+          port.postMessage({ type: 'EXT_REQUEST', data: payload });
+        } catch {
+          /* port may be closed */
+        }
+      } else if (requestTabId > 0) {
+        // Port not registered yet (panel not open) — drop, do not broadcast
+      } else {
+        // tabId unknown (-1, extension-initiated) — fall back to broadcast
+        chrome.runtime.sendMessage({ type: 'EXT_REQUEST', data: payload }).catch(() => {
           // Message delivery failed, ignore (devtools panel may not be open)
         });
+      }
     }
     return undefined;
   },

@@ -111,6 +111,49 @@ describe('matchesFilter()', () => {
     expect(matchesFilter(req)).toBe(true);
   });
 
+  // ── BUG-9: regex detection heuristic ────────────────────────────────────────
+
+  it('treats /page/view as plain text (BUG-9)', () => {
+    // The string has 2 slashes — old heuristic treated this as regex.
+    // New heuristic: flagsPart "view" fails /^[gimsuy]*$/ → plain text.
+    mockState.getFilterText.mockReturnValue('/page/view');
+    const reqMatch = mockRequest({ url: 'https://example.com/page/view' });
+    expect(matchesFilter(reqMatch)).toBe(true);
+
+    const reqMiss = mockRequest({ url: 'https://example.com/pageview' });
+    expect(matchesFilter(reqMiss)).toBe(false);
+  });
+
+  it('treats /page.*view/i as regex (BUG-9)', () => {
+    mockState.getFilterText.mockReturnValue('/page.*view/i');
+    // Without 'i' flag, this would be case-sensitive, but 'i' makes it match.
+    const req = mockRequest({ url: 'https://example.com/page-X-view' });
+    expect(matchesFilter(req)).toBe(true);
+  });
+
+  it('treats /event/ as regex (empty flags → case-insensitive default)', () => {
+    mockState.getFilterText.mockReturnValue('/event/');
+    const req = mockRequest({ url: 'https://example.com/EVENT?id=1' });
+    expect(matchesFilter(req)).toBe(true);
+  });
+
+  it('does not treat /abc/def/ghi as regex (flags too long)', () => {
+    mockState.getFilterText.mockReturnValue('/abc/def/ghi');
+    // "ghi" is 3 chars and fails the flagsPart regex (only [gimsuy]).
+    const reqMatch = mockRequest({ url: 'https://example.com/abc/def/ghi' });
+    expect(matchesFilter(reqMatch)).toBe(true);
+
+    const reqMiss = mockRequest({ url: 'https://example.com/abc' });
+    // The "abc/def/ghi" is now plain text — only "abc" appears in the URL.
+    expect(matchesFilter(reqMiss)).toBe(false);
+  });
+
+  it('treats /pattern/gim as regex (valid gimsuy flags)', () => {
+    mockState.getFilterText.mockReturnValue('/pattern/gim');
+    const req = mockRequest({ url: 'https://example.com/has-PATTERN-here' });
+    expect(matchesFilter(req)).toBe(true);
+  });
+
   it('is case-insensitive in text filter', () => {
     mockState.getFilterText.mockReturnValue('GOOGLE');
     const req = mockRequest({ url: 'https://www.google.com/' });
@@ -397,9 +440,7 @@ describe('applyFilters()', () => {
   it('calls updateStatusBar callback with correct values', () => {
     const filteredIds = new Set<string>();
     mockState.getFilteredIds.mockReturnValue(filteredIds);
-    mockState.getAllRequests.mockReturnValue([
-      mockRequest({ id: 1, size: 100, duration: 10 }),
-    ]);
+    mockState.getAllRequests.mockReturnValue([mockRequest({ id: 1, size: 100, duration: 10 })]);
     mockState.getHiddenProviders.mockReturnValue(new Set<string>());
 
     const statusBarCallback = vi.fn();
@@ -423,9 +464,7 @@ describe('applyFilters()', () => {
   it('handles requests with missing size and duration gracefully', () => {
     const filteredIds = new Set<string>();
     mockState.getFilteredIds.mockReturnValue(filteredIds);
-    mockState.getAllRequests.mockReturnValue([
-      mockRequest({ id: 1, size: 0, duration: 0 }),
-    ]);
+    mockState.getAllRequests.mockReturnValue([mockRequest({ id: 1, size: 0, duration: 0 })]);
     mockState.getHiddenProviders.mockReturnValue(new Set<string>());
 
     applyFilters();

@@ -6,9 +6,7 @@ describe('parseAdobeLibraryUrl', () => {
 
   describe('launch-EN{hash}.min.js (Adobe Tags)', () => {
     it('should parse production environment from launch-EN URL', () => {
-      const result = parseAdobeLibraryUrl(
-        'https://assets.adobedtm.com/launch-ENabc123.min.js'
-      );
+      const result = parseAdobeLibraryUrl('https://assets.adobedtm.com/launch-ENabc123.min.js');
       expect(result).toEqual({
         libraryId: 'abc123',
         environment: 'prod',
@@ -39,9 +37,7 @@ describe('parseAdobeLibraryUrl', () => {
     });
 
     it('should handle various hash formats', () => {
-      const shortHash = parseAdobeLibraryUrl(
-        'https://assets.adobedtm.com/launch-ENa1b2c3.min.js'
-      );
+      const shortHash = parseAdobeLibraryUrl('https://assets.adobedtm.com/launch-ENa1b2c3.min.js');
       expect(shortHash.libraryId).toBe('a1b2c3');
       expect(shortHash.environment).toBe('prod');
       expect(shortHash.type).toBe('Adobe Tags');
@@ -59,9 +55,7 @@ describe('parseAdobeLibraryUrl', () => {
 
   describe('launch-{hash}.min.js (Launch legacy)', () => {
     it('should parse production environment from legacy launch URL', () => {
-      const result = parseAdobeLibraryUrl(
-        'https://assets.adobedtm.com/launch-abc123.min.js'
-      );
+      const result = parseAdobeLibraryUrl('https://assets.adobedtm.com/launch-abc123.min.js');
       expect(result).toEqual({
         libraryId: 'abc123',
         environment: 'prod',
@@ -92,9 +86,7 @@ describe('parseAdobeLibraryUrl', () => {
     });
 
     it('should identify as Launch (legacy) not Adobe Tags', () => {
-      const result = parseAdobeLibraryUrl(
-        'https://assets.adobedtm.com/launch-xyz789.min.js'
-      );
+      const result = parseAdobeLibraryUrl('https://assets.adobedtm.com/launch-xyz789.min.js');
       expect(result.type).toBe('Launch (legacy)');
     });
   });
@@ -103,9 +95,7 @@ describe('parseAdobeLibraryUrl', () => {
 
   describe('satellite-{hash}.js (DTM legacy)', () => {
     it('should parse DTM library URL as production', () => {
-      const result = parseAdobeLibraryUrl(
-        'https://assets.adobedtm.com/satellite-abc123.js'
-      );
+      const result = parseAdobeLibraryUrl('https://assets.adobedtm.com/satellite-abc123.js');
       expect(result).toEqual({
         libraryId: 'abc123',
         environment: 'prod',
@@ -115,16 +105,12 @@ describe('parseAdobeLibraryUrl', () => {
 
     it('should identify type as DTM (legacy)', () => {
       // Note: satelliteMatch regex only accepts hex chars [a-f0-9], so use hex hash
-      const result = parseAdobeLibraryUrl(
-        'https://assets.adobedtm.com/satellite-abc123.js'
-      );
+      const result = parseAdobeLibraryUrl('https://assets.adobedtm.com/satellite-abc123.js');
       expect(result.type).toBe('DTM (legacy)');
     });
 
     it('should handle various DTM hash formats', () => {
-      const result = parseAdobeLibraryUrl(
-        'https://assets.adobedtm.com/satellite-a1b2c3d4e5f6.js'
-      );
+      const result = parseAdobeLibraryUrl('https://assets.adobedtm.com/satellite-a1b2c3d4e5f6.js');
       expect(result.libraryId).toBe('a1b2c3d4e5f6');
       expect(result.type).toBe('DTM (legacy)');
     });
@@ -134,16 +120,12 @@ describe('parseAdobeLibraryUrl', () => {
 
   describe('non-matching URLs', () => {
     it('should return empty libraryId for unrecognized URL', () => {
-      const result = parseAdobeLibraryUrl(
-        'https://example.com/script.js'
-      );
+      const result = parseAdobeLibraryUrl('https://example.com/script.js');
       expect(result.libraryId).toBe('');
     });
 
     it('should return prod environment for unrecognized URL', () => {
-      const result = parseAdobeLibraryUrl(
-        'https://example.com/script.js'
-      );
+      const result = parseAdobeLibraryUrl('https://example.com/script.js');
       expect(result.environment).toBe('prod');
     });
 
@@ -155,9 +137,7 @@ describe('parseAdobeLibraryUrl', () => {
     });
 
     it('should not match URLs with .min.js but wrong prefix', () => {
-      const result = parseAdobeLibraryUrl(
-        'https://cdn.example.com/analytics-abc123.min.js'
-      );
+      const result = parseAdobeLibraryUrl('https://cdn.example.com/analytics-abc123.min.js');
       expect(result.libraryId).toBe('');
     });
   });
@@ -198,9 +178,7 @@ describe('parseAdobeLibraryUrl', () => {
 
   describe('environment mapping', () => {
     it('should map production rawEnv to prod', () => {
-      const result = parseAdobeLibraryUrl(
-        'https://assets.adobedtm.com/launch-ENabc123.min.js'
-      );
+      const result = parseAdobeLibraryUrl('https://assets.adobedtm.com/launch-ENabc123.min.js');
       expect(result.environment).toBe('prod');
     });
 
@@ -223,23 +201,17 @@ describe('parseAdobeLibraryUrl', () => {
 
   describe('type identification', () => {
     it('should identify DTM type for satellite URLs', () => {
-      const result = parseAdobeLibraryUrl(
-        'https://assets.adobedtm.com/satellite-abc123.js'
-      );
+      const result = parseAdobeLibraryUrl('https://assets.adobedtm.com/satellite-abc123.js');
       expect(result.type).toBe('DTM (legacy)');
     });
 
     it('should identify Adobe Tags type for launch-EN URLs', () => {
-      const result = parseAdobeLibraryUrl(
-        'https://assets.adobedtm.com/launch-ENabc123.min.js'
-      );
+      const result = parseAdobeLibraryUrl('https://assets.adobedtm.com/launch-ENabc123.min.js');
       expect(result.type).toBe('Adobe Tags');
     });
 
     it('should identify Launch (legacy) type for launch- without EN', () => {
-      const result = parseAdobeLibraryUrl(
-        'https://assets.adobedtm.com/launch-abc123.min.js'
-      );
+      const result = parseAdobeLibraryUrl('https://assets.adobedtm.com/launch-abc123.min.js');
       expect(result.type).toBe('Launch (legacy)');
     });
   });

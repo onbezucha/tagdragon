@@ -4,8 +4,9 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* === MAIN AREA === */
-#main, #datalayer-view {
-  grid-row: 4;
+#main,
+#datalayer-view {
+  grid-row: 3; /* Unified toolbar (1) + filter-bar (2) above; status (4) + memory (5) below */
   grid-column: 1;
   min-height: 0;
   overflow: hidden;
@@ -72,7 +73,9 @@
   justify-content: center;
 }
 
-#dl-splitter:hover { background-color: var(--accent); }
+#dl-splitter:hover {
+  background-color: var(--accent);
+}
 
 #dl-detail-pane {
   display: flex;
@@ -81,4 +84,6 @@
   overflow: hidden;
 }
 
-#dl-detail-pane.hidden { display: none; }
+#dl-detail-pane.hidden {
+  display: none;
+}

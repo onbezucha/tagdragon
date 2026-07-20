@@ -35,13 +35,38 @@ export function setupPanelFixture(): () => void {
   const globalTabBar = document.createElement('div');
   globalTabBar.id = 'global-tab-bar';
   globalTabBar.innerHTML = `
-    <div id="tab-switcher">
-      <button class="tab-btn active" data-view="network">
-        <span id="tab-badge-network" class="tab-badge">0</span>
-      </button>
-      <button class="tab-btn" data-view="datalayer">
-        <span id="tab-badge-datalayer" class="tab-badge">0</span>
-      </button>
+    <div class="gtb-section">
+      <div id="tab-switcher">
+        <button class="tab-btn active" data-view="network">
+          <span id="tab-badge-network" class="tab-badge">0</span>
+        </button>
+        <button class="tab-btn" data-view="datalayer">
+          <span id="tab-badge-datalayer" class="tab-badge">0</span>
+        </button>
+      </div>
+    </div>
+    <div class="gtb-section">
+      <div class="gtb-actions">
+        <button id="btn-pause"></button>
+        <button id="btn-clear"></button>
+        <button id="btn-export"></button>
+      </div>
+    </div>
+    <div class="gtb-section gtb-section--center">
+      <div id="adobe-env-badge" class="env-badge hidden"></div>
+    </div>
+    <div class="gtb-section">
+      <div class="gtb-cookies">
+        <button id="btn-clear-cookies"></button>
+        <button id="btn-consent"></button>
+        <button id="btn-clear-all"></button>
+      </div>
+    </div>
+    <div class="gtb-right">
+      <button id="btn-theme-toggle"></button>
+      <button id="btn-settings"></button>
+      <button id="btn-info"></button>
+      <div id="capture-status"></div>
     </div>
   `;
   document.body.appendChild(globalTabBar);
@@ -275,32 +300,11 @@ export function setupPanelFixture(): () => void {
 
   document.body.appendChild(popovers);
 
-  // ─── Adobe env badge ───────────────────────────────────────────────────
-  const adobeEnvBadge = document.createElement('div');
-  adobeEnvBadge.id = 'adobe-env-badge';
-  adobeEnvBadge.className = 'env-badge hidden';
-  document.body.appendChild(adobeEnvBadge);
-
-  const envSeparator = document.createElement('div');
-  envSeparator.id = 'env-separator';
-  envSeparator.style.display = 'none';
-  document.body.appendChild(envSeparator);
-
   // ─── Toolbar buttons ───────────────────────────────────────────────────
+  // Row 1 wrappers are already created via globalTabBar.innerHTML above.
+  // These are buttons that live outside that wrapper (e.g., Row 3 providers).
   const toolbarButtons = [
     { id: 'btn-providers', badge: 'provider-hidden-badge' },
-    { id: 'btn-info' },
-    { id: 'btn-settings' },
-    { id: 'btn-consent' },
-    { id: 'btn-theme-toggle' },
-    { id: 'btn-clear-all' },
-    { id: 'btn-pause' },
-    { id: 'btn-export' },
-    { id: 'btn-export-format' },
-    { id: 'btn-quick-sort' },
-    { id: 'btn-wrap-values' },
-    { id: 'btn-compact-rows' },
-    { id: 'btn-clear-network' },
     { id: 'btn-reload-page' },
   ];
 
@@ -410,27 +414,33 @@ export function mockStorageLocal(): {
 } {
   const storage: Record<string, unknown> = {};
 
-  const get = vi.fn().mockImplementation((keys: string | string[] | null, callback?: (result: Record<string, unknown>) => void) => {
-    if (callback) {
-      const result: Record<string, unknown> = {};
-      const keyList = Array.isArray(keys) ? keys : keys ? [keys] : [];
-      keyList.forEach((key) => {
-        if (key in storage) {
-          result[key] = storage[key];
+  const get = vi
+    .fn()
+    .mockImplementation(
+      (keys: string | string[] | null, callback?: (result: Record<string, unknown>) => void) => {
+        if (callback) {
+          const result: Record<string, unknown> = {};
+          const keyList = Array.isArray(keys) ? keys : keys ? [keys] : [];
+          keyList.forEach((key) => {
+            if (key in storage) {
+              result[key] = storage[key];
+            }
+          });
+          callback(result);
         }
-      });
-      callback(result);
-    }
-    return Promise.resolve({});
-  });
+        return Promise.resolve({});
+      }
+    );
 
-  const set = vi.fn().mockImplementation((items: Record<string, unknown>, callback?: () => void) => {
-    Object.assign(storage, items);
-    if (callback) {
-      callback();
-    }
-    return Promise.resolve();
-  });
+  const set = vi
+    .fn()
+    .mockImplementation((items: Record<string, unknown>, callback?: () => void) => {
+      Object.assign(storage, items);
+      if (callback) {
+        callback();
+      }
+      return Promise.resolve();
+    });
 
   const remove = vi.fn().mockImplementation((keys: string | string[], callback?: () => void) => {
     const keyList = Array.isArray(keys) ? keys : [keys];

@@ -37,7 +37,7 @@ describe('setupTruncationTooltips', () => {
     expect(el.hasAttribute('data-tooltip')).toBe(false);
   });
 
-  it('sets cursor to \'help\' for truncated elements', () => {
+  it("sets cursor to 'help' for truncated elements", () => {
     const container = document.createElement('div');
     container.innerHTML = '<span class="param-value">Truncated content</span>';
     document.body.appendChild(container);

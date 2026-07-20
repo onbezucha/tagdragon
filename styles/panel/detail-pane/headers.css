@@ -1,0 +1,111 @@
+/* ═════════════════════════════════════════════════════════════════════
+   HEADERS TAB — REDESIGN
+   ═════════════════════════════════════════════════════════════════════ */
+
+.headers-section {
+  margin-bottom: 4px;
+}
+
+.headers-section-header {
+  font-weight: 700;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.headers-section-header--pseudo { color: var(--header-pseudo); }
+.headers-section-header--http { color: var(--header-http); }
+.headers-section-header--response { color: var(--header-response); }
+
+.header-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.header-key {
+  color: var(--json-key);
+  flex-shrink: 0;
+  min-width: 120px;
+  font-weight: 500;
+}
+
+.header-value {
+  color: var(--text-1);
+  word-break: break-all;
+  flex: 1;
+}
+
+.header-value--masked {
+  filter: blur(3px);
+  transition: filter 150ms var(--ease);
+  cursor: pointer;
+}
+
+.header-value--masked.revealed {
+  filter: none;
+}
+
+.header-reveal-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--text-2);
+  opacity: 0.6;
+  transition: opacity 100ms var(--ease);
+}
+
+.header-reveal-btn:hover {
+  opacity: 1;
+}
+
+.header-row--cookie {
+  cursor: pointer;
+}
+
+.header-row--cookie .tree-toggle {
+  display: inline-block;
+  width: 12px;
+  font-size: 9px;
+  color: var(--text-2);
+  transition: transform 100ms var(--ease);
+}
+
+.cookie-list {
+  margin-left: 24px;
+}
+
+.header-row--cookie.collapsed + .cookie-list {
+  display: none;
+}
+
+.header-row--cookie.collapsed .tree-toggle {
+  transform: rotate(-90deg);
+}
+
+.cookie-item {
+  display: flex;
+  gap: 8px;
+  padding: 2px 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-2);
+}
+
+.cookie-name {
+  color: var(--json-key);
+  min-width: 100px;
+}
+
+.cookie-value {
+  color: var(--text-2);
+  word-break: break-all;
+}

@@ -4,7 +4,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 #memory-bar {
-  grid-row: 6;
+  grid-row: 5; /* Unified toolbar takes row 1, filter-bar row 2, main row 3, status-bar row 4 */
   grid-column: 1;
   height: 2px;
   background-color: var(--bg-3);
@@ -16,7 +16,9 @@
   height: 100%;
   width: 0%;
   background-color: var(--accent);
-  transition: width 0.3s ease, background-color 0.3s ease;
+  transition:
+    width 0.3s ease,
+    background-color 0.3s ease;
 }
 
 #memory-bar-fill.warning {
@@ -41,7 +43,9 @@
   height: 100%;
   width: 0%;
   background-color: var(--accent);
-  transition: width 0.3s ease, background-color 0.3s ease;
+  transition:
+    width 0.3s ease,
+    background-color 0.3s ease;
 }
 
 #memory-bar-top-fill.warning {
@@ -54,6 +58,11 @@
 }
 
 @keyframes memory-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
 }

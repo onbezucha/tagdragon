@@ -6,15 +6,11 @@ describe('Meta Pixel Provider', () => {
 
   describe('pattern matching', () => {
     it('matches facebook.com/tr?id=', () => {
-      expect(
-        metaPixel.pattern.test('https://www.facebook.com/tr?id=123456')
-      ).toBe(true);
+      expect(metaPixel.pattern.test('https://www.facebook.com/tr?id=123456')).toBe(true);
     });
 
     it('matches facebook.com/tr/?id= (with trailing slash)', () => {
-      expect(
-        metaPixel.pattern.test('https://www.facebook.com/tr/?id=123456')
-      ).toBe(true);
+      expect(metaPixel.pattern.test('https://www.facebook.com/tr/?id=123456')).toBe(true);
     });
 
     it('does NOT match facebook.com/', () => {
@@ -22,15 +18,11 @@ describe('Meta Pixel Provider', () => {
     });
 
     it('does NOT match facebook.com/tracking', () => {
-      expect(
-        metaPixel.pattern.test('https://www.facebook.com/tracking')
-      ).toBe(false);
+      expect(metaPixel.pattern.test('https://www.facebook.com/tracking')).toBe(false);
     });
 
     it('does NOT match www.facebook.com/feed', () => {
-      expect(
-        metaPixel.pattern.test('https://www.facebook.com/feed')
-      ).toBe(false);
+      expect(metaPixel.pattern.test('https://www.facebook.com/feed')).toBe(false);
     });
   });
 

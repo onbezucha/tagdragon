@@ -119,12 +119,33 @@ function updateEnvBadge(env: string, isWarning: boolean): void {
   }
 }
 
-function hideEnvBadge(): void {
+/**
+ * Show the badge in an idle/disabled state when Adobe is not detected on the page.
+ * Keeps the badge visible so the user can see it as a permanent slot, but visually
+ * communicates "nothing to switch" via a neutral dot, a generic label, reduced
+ * opacity, and a default cursor. The chevron-down icon is hidden because clicking
+ * the badge has no effect when there is nothing to switch.
+ */
+function setEnvBadgeIdle(): void {
   const $envBadge = DOM.envBadge!;
-  const $envSeparator = DOM.envSeparator;
   if (!$envBadge) return;
-  $envBadge.classList.add('hidden');
-  if ($envSeparator) $envSeparator.style.display = 'none';
+
+  // Reset any previous active-state classes/styles so we don't carry them over.
+  $envBadge.classList.remove('hidden');
+  $envBadge.classList.remove('env-badge--dev', 'env-badge--acc');
+  delete $envBadge.dataset.env;
+
+  const dot = $envBadge.querySelector('.env-badge-dot') as HTMLElement | null;
+  const label = $envBadge.querySelector('.env-badge-label') as HTMLElement | null;
+  const chevron = $envBadge.querySelector('svg.lucide') as HTMLElement | null;
+
+  if (dot) dot.style.background = 'var(--text-3)';
+  if (label) label.textContent = 'Adobe';
+  if (chevron) chevron.style.display = 'none';
+
+  $envBadge.style.opacity = '0.5';
+  $envBadge.style.cursor = 'default';
+  $envBadge.dataset.tooltip = 'Adobe environment not detected on this page';
 }
 
 function validateEnvUrl(url: string): boolean {
@@ -244,7 +265,9 @@ export function isEnvPopoverOpen(): boolean {
 export async function initAdobeEnvSwitcher(): Promise<void> {
   const detected = await detectAdobeLibrary();
   if (!detected) {
-    hideEnvBadge();
+    // Adobe not detected → badge stays visible but in idle/disabled state.
+    // Do NOT hide it: the user wants the slot permanently visible.
+    setEnvBadgeIdle();
     return;
   }
 

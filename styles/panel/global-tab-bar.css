@@ -3,20 +3,18 @@
    Extracted from public/panel.html inline <style>
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* === ROW 1 — GLOBAL TAB BAR (32px) === */
+/* === ROW 1 — GLOBAL TAB BAR (28px) — inside #unified-toolbar === */
 #global-tab-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 10px;
   background-color: var(--bg-1);
-  border-bottom: 1px solid var(--border);
   gap: 10px;
-  height: 32px;
-  grid-row: 1;
-  grid-column: 1;
+  height: 28px;
+  flex-shrink: 0;
   position: relative;
-  z-index: 10;
+  z-index: 11; /* Above sibling rows within #unified-toolbar */
 }
 
 .gtb-section {
@@ -28,5 +26,182 @@
 .gtb-right {
   display: flex;
   align-items: center;
+  gap: 10px;
+}
+
+/* Tighten the S4-S5 separator against its neighbours so the divider reads
+   as a clean visual break (matching mockup) rather than floating in the
+   10px #global-tab-bar gap. Scoped to Row 1 to avoid affecting other
+   .toolbar-separator usages (Row 2 context-toolbar, etc.). */
+#global-tab-bar > .toolbar-separator {
+  margin: 0 -4px;
+}
+
+/* === ROW 1 — NEW SECTIONS (S2/S3/S4/S5 from Navbar v3 spec) === */
+
+/* S3 wrapper — margin-left: auto creates big gap between S2 actions and S3 adobe */
+.gtb-section--center {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-left: auto;
+  padding-left: 16px;
+}
+
+/* S2 wrapper — Pause + Clear + Export (icon-only buttons) */
+.gtb-actions {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border-subtle);
+  margin-left: 4px;
+}
+
+/* S2 action button — icon-only, 26×24, subtle hover */
+.gtb-action-btn {
+  width: 26px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--text-1);
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 0;
+  transition: all 100ms var(--ease);
+}
+
+.gtb-action-btn:hover {
+  background: var(--bg-2);
+  color: var(--accent);
+}
+
+.gtb-action-btn svg.lucide {
+  width: 14px;
+  height: 14px;
+}
+
+/* Pause button compact override (icon-only) */
+.pause-btn--compact {
+  padding: 4px;
+  width: 26px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pause-btn--compact svg.lucide {
+  width: 12px;
+  height: 12px;
+}
+
+/* S4 wrapper — Cookies + Consent + Clear-all */
+.gtb-cookies {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 8px;
+  margin-left: 4px;
+}
+
+/* S5 capture-status live indicator — pulsing dot */
+.capture-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--green);
+  margin-left: 4px;
+  user-select: none;
+}
+
+.capture-status--paused {
+  color: var(--text-2);
+}
+
+.capture-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 6px rgba(62, 207, 142, 0.7);
+  animation: captureStatusPulse 2s ease-in-out infinite;
+}
+
+.capture-status--paused .capture-status-dot {
+  background: var(--text-2);
+  box-shadow: none;
+  animation: none;
+}
+
+@keyframes captureStatusPulse {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 6px rgba(62, 207, 142, 0.7);
+  }
+  50% {
+    opacity: 0.5;
+    box-shadow: 0 0 3px rgba(62, 207, 142, 0.4);
+  }
+}
+
+/* === ROW 1 — ADOBE ENV BADGE (env-pill style upgrade) === */
+
+/* Pill-style badge (env-badge class on #adobe-env-badge) */
+#adobe-env-badge.env-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px 2px 6px;
+  border-radius: 10px;
+  font-size: 11px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  color: var(--text-1);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background 100ms var(--ease),
+    border-color 100ms var(--ease);
+}
+
+#adobe-env-badge.env-badge:hover {
+  background: var(--bg-3);
+  border-color: var(--border-subtle);
+  color: var(--text-0);
+}
+
+#adobe-env-badge.env-badge.hidden {
+  display: none;
+}
+
+/* Chevron icon inside #adobe-env-badge */
+#adobe-env-badge > svg.lucide {
+  width: 10px;
+  height: 10px;
+  opacity: 0.5;
+}
+
+/* Env badge dot — small color indicator */
+.env-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  flex-shrink: 0;
+}
+
+/* Env badge label — env name (e.g. "PROD", "STAGING") */
+.env-badge-label {
+  font-weight: 600;
+  color: var(--text-0);
 }

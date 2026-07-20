@@ -1,0 +1,42 @@
+/* ═════════════════════════════════════════════════════════════════════
+   DECODED TAB — IMPROVEMENTS (click-to-copy + type indicators)
+   ═════════════════════════════════════════════════════════════════════ */
+
+.param-value-copyable {
+  cursor: pointer;
+  border-radius: 3px;
+  padding: 1px 4px;
+  margin: -1px -4px;
+  transition: background 80ms var(--ease);
+}
+
+.param-value-copyable:hover {
+  background: var(--accent-muted);
+  color: var(--accent);
+}
+
+.type-indicator {
+  display: inline-block;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 3px;
+  margin-left: 6px;
+  vertical-align: middle;
+  letter-spacing: 0.3px;
+}
+
+.type-page {
+  color: var(--blue);
+  background: rgba(96, 165, 250, 0.12);
+}
+
+.type-interact {
+  color: var(--yellow);
+  background: rgba(251, 191, 36, 0.12);
+}
+
+.type-identity {
+  color: var(--green);
+  background: rgba(62, 207, 142, 0.12);
+}

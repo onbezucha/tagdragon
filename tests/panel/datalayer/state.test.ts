@@ -1,11 +1,17 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
-import type { DataLayerPush, DlNavMarker, ValidationResult, ValidationRule } from '@/types/datalayer';
+import type {
+  DataLayerPush,
+  DlNavMarker,
+  ValidationResult,
+  ValidationRule,
+} from '@/types/datalayer';
 
 // ─── MOCK @/panel/state ────────────────────────────────────────────────────
 
 const mockGetConfig = vi.fn(() => ({
   maxDlPushes: 1000,
   correlationWindowMs: 2000,
+  correlationLookbackMs: 500,
   dlSortField: 'time' as const,
   dlSortOrder: 'asc' as const,
   dlGroupBySource: false,
@@ -92,14 +98,23 @@ import {
   getCorrelationWindow,
   getCorrelationLookback,
   setCorrelationWindow,
+  setCorrelationLookback,
   isValidationLoaded,
   setValidationLoaded,
+  // Timeline index (BUG-1)
+  getDlTimelineIndex,
+  // Test-only escape hatch (BUG-6)
+  __getEventNameCountMapForTests,
 } from '@/panel/datalayer/state';
 import { isDlNavMarker } from '@/types/datalayer';
 
 // ─── HELPERS ────────────────────────────────────────────────────────────────
 
-function mockPush(id: number, data: Record<string, unknown> = {}, overrides: Record<string, unknown> = {}): DataLayerPush {
+function mockPush(
+  id: number,
+  data: Record<string, unknown> = {},
+  overrides: Record<string, unknown> = {}
+): DataLayerPush {
   return {
     id,
     source: 'gtm',
@@ -154,6 +169,7 @@ describe('datalayer/state', () => {
     mockGetConfig.mockReturnValue({
       maxDlPushes: 1000,
       correlationWindowMs: 2000,
+      correlationLookbackMs: 500,
       dlSortField: 'time',
       dlSortOrder: 'asc',
       dlGroupBySource: false,
@@ -785,7 +801,10 @@ describe('datalayer/state', () => {
     });
 
     it('getCorrelationWindow falls back to 2000 when not set', () => {
-      mockGetConfig.mockReturnValue({ ...mockGetConfig(), correlationWindowMs: undefined as unknown as number });
+      mockGetConfig.mockReturnValue({
+        ...mockGetConfig(),
+        correlationWindowMs: undefined as unknown as number,
+      });
       expect(getCorrelationWindow()).toBe(2000);
     });
 
@@ -795,6 +814,25 @@ describe('datalayer/state', () => {
     });
 
     it('getCorrelationLookback returns hardcoded 500', () => {
+      expect(getCorrelationLookback()).toBe(500);
+    });
+
+    // BUG-4 — setter exposed so Settings UI can change the lookback
+    it('setCorrelationLookback writes to config via updateConfigImmediate', () => {
+      setCorrelationLookback(1500);
+      expect(mockUpdateConfigImmediate).toHaveBeenCalledWith('correlationLookbackMs', 1500);
+    });
+
+    it('getCorrelationLookback reads from config', () => {
+      mockGetConfig.mockReturnValue({ ...mockGetConfig(), correlationLookbackMs: 1500 });
+      expect(getCorrelationLookback()).toBe(1500);
+    });
+
+    it('getCorrelationLookback falls back to 500 when not set', () => {
+      mockGetConfig.mockReturnValue({
+        ...mockGetConfig(),
+        correlationLookbackMs: undefined as unknown as number,
+      });
       expect(getCorrelationLookback()).toBe(500);
     });
   });
@@ -852,6 +890,158 @@ describe('datalayer/state', () => {
       const second = getAllDlPushes();
       expect(first).not.toBe(second);
       expect(second).toHaveLength(2);
+    });
+  });
+
+  // ══════════════════════════════════════════════════════════════════════
+  // TIMELINE INDEX MAP (BUG-1)
+  // ══════════════════════════════════════════════════════════════════════
+
+  describe('getDlTimelineIndex', () => {
+    it('returns the global timeline position for mixed sources', () => {
+      // Build a timeline: gtm#0, tealium#0, gtm#1  (pushIndex is per-source)
+      addDlPush(mockPush(1, {}, { source: 'gtm', pushIndex: 0 }));
+      addDlPush(mockPush(2, {}, { source: 'tealium', pushIndex: 0 }));
+      addDlPush(mockPush(3, {}, { source: 'gtm', pushIndex: 1 }));
+
+      const entries = getAllDlEntries();
+      const gtm0 = entries[0];
+      const tealium0 = entries[1];
+      const gtm1 = entries[2];
+
+      expect(getDlTimelineIndex(gtm0.id)).toBe(0);
+      expect(getDlTimelineIndex(tealium0.id)).toBe(1);
+      // gtm#1 lives at array index 2, NOT at pushIndex 1 — distinguishes it from gtm#0
+      expect(getDlTimelineIndex(gtm1.id)).toBe(2);
+    });
+
+    it('returns -1 for an unknown push id', () => {
+      expect(getDlTimelineIndex(999999)).toBe(-1);
+    });
+
+    it('rebuilds indices after prune (first surviving entry has index 0)', () => {
+      mockGetConfig.mockReturnValue({ ...mockGetConfig(), maxDlPushes: 5 });
+      // Add 8 pushes. Prune at length>5: keep last floor(5*0.75)=3 entries.
+      // 1-5 added → length=5 (no prune). 6th added → length=6 → prune → keep last 3 (4,5,6).
+      // 7th added → length=4 (no prune). 8th added → length=5 (no prune).
+      // Final: 5 entries with IDs 4,5,6,7,8 → indices 0..4.
+      for (let i = 1; i <= 8; i++) {
+        addDlPush(mockPush(i, { event: `e${i}` }));
+      }
+      const entries = getAllDlEntries();
+      expect(entries).toHaveLength(5);
+      // First surviving entry is push id=4 → timeline index 0
+      expect(getDlTimelineIndex(entries[0].id)).toBe(0);
+      expect(getDlTimelineIndex(entries[1].id)).toBe(1);
+      expect(getDlTimelineIndex(entries[4].id)).toBe(4);
+      // Pruned push id=1 should no longer be in the map
+      expect(getDlTimelineIndex(1)).toBe(-1);
+    });
+
+    it('is cleared after clearDlPushes', () => {
+      addDlPush(mockPush(1));
+      addDlPush(mockPush(2));
+      expect(getDlTimelineIndex(1)).toBe(0);
+      clearDlPushes();
+      // After clear, the timeline index for pruned pushes must be -1
+      expect(getDlTimelineIndex(1)).toBe(-1);
+    });
+
+    it('includes nav markers in the index (markers participate in timeline)', () => {
+      addDlPush(mockPush(1));
+      addDlPush(mockNavMarker(2));
+      addDlPush(mockPush(3));
+      expect(getDlTimelineIndex(1)).toBe(0);
+      expect(getDlTimelineIndex(2)).toBe(1); // nav marker at index 1
+      expect(getDlTimelineIndex(3)).toBe(2);
+    });
+  });
+
+  // ══════════════════════════════════════════════════════════════════════
+  // EVENT-NAME CACHE EVICTION (BUG-6)
+  // ══════════════════════════════════════════════════════════════════════
+  //
+  // We exercise the eviction path by priming the count map with 1000 distinct
+  // single-occurrence entries, then adding one more — this triggers the
+  // frequency-aware eviction which must drop the lowest-count entry.
+
+  describe('event-name cache eviction', () => {
+    // Helper: simulate the production count-map seed by pushing distinct events
+    // via a single dummy event (eventX) N times. Each call increments that
+    // event's count, so we instead build entries directly through the test
+    // escape hatch.
+    function seedCountMap(entries: Array<[string, number]>): void {
+      const map = __getEventNameCountMapForTests();
+      map.clear();
+      for (const [k, c] of entries) map.set(k, c);
+    }
+
+    // Force-fill to 1000 entries (the MAX_EVENT_NAME_CACHE threshold) — we
+    // add 1001 via addDlPush so eviction triggers. The 1001st entry must
+    // evict one of the count=1 entries; high-count entries must survive.
+    it('evicts the lowest-count event name when over capacity', () => {
+      // Seed map with 1000 entries, all count=1 except for one high-count entry
+      const map = __getEventNameCountMapForTests();
+      map.clear();
+      for (let i = 0; i < 999; i++) {
+        map.set(`low_${i}`, 1);
+      }
+      map.set('frequent', 50);
+      // Total size: 1000 (at capacity)
+      expect(map.size).toBe(1000);
+
+      // Add a push with event 'new_event' → cache goes to 1001, eviction triggers
+      addDlPush(mockPush(9999, { event: 'new_event' }));
+
+      // Eviction removed one of the count=1 'low_*' entries
+      expect(map.size).toBe(1000);
+      expect(map.has('new_event')).toBe(true);
+      expect(map.get('new_event')).toBe(1);
+      // High-count entry survived
+      expect(map.has('frequent')).toBe(true);
+      expect(map.get('frequent')).toBe(50);
+      // Some (but not all) low_* entries were evicted
+      const survivingLow = Array.from(map.keys()).filter((k) => k.startsWith('low_'));
+      expect(survivingLow.length).toBe(998); // 999 low_ entries − 1 evicted
+    });
+
+    it('keeps high-count events when evicting', () => {
+      // Seed: 1 high-count (50) + 999 single-occurrence
+      const map = __getEventNameCountMapForTests();
+      map.clear();
+      map.set('frequent', 50);
+      for (let i = 0; i < 999; i++) {
+        map.set(`rare_${i}`, 1);
+      }
+      expect(map.size).toBe(1000);
+
+      // Add another rare event → eviction removes ONE rare_* (the lowest count)
+      addDlPush(mockPush(1234, { event: 'rare_new' }));
+
+      // 'frequent' survives
+      expect(map.has('frequent')).toBe(true);
+      expect(map.get('frequent')).toBe(50);
+      // We have 999 surviving rare_* + rare_new = 1000
+      expect(map.size).toBe(1000);
+      expect(map.get('rare_new')).toBe(1);
+    });
+
+    it('does not evict when under capacity (no false positives)', () => {
+      const map = __getEventNameCountMapForTests();
+      map.clear();
+      map.set('a', 5);
+      map.set('b', 3);
+      map.set('c', 1);
+      expect(map.size).toBe(3);
+
+      addDlPush(mockPush(1, { event: 'd' }));
+
+      // All entries survive, no eviction
+      expect(map.size).toBe(4);
+      expect(map.get('a')).toBe(5);
+      expect(map.get('b')).toBe(3);
+      expect(map.get('c')).toBe(1);
+      expect(map.get('d')).toBe(1);
     });
   });
 });

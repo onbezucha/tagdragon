@@ -176,7 +176,7 @@ describe('extractCurrency', () => {
           actionField: {
             id: 'T-12345',
             revenue: 199.99,
-            tax: 15.00,
+            tax: 15.0,
             currency: 'USD',
             affiliation: 'Online Store',
           },
@@ -256,7 +256,9 @@ describe('detectEcommerceType', () => {
     });
 
     it('detects impression from item_list_name', () => {
-      expect(detectEcommerceType({ ecommerce: { item_list_name: 'Search Results' } })).toBe('impression');
+      expect(detectEcommerceType({ ecommerce: { item_list_name: 'Search Results' } })).toBe(
+        'impression'
+      );
     });
 
     it('detects impression from GA4 items array', () => {

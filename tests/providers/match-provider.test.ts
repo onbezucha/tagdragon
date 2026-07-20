@@ -6,23 +6,17 @@ describe('matchProvider', () => {
 
   describe('basic matching', () => {
     it('matches GA4', () => {
-      const provider = matchProvider(
-        'https://www.google-analytics.com/g/collect?v=2&tid=G-ABC'
-      );
+      const provider = matchProvider('https://www.google-analytics.com/g/collect?v=2&tid=G-ABC');
       expect(provider?.name).toBe('GA4');
     });
 
     it('matches Meta Pixel', () => {
-      const provider = matchProvider(
-        'https://www.facebook.com/tr?id=123456&ev=PageView'
-      );
+      const provider = matchProvider('https://www.facebook.com/tr?id=123456&ev=PageView');
       expect(provider?.name).toBe('Meta Pixel');
     });
 
     it('matches Meta Pixel with trailing slash', () => {
-      const provider = matchProvider(
-        'https://www.facebook.com/tr/?id=123456&ev=PageView'
-      );
+      const provider = matchProvider('https://www.facebook.com/tr/?id=123456&ev=PageView');
       expect(provider?.name).toBe('Meta Pixel');
     });
 
@@ -46,30 +40,22 @@ describe('matchProvider', () => {
 
   describe('ordering conflicts', () => {
     it('resolves: Tealium EventStream before Tealium', () => {
-      const eventStream = matchProvider(
-        'https://collect.tealiumiq.com/event/tealium_event'
-      );
+      const eventStream = matchProvider('https://collect.tealiumiq.com/event/tealium_event');
       expect(eventStream?.name).toBe('Tealium EventStream');
     });
 
     it('resolves: Tealium matches its own URL patterns', () => {
-      const regular = matchProvider(
-        'https://collect.tealiumiq.com/data/i.gif'
-      );
+      const regular = matchProvider('https://collect.tealiumiq.com/data/i.gif');
       expect(regular?.name).toBe('Tealium');
     });
 
     it('resolves: Comscore matches /b path', () => {
-      const cs = matchProvider(
-        'https://sb.scorecardresearch.com/b?c1=2&c2=123456'
-      );
+      const cs = matchProvider('https://sb.scorecardresearch.com/b?c1=2&c2=123456');
       expect(cs?.name).toBe('Comscore');
     });
 
     it('resolves: Comscore matches /p path (merged Scorecard)', () => {
-      const sc = matchProvider(
-        'https://scorecardresearch.com/p?c1=2&c2=123456'
-      );
+      const sc = matchProvider('https://scorecardresearch.com/p?c1=2&c2=123456');
       expect(sc?.name).toBe('Comscore');
     });
   });

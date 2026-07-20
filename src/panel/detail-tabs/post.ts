@@ -1,10 +1,10 @@
 // ─── POST TAB RENDERER ───────────────────────────────────────────────────────
 
-import { esc } from '../utils/format';
+import { highlightJSON } from '../utils/syntax-highlight';
 import type { ParsedRequest } from '@/types/request';
 
 /**
- * Render POST body content.
+ * Render POST body content with JSON syntax highlighting.
  */
 export function renderPostTab(data: ParsedRequest, element: HTMLElement): void {
   if (!data.postBody) {
@@ -17,5 +17,5 @@ export function renderPostTab(data: ParsedRequest, element: HTMLElement): void {
       ? JSON.stringify(data.postBody, null, 2)
       : String(data.postBody);
 
-  element.innerHTML = `<pre class="json">${esc(text)}</pre>`;
+  element.innerHTML = `<pre class="json post-body">${highlightJSON(text)}</pre>`;
 }

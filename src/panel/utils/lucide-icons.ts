@@ -13,6 +13,7 @@ import {
   Moon,
   Trash2,
   Settings,
+  Settings2,
   CircleHelp,
   Search,
   X,
@@ -29,6 +30,12 @@ import {
   ShoppingCart,
   CheckCircle,
   EyeOff,
+  // ─── View Mode bar icons (Fáze 0) ─────────────────────────────────────
+  List,
+  LayoutGrid,
+  Pin,
+  GitFork,
+  Boxes,
 } from 'lucide';
 
 /** All Lucide icons used in the panel (static HTML + dynamic components). */
@@ -42,6 +49,7 @@ export const PANEL_ICONS = {
   Moon,
   Trash2,
   Settings,
+  Settings2,
   CircleHelp,
   Search,
   X,
@@ -58,4 +66,10 @@ export const PANEL_ICONS = {
   ShoppingCart,
   CheckCircle,
   EyeOff,
+  // ─── View Mode bar icons (Fáze 0) ─────────────────────────────────────
+  List,
+  LayoutGrid,
+  Pin,
+  GitFork,
+  Boxes,
 };

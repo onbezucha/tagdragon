@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { findTriggeringPush, type TriggeringPushResult } from '../../../src/panel/datalayer/utils/reverse-correlation';
+import {
+  findTriggeringPush,
+  type TriggeringPushResult,
+} from '../../../src/panel/datalayer/utils/reverse-correlation';
 import type { ParsedRequest } from '@/types/request';
 import type { DataLayerPush } from '@/types/datalayer';
 
@@ -184,9 +187,7 @@ describe('findTriggeringPush', () => {
     it('accepts pushes within -200ms to +lookbackMs range', () => {
       // Push at t=-100 (just after request), request at t=0
       const request = makeRequest('2024-01-01T12:00:00.000Z', 1, undefined, 0);
-      const pushes = [
-        makePush('2024-01-01T11:59:59.900Z', {}, 1, undefined, 'gtm', -100),
-      ];
+      const pushes = [makePush('2024-01-01T11:59:59.900Z', {}, 1, undefined, 'gtm', -100)];
       const result = findTriggeringPush(request, pushes);
       expect(result).not.toBeNull();
       expect(result!.delayMs).toBe(100);
@@ -246,9 +247,7 @@ describe('findTriggeringPush', () => {
     // so result is null. This is the documented/expected behavior.
     it('returns null when push has no _ts (uses numeric _ts, not string fallback)', () => {
       const request = makeRequest('2024-01-01T12:00:01.000Z', 1, undefined, 1000);
-      const pushes = [
-        makePush('2024-01-01T12:00:00.000Z', {}, 1, undefined, 'gtm', undefined),
-      ];
+      const pushes = [makePush('2024-01-01T12:00:00.000Z', {}, 1, undefined, 'gtm', undefined)];
       const result = findTriggeringPush(request, pushes);
       expect(result).toBeNull();
     });

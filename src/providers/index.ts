@@ -26,72 +26,72 @@ import { microsoftClarity } from './microsoft/clarity';
 import { microsoftClarityTag } from './microsoft/clarity-tag';
 
 // Analytics
-import { amplitude } from './amplitude';
-import { mixpanel } from './mixpanel';
-import { matomo } from './matomo';
-import { piwikProTm } from './piwik-pro-tm';
-import { piwikPro } from './piwik-pro';
-import { atInternet } from './at-internet';
-import { parsely } from './parsely';
-import { comscore } from './comscore';
+import { amplitude } from './analytics/amplitude';
+import { mixpanel } from './analytics/mixpanel';
+import { matomo } from './analytics/matomo';
+import { piwikProTm } from './tagmanager/piwik-pro-tm';
+import { piwikPro } from './analytics/piwik-pro';
+import { atInternet } from './analytics/at-internet';
+import { parsely } from './analytics/parsely';
+import { comscore } from './analytics/comscore';
 
 // Social / Ad pixels
-import { tiktokPixel } from './tiktok';
-import { twitterPixel } from './twitter-pixel';
-import { pinterestPixel } from './pinterest';
-import { redditPixel } from './reddit-pixel';
-import { snapchatPixel } from './snapchat-pixel';
-import { spotifyPixel } from './spotify-pixel';
-import { amazonAds } from './amazon-ads';
+import { tiktokPixel } from './marketing/tiktok';
+import { twitterPixel } from './marketing/twitter-pixel';
+import { pinterestPixel } from './marketing/pinterest';
+import { redditPixel } from './marketing/reddit-pixel';
+import { snapchatPixel } from './marketing/snapchat-pixel';
+import { spotifyPixel } from './marketing/spotify-pixel';
+import { amazonAds } from './marketing/amazon-ads';
 
 // CDP / Event streaming
-import { segment } from './segment';
-import { rudderstack } from './rudderstack';
-import { mparticle } from './mparticle';
-import { tealiumEventstream } from './tealium-eventstream';
-import { tealium } from './tealium';
+import { segment } from './tagmanager/segment';
+import { rudderstack } from './analytics/rudderstack';
+import { mparticle } from './cdp/mparticle';
+import { tealiumEventstream } from './cdp/tealium-eventstream';
+import { tealium } from './tagmanager/tealium';
 
 // Marketing / DSP
-import { theTradeDesk } from './thetradedesk';
-import { adform } from './adform';
-import { doubleclick } from './doubleclick';
-import { criteo } from './criteo';
-import { hubspot } from './hubspot';
-import { outbrain } from './outbrain';
-import { teads } from './teads';
-import { rtbHouse } from './rtb-house';
-import { sojern } from './sojern';
+import { theTradeDesk } from './marketing/thetradedesk';
+import { adform } from './marketing/adform';
+import { doubleclick } from './marketing/doubleclick';
+import { criteo } from './marketing/criteo';
+import { hubspot } from './marketing/hubspot';
+import { outbrain } from './marketing/outbrain';
+import { teads } from './marketing/teads';
+import { rtbHouse } from './marketing/rtb-house';
+import { sojern } from './marketing/sojern';
 
-import { invoca } from './invoca';
-import { brevo } from './brevo';
+import { invoca } from './marketing/invoca';
+import { brevo } from './marketing/brevo';
 
 // Session Replay / UX
-import { hotjar } from './hotjar';
-import { fullstory } from './fullstory';
-import { crazyEgg } from './crazy-egg';
-import { glassbox } from './glassbox';
-import { medallia } from './medallia';
+import { hotjar } from './analytics/hotjar';
+import { fullstory } from './analytics/fullstory';
+import { crazyEgg } from './analytics/crazy-egg';
+import { glassbox } from './analytics/glassbox';
+import { medallia } from './analytics/medallia';
 
 // A/B Testing / Experimentation
-import { optimizely } from './optimizely';
-import { dynamicYield } from './dynamic-yield';
-import { omniconvert } from './omniconvert';
-import { splitIo } from './split-io';
+import { optimizely } from './abtesting/optimizely';
+import { dynamicYield } from './abtesting/dynamic-yield';
+import { omniconvert } from './abtesting/omniconvert';
+import { splitIo } from './abtesting/split-io';
 
 // Visitor Identification / ABM
-import { linkedin } from './linkedin';
-import { demandbase } from './demandbase';
-import { sixsense } from './sixsense';
+import { linkedin } from './marketing/linkedin';
+import { demandbase } from './visitorid/demandbase';
+import { sixsense } from './visitorid/sixsense';
 
 // Customer Engagement / CRM
-import { braze } from './braze';
-import { lytics } from './lytics';
+import { braze } from './engagement/braze';
+import { lytics } from './engagement/lytics';
 
 // Tag Managers (other)
-import { ensighten } from './ensighten';
+import { ensighten } from './tagmanager/ensighten';
 
 // Others
-import { seznamSklik } from './seznam-sklik';
+import { seznamSklik } from './marketing/seznam-sklik';
 
 /**
  * All registered providers, in matching priority order.
@@ -196,12 +196,34 @@ export const PROVIDERS: ProviderRegistry = [
 const domainIndex = new Map<string, number[]>();
 const genericIndices: number[] = [];
 
+/**
+ * Builds a hostname → provider-index map at module load time so the hot-path
+ * matcher avoids calling `new URL()` on every captured request.
+ *
+ * For each registered provider, the regex `source` is scanned for a hostname-shaped
+ * substring via `pattern.match(/([a-z0-9][-a-z0-9]*\.)+[a-z]{2,}/)`. The last 2–3
+ * parts become the index key — so `tt.omtrdc.net` and `sc.omtrdc.net` both index
+ * under the same `omtrdc.net` bucket.
+ *
+ * Providers whose regex embeds no hostname (path-only / wildcard patterns like
+ * `/(piwik|matomo)\.php/`) are treated as **generic** and their indices go into
+ * `genericIndices` for the full-scan fallback stage.
+ *
+ * Because providers are pushed in `PROVIDERS` array order, priority is preserved
+ * inside each bucket (e.g. `omtrdc.net` → `[target, ecid, aa]`).
+ *
+ * Edge cases:
+ * - Regex `g` flag is stateful in JS: every `.test()` below resets `lastIndex`
+ *   before matching (see `matchProvider`).
+ * - Index regex is lowercase-only; mixed-case patterns silently fall to
+ *   `genericIndices`.
+ */
 function buildDomainIndex(): void {
   PROVIDERS.forEach((provider, idx) => {
     const pattern = provider.pattern.source;
 
     // Try to extract a hostname from the regex pattern
-    // Patterns like: /google-analytics\.com\/g\/collect/
+    // Patterns like: /google-analytics\.com\/g/collect/
     const domainMatch = pattern.match(/([a-z0-9][-a-z0-9]*\.)+[a-z]{2,}/);
 
     if (domainMatch) {
@@ -250,7 +272,20 @@ function extractHostname(url: string): string {
 
 /**
  * Find the first provider whose pattern matches the given URL.
- * Uses domain-first lookup for fast matching, falls back to full scan.
+ *
+ * Runs a 5-stage lookup cascade, short-circuiting on the first hit:
+ *
+ *   1. Exact hostname — `domainIndex.get(hostname)` and test candidates in order.
+ *   2. Parent domain — strip the leftmost label and retry (e.g. `tt.omtrdc.net` → `omtrdc.net`).
+ *   3. `www.`-stripped — if hostname starts with `www.`, retry with the prefix removed.
+ *   4. Generic providers — iterate `genericIndices` for path-only / wildcard patterns.
+ *   5. Full scan fallback — last resort; only reached if no stage above matched.
+ *
+ * Within each stage, candidate indices are tested in `PROVIDERS` array order, so
+ * first-match-wins semantics are preserved even for co-hosted domains.
+ *
+ * Wrapped in `try/catch` because `extractHostname()` is defensive against malformed
+ * URLs (it currently never throws, but the safety net remains cheap).
  */
 export function matchProvider(url: string): Provider | null {
   try {

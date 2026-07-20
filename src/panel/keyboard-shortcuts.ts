@@ -47,13 +47,6 @@ function isInteractiveFocused(): boolean {
   return false;
 }
 
-function isExportFormatMenuOpen(): boolean {
-  return !!(
-    document.getElementById('export-format-menu')?.classList.contains('visible') ||
-    document.getElementById('dl-export-format-menu')?.classList.contains('visible')
-  );
-}
-
 /**
  * Check if any popover or drawer is open.
  * Used to guard shortcuts like `/` from conflicting with
@@ -66,8 +59,7 @@ function isAnyPopoverOpen(): boolean {
     isInfoPopoverOpen() ||
     isSettingsOpen() ||
     isConsentOpen() ||
-    isEnvPopoverOpen() ||
-    isExportFormatMenuOpen()
+    isEnvPopoverOpen()
   );
 }
 
@@ -75,15 +67,10 @@ function isAnyPopoverOpen(): boolean {
 
 export function initKeyboardHandlers(ctx: KeyboardContext): void {
   document.addEventListener('keydown', (e: KeyboardEvent) => {
-    // ── Backspace = Clear all (network or DL based on active view) ──
+    // ── Backspace = Clear (per-tab via #btn-clear handler in toolbar-controller) ──
     if (e.key === 'Backspace' && !isInteractiveFocused()) {
       e.preventDefault();
-      const view = ctx.getActiveView();
-      if (view === 'datalayer') {
-        document.getElementById('dl-btn-clear')?.click();
-      } else {
-        document.getElementById('btn-clear-all')?.click();
-      }
+      document.getElementById('btn-clear')?.click();
       return;
     }
 
@@ -112,15 +99,10 @@ export function initKeyboardHandlers(ctx: KeyboardContext): void {
       return;
     }
 
-    // ── E = Export captured data ──
+    // ── E = Export captured data (per-tab via #btn-export handler) ──
     if (e.key === 'e' && !isInteractiveFocused() && !isAnyPopoverOpen()) {
       e.preventDefault();
-      const view = ctx.getActiveView();
-      if (view === 'datalayer') {
-        document.getElementById('dl-btn-export')?.click();
-      } else {
-        document.getElementById('btn-export')?.click();
-      }
+      document.getElementById('btn-export')?.click();
       return;
     }
 
@@ -158,18 +140,12 @@ export function initKeyboardHandlers(ctx: KeyboardContext): void {
         closeEnvPopover();
         return;
       }
-      // 6. Close export format menus
-      if (isExportFormatMenuOpen()) {
-        document.getElementById('export-format-menu')?.classList.remove('visible');
-        document.getElementById('dl-export-format-menu')?.classList.remove('visible');
-        return;
-      }
-      // 7. Close settings drawer
+      // 6. Close settings drawer
       if (isSettingsOpen()) {
         closeSettings();
         return;
       }
-      // 8. Clear network search if focused
+      // 7. Clear network search if focused
       if (document.activeElement === DOM.filterInput) {
         state.setFilterText('');
         if (DOM.filterInput) DOM.filterInput.value = '';

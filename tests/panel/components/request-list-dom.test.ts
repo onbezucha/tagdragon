@@ -12,13 +12,11 @@ import type { AppConfig } from '@/shared/constants';
 const mocks = vi.hoisted(() => {
   // ── format utils ────────────────────────────────────────────────────────
   const getEventName = vi.fn((_data: ParsedRequest) => 'page_view');
-  const formatTimestamp = vi.fn(
-    (_ts: string, format: string, _sessionStart?: string) => {
-      if (format === 'absolute') return '14:30:00';
-      if (format === 'relative') return '5s';
-      return '00:05.000';
-    }
-  );
+  const formatTimestamp = vi.fn((_ts: string, format: string, _sessionStart?: string) => {
+    if (format === 'absolute') return '14:30:00';
+    if (format === 'relative') return '5s';
+    return '00:05.000';
+  });
   const esc = vi.fn((str: unknown) => String(str));
 
   // ── state module ─────────────────────────────────────────────────────────
@@ -49,10 +47,18 @@ const mocks = vi.hoisted(() => {
     getConfig,
     getAllRequests,
     getCachedIcon,
-    get mockList() { return mockList; },
-    set mockList(v: HTMLElement | null) { mockList = v; },
-    get mockEmpty() { return mockEmpty; },
-    set mockEmpty(v: HTMLElement | null) { mockEmpty = v; },
+    get mockList() {
+      return mockList;
+    },
+    set mockList(v: HTMLElement | null) {
+      mockList = v;
+    },
+    get mockEmpty() {
+      return mockEmpty;
+    },
+    set mockEmpty(v: HTMLElement | null) {
+      mockEmpty = v;
+    },
     domList,
     domEmpty,
   };
@@ -106,8 +112,12 @@ vi.mock('@/panel/utils/icon-builder', () => ({
 
 vi.mock('@/panel/utils/dom', () => ({
   DOM: {
-    get list() { return mocks.mockList; },
-    get empty() { return mocks.mockEmpty; },
+    get list() {
+      return mocks.mockList;
+    },
+    get empty() {
+      return mocks.mockEmpty;
+    },
   },
 }));
 
@@ -121,8 +131,14 @@ let createRequestRow: (
 ) => HTMLElement;
 let createPageDivider: (nav: PageNavigation) => HTMLElement;
 let updateRowVisibility: () => void;
-let navigateList: (direction: 1 | -1, selectCallback: (data: ParsedRequest, row: HTMLElement) => void) => void;
-let navigateToEdge: (edge: 'first' | 'last', selectCallback: (data: ParsedRequest, row: HTMLElement) => void) => void;
+let navigateList: (
+  direction: 1 | -1,
+  selectCallback: (data: ParsedRequest, row: HTMLElement) => void
+) => void;
+let navigateToEdge: (
+  edge: 'first' | 'last',
+  selectCallback: (data: ParsedRequest, row: HTMLElement) => void
+) => void;
 let clearVisibleCache: () => void;
 let addToVisibleCache: (row: HTMLElement) => void;
 let removeFromVisibleCache: (row: HTMLElement) => void;
@@ -134,8 +150,12 @@ beforeEach(async () => {
   // Re-setup DOM refs
   vi.doMock('@/panel/utils/dom', () => ({
     DOM: {
-      get list() { return mocks.mockList; },
-      get empty() { return mocks.mockEmpty; },
+      get list() {
+        return mocks.mockList;
+      },
+      get empty() {
+        return mocks.mockEmpty;
+      },
     },
   }));
 
@@ -283,7 +303,7 @@ describe('request-list component', () => {
         3,
         data.timestamp,
         'absolute',
-        undefined as unknown,
+        undefined as unknown
       );
       // Note: third argument (sessionStart) is undefined since getAllRequests() returns []
     });
@@ -835,7 +855,12 @@ describe('request-list component', () => {
 
       const data1 = makeRequest({ id: 1 });
       const data2 = makeRequest({ id: 2 });
-      mocks.getRequestMap.mockReturnValue(new Map([['1', data1], ['2', data2]]));
+      mocks.getRequestMap.mockReturnValue(
+        new Map([
+          ['1', data1],
+          ['2', data2],
+        ])
+      );
 
       const callback = vi.fn();
       navigateList(1, callback);
@@ -867,7 +892,12 @@ describe('request-list component', () => {
 
       const data1 = makeRequest({ id: 1 });
       const data2 = makeRequest({ id: 2 });
-      mocks.getRequestMap.mockReturnValue(new Map([['1', data1], ['2', data2]]));
+      mocks.getRequestMap.mockReturnValue(
+        new Map([
+          ['1', data1],
+          ['2', data2],
+        ])
+      );
 
       const callback = vi.fn();
       navigateList(1, callback);
@@ -898,7 +928,12 @@ describe('request-list component', () => {
 
       const data1 = makeRequest({ id: 1 });
       const data2 = makeRequest({ id: 2 });
-      mocks.getRequestMap.mockReturnValue(new Map([['1', data1], ['2', data2]]));
+      mocks.getRequestMap.mockReturnValue(
+        new Map([
+          ['1', data1],
+          ['2', data2],
+        ])
+      );
 
       const callback = vi.fn();
       navigateList(-1, callback);
@@ -983,7 +1018,12 @@ describe('request-list component', () => {
 
       const data1 = makeRequest({ id: 1 });
       const data2 = makeRequest({ id: 2 });
-      mocks.getRequestMap.mockReturnValue(new Map([['1', data1], ['2', data2]]));
+      mocks.getRequestMap.mockReturnValue(
+        new Map([
+          ['1', data1],
+          ['2', data2],
+        ])
+      );
 
       const callback = vi.fn();
       // First navigation - currentIdx=-1 so goes to first row (row1)
@@ -1045,7 +1085,12 @@ describe('request-list component', () => {
 
       const data1 = makeRequest({ id: 1 });
       const data2 = makeRequest({ id: 2 });
-      mocks.getRequestMap.mockReturnValue(new Map([['1', data1], ['2', data2]]));
+      mocks.getRequestMap.mockReturnValue(
+        new Map([
+          ['1', data1],
+          ['2', data2],
+        ])
+      );
 
       const callback = vi.fn();
       navigateToEdge('first', callback);
@@ -1073,7 +1118,12 @@ describe('request-list component', () => {
 
       const data1 = makeRequest({ id: 1 });
       const data2 = makeRequest({ id: 2 });
-      mocks.getRequestMap.mockReturnValue(new Map([['1', data1], ['2', data2]]));
+      mocks.getRequestMap.mockReturnValue(
+        new Map([
+          ['1', data1],
+          ['2', data2],
+        ])
+      );
 
       const callback = vi.fn();
       navigateToEdge('last', callback);

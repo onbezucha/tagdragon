@@ -76,5 +76,10 @@ coverage/
 # LLM Obsidian Vault (personal knowledge base for Obsidian + Jean2)
 obsidian/
 
-# Personal research notes
-wiki/
+# Merge artifacts
+*.orig
+*.rej
+
+# LLM Wiki — raw sources may contain large HAR/JSON captures
+# raw/captures/*.har
+# raw/captures/*.json

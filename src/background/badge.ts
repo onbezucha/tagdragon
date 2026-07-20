@@ -9,11 +9,6 @@ const BADGE_COLOR = '#e8710a';
 export function initBadge(): void {
   chrome.action.setBadgeBackgroundColor({ color: BADGE_COLOR });
 
-  // Update badge when the active tab changes
-  chrome.tabs.onActivated.addListener(({ tabId }) => {
-    updateBadgeForActiveTab(tabId).catch(() => {});
-  });
-
   // Clean up stats when a tab is closed
   chrome.tabs.onRemoved.addListener((tabId) => {
     cleanupTabStats(tabId).catch(() => {});
@@ -28,23 +23,6 @@ export async function updateBadgeForTab(tabId: number, count: number): Promise<v
   if (activeTab?.id === tabId) {
     await setBadgeCount(count);
   }
-}
-
-/**
- * Update badge to reflect stats of the given (or currently active) tab.
- */
-export async function updateBadgeForActiveTab(tabId?: number): Promise<void> {
-  const targetTabId =
-    tabId ?? (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.id;
-  if (!targetTabId) {
-    await setBadgeCount(0);
-    return;
-  }
-
-  const result = await chrome.storage.session.get('popup_stats');
-  const allStats = (result['popup_stats'] ?? {}) as Record<number, TabPopupStats>;
-  const stats = allStats[targetTabId];
-  await setBadgeCount(stats?.totalRequests ?? 0);
 }
 
 async function setBadgeCount(count: number): Promise<void> {

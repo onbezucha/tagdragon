@@ -9,12 +9,10 @@ import { updateGroupStates, updateFooterSummary, updateHiddenBadge } from './pil
 
 export {
   ensureProviderPill,
-  updateProviderCounts,
   resetProviderCounts,
   setProviderCounts,
   updateFilterBarVisibility,
-  ensureProviderGroup,
-  showProviderContextMenu,
+  toggleProviderByName,
 } from './pill-rendering';
 
 // ─── FROM PILL-DOM-UPDATES ────────────────────────────────────────────────────

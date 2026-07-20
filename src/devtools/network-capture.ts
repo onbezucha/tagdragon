@@ -9,6 +9,7 @@ import type { ParsedRequest } from '@/types/request';
 import type { TabPopupStats } from '@/types/popup';
 import type { HARPostData } from '@/types/har';
 import { generateId } from '@/shared/id-gen';
+import { getScriptTracker } from './script-tracker';
 
 // ─── BATCHED POPUP STATS ──────────────────────────────────────────────────
 // Batches popup stats updates to reduce IPC overhead. Instead of sending one
@@ -144,6 +145,52 @@ function extractAndRemoveProviderEventName(
 // ─── REQUEST PROCESSING ───────────────────────────────────────────────────────
 
 /**
+ * Subset of Chrome DevTools' Request.initiator shape that we care about.
+ *
+ * `parser` initiator → HTML parsed the URL (e.g. `<script src=...>`). Useful
+ * for correlating a request with its hosting document.
+ *
+ * `script` initiator → JS created the request; the top stack frame's `url`
+ * points at the script that called fetch/XHR/dynamic append.
+ *
+ * Other types (`other`, `preflight`, `redirect`) are not informative for tree
+ * building so we ignore them.
+ */
+interface InitiatorStackFrame {
+  functionName: string;
+  scriptId: string;
+  url: string;
+  lineNumber: number;
+  columnNumber: number;
+}
+interface InitiatorData {
+  type: string;
+  url?: string;
+  stack?: { callFrames: InitiatorStackFrame[] };
+}
+
+/**
+ * Extract the most useful URL from a Chrome DevTools request initiator.
+ * Returns null when the initiator type doesn't carry parent information.
+ */
+function extractInitiatorUrl(req: chrome.devtools.network.Request): string | null {
+  const initiator = (req as unknown as { initiator?: InitiatorData }).initiator;
+  if (!initiator) return null;
+
+  // HTML parser — `url` is the document that referenced the resource.
+  if (initiator.type === 'parser' && initiator.url) {
+    return initiator.url;
+  }
+
+  // Script-driven — top call frame's URL identifies the triggering script.
+  if (initiator.stack?.callFrames?.[0]?.url) {
+    return initiator.stack.callFrames[0].url;
+  }
+
+  return null;
+}
+
+/**
  * Process a captured network request.
  */
 function processRequest(req: chrome.devtools.network.Request): void {
@@ -162,13 +209,23 @@ function processRequest(req: chrome.devtools.network.Request): void {
     decoded as Record<string, string | undefined>
   );
 
-  req.getContent((responseBody: string | null) => {
+  req.getContent((responseBody: string | null, encoding?: string) => {
+    // Chrome's getContent callback can receive a base64-encoded body.
+    // Decode so the panel shows the actual response text instead of base64.
+    let body = responseBody || '';
+    if (encoding === 'base64' && body) {
+      try {
+        body = atob(body);
+      } catch {
+        // Invalid base64 — keep raw, better than nothing
+      }
+    }
     const id = generateId();
     const timestamp = new Date(Math.floor(id / 1000)).toISOString();
 
     // Store heavy data locally (not sent to panel immediately)
     heavyDataStore.set(id, {
-      responseBody: (responseBody || '').slice(0, MAX_RESPONSE_BODY_LENGTH),
+      responseBody: body.slice(0, MAX_RESPONSE_BODY_LENGTH),
       requestHeaders: headersToObj(req.request.headers),
       responseHeaders: headersToObj(req.response.headers),
     });
@@ -213,6 +270,17 @@ function processRequest(req: chrome.devtools.network.Request): void {
       Math.round(req.time * 1000)
     );
   });
+
+  // Extract and forward initiator info to ScriptTracker (Stack View hierarchy).
+  // Runs synchronously after registering getContent(); the tracker correlates
+  // by URL, so order vs. Resource Timing observation does not matter.
+  // Note: we forward for every tracking request even if the URL itself isn't a
+  // tracked script — the tracker may want initiator data for resources loaded
+  // by tracking scripts (e.g. an analytics endpoint fetched by a tag manager).
+  const initiatorUrl = extractInitiatorUrl(req);
+  if (initiatorUrl) {
+    getScriptTracker().setInitiator(url, initiatorUrl);
+  }
 }
 
 // ─── RUNTIME MESSAGES ────────────────────────────────────────────────────────
@@ -246,28 +314,36 @@ type RuntimeMessage =
   | RecordingResumedMessage;
 
 /**
+ * Handle an EXT_REQUEST payload (from runtime message OR devtools port).
+ * Extracted so it can be reused by both delivery paths (BUG-7).
+ */
+export function handleExtRequest(data: ParsedRequest): void {
+  if (isPaused) return;
+  const provider = matchProvider(data.url);
+  if (!provider) return;
+  const allParams = getParams(data.url, null);
+  const decoded = provider.parseParams(data.url, null);
+  const providerEventName = extractAndRemoveProviderEventName(
+    decoded as Record<string, string | undefined>
+  );
+
+  sendToPanel({
+    ...data,
+    provider: provider.name,
+    color: provider.color,
+    decoded,
+    allParams,
+    _eventName: providerEventName,
+    source: 'extension',
+  } as ParsedRequest);
+}
+
+/**
  * Handle messages from the background script (extension requests, pause state).
  */
 function handleRuntimeMessage(msg: RuntimeMessage): void {
   if (msg.type === 'EXT_REQUEST') {
-    if (isPaused) return;
-    const provider = matchProvider(msg.data.url);
-    if (!provider) return;
-    const allParams = getParams(msg.data.url, null);
-    const decoded = provider.parseParams(msg.data.url, null);
-    const providerEventName = extractAndRemoveProviderEventName(
-      decoded as Record<string, string | undefined>
-    );
-
-    sendToPanel({
-      ...msg.data,
-      provider: provider.name,
-      color: provider.color,
-      decoded,
-      allParams,
-      _eventName: providerEventName,
-      source: 'extension',
-    } as ParsedRequest);
+    handleExtRequest(msg.data);
   }
 
   if (msg.type === 'CLEAR_HEAVY_DATA') {

@@ -50,15 +50,13 @@ describe('Panel Format Utils', () => {
     it('should extract hostname from valid URL', () => {
       expect(getHostname('https://www.google.com/page')).toBe('www.google.com');
       expect(getHostname('http://analytics.example.com/path?query=1')).toBe(
-        'analytics.example.com',
+        'analytics.example.com'
       );
     });
 
     it('should extract hostname from URL with port', () => {
       // URL.hostname excludes port by design
-      expect(getHostname('https://api.example.com:8080/endpoint')).toBe(
-        'api.example.com',
-      );
+      expect(getHostname('https://api.example.com:8080/endpoint')).toBe('api.example.com');
     });
 
     it('should return first 40 chars for invalid URL', () => {

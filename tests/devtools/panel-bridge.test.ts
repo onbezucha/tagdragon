@@ -2,10 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { SizeTrackingMap } from '@/devtools/panel-bridge';
 
 function createTestMap(maxSize: number): SizeTrackingMap<string, { data: string }> {
-  return new SizeTrackingMap(
-    (v) => v.data.length,
-    maxSize
-  );
+  return new SizeTrackingMap((v) => v.data.length, maxSize);
 }
 
 describe('SizeTrackingMap', () => {
@@ -128,11 +125,7 @@ describe('SizeTrackingMap', () => {
       map.set('a', { data: 'x' });
       map.set('b', { data: 'y' });
       map.set('c', { data: 'z' });
-      expect([...map.values()]).toEqual([
-        { data: 'x' },
-        { data: 'y' },
-        { data: 'z' },
-      ]);
+      expect([...map.values()]).toEqual([{ data: 'x' }, { data: 'y' }, { data: 'z' }]);
     });
 
     it('entries() returns iterator', () => {

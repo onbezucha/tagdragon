@@ -5,8 +5,12 @@
 
 /* ── Cross-tab navigation flash highlight ── */
 @keyframes dl-goto-flash {
-  0% { background-color: var(--accent-a30, rgba(99, 102, 241, 0.3)); }
-  100% { background-color: transparent; }
+  0% {
+    background-color: var(--accent-a30, rgba(99, 102, 241, 0.3));
+  }
+  100% {
+    background-color: transparent;
+  }
 }
 .request-row.dl-goto-highlight {
   animation: dl-goto-flash 2s ease-out;
@@ -30,4 +34,426 @@
   flex-direction: column;
 }
 
+/* ─── PIN BUTTON (Pinned View) ────────────────────────────────────────── */
+/* PREREQUISITE: req-row must be positioned for absolute pin button */
+.req-row {
+  position: relative;
+}
 
+.pin-btn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 2px;
+  color: var(--text-secondary);
+  transition: opacity 0.15s;
+  display: flex;
+  align-items: center;
+}
+
+.req-row:hover .pin-btn {
+  opacity: 0.6;
+}
+
+.pin-btn:hover {
+  opacity: 1 !important;
+  color: var(--accent);
+}
+
+/* Pinned state */
+.req-row.is-pinned .pin-btn {
+  opacity: 1;
+  color: var(--accent);
+  transform: translateY(-50%) rotate(-45deg);
+}
+
+/* ─── PINNED VIEW ─────────────────────────────────────────────────────── */
+.pinned-list {
+  overflow-y: auto;
+  height: 100%;
+}
+
+.pinned-group-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.pinned-group-count {
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+.pinned-row {
+  position: relative;
+}
+
+.pinned-row .unpin-btn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--text-3);
+  font-size: 14px;
+  padding: 2px 6px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.pinned-row:hover .unpin-btn {
+  opacity: 1;
+}
+
+.pinned-row .unpin-btn:hover {
+  color: var(--red, #f44336);
+}
+
+.pinned-note {
+  padding: 2px 10px 4px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+/* ─── GROUPED VIEW (Fáze 2) ────────────────────────────────────────────── */
+.grouped-list {
+  overflow-y: auto;
+  height: 100%;
+}
+
+.grouped-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 11px;
+}
+
+.grouped-toolbar select {
+  background: var(--bg-2);
+  color: var(--text-1);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 11px;
+}
+
+.grouped-toolbar button {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.grouped-toolbar button:hover {
+  background: var(--bg-hover);
+  color: var(--text-1);
+}
+
+.grouped-count {
+  margin-left: auto;
+  color: var(--text-3);
+}
+
+.grouped-empty {
+  padding: 24px;
+  text-align: center;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.group-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-1);
+  background: var(--bg-1);
+  border-bottom: 1px solid var(--border-subtle);
+  user-select: none;
+}
+
+.group-header:hover {
+  background: var(--bg-hover);
+}
+
+.group-label {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.group-chevron {
+  transition: transform 0.15s;
+  flex-shrink: 0;
+}
+
+.group-header.collapsed .group-chevron {
+  transform: rotate(-90deg);
+}
+
+.group-count-badge {
+  margin-left: auto;
+  background: var(--bg-3);
+  color: var(--text-2);
+  border-radius: 8px;
+  padding: 1px 7px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.group-children {
+  /* rows appended here */
+}
+
+.group-header.collapsed + .group-children {
+  display: none;
+}
+
+/* ─── SCRIPT TREE VIEW (Fáze 3) ────────────────────────────────────────────── */
+.script-tree-list {
+  overflow-y: auto;
+  height: 100%;
+  font-size: 12px;
+}
+
+.script-tree-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.script-tree-count {
+  margin-left: auto;
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+.script-tree-node {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  cursor: default;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.script-tree-node:hover {
+  background: var(--bg-hover);
+}
+
+.script-tree-chevron {
+  width: 12px;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.script-tree-node.collapsed .script-tree-chevron {
+  transform: rotate(-90deg);
+}
+
+.script-tree-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.script-tree-hostname {
+  font-weight: 500;
+  color: var(--text-1);
+}
+
+.script-tree-path {
+  color: var(--text-3);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.script-tree-duration {
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: 10px;
+  flex-shrink: 0;
+}
+
+.script-tree-unknown {
+  color: var(--text-3);
+}
+
+.script-tree-children {
+  /* children rendered here */
+}
+
+.script-tree-node.collapsed + .script-tree-children {
+  display: none;
+}
+
+/* ─── STACK VIEW ──────────────────────────────────────────────────────── */
+.stack-view {
+  overflow-y: auto;
+  height: 100%;
+  font-size: 12px;
+}
+
+.stack-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.stack-title {
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.stack-count {
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+.stack-export-wrap {
+  position: relative;
+  margin-left: auto;
+}
+
+.stack-export-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg-2);
+  color: var(--text-1);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.stack-export-btn:hover {
+  background: var(--bg-hover);
+}
+
+.stack-export-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 4px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  display: none;
+  z-index: 100;
+  min-width: 160px;
+}
+
+.stack-export-menu.visible {
+  display: block;
+}
+
+.stack-export-option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  color: var(--text-1);
+  padding: 6px 12px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.stack-export-option:hover {
+  background: var(--bg-hover);
+}
+
+.stack-node {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+}
+
+.stack-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.stack-provider {
+  font-weight: 500;
+  color: var(--text-1);
+}
+
+.stack-category {
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+.stack-req-count {
+  margin-left: auto;
+  color: var(--text-2);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.stack-confidence-high {
+  color: #4caf50;
+}
+.stack-confidence-medium {
+  color: #ff9800;
+}
+.stack-confidence-low {
+  color: #f44336;
+}
+
+.stack-legend {
+  display: flex;
+  gap: 12px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 10px;
+  color: var(--text-3);
+}
+
+.stack-empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--text-3);
+  font-size: 12px;
+}

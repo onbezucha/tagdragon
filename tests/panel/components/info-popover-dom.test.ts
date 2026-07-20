@@ -40,12 +40,24 @@ const mocks = vi.hoisted(() => {
     registerPopover,
     closeAllPopovers,
     createIcons,
-    get mockInfoPopover() { return mockInfoPopover; },
-    set mockInfoPopover(v: HTMLElement | null) { mockInfoPopover = v; },
-    get mockBtnInfo() { return mockBtnInfo; },
-    set mockBtnInfo(v: HTMLElement | null) { mockBtnInfo = v; },
-    get mockInfoProviderGroups() { return mockInfoProviderGroups; },
-    set mockInfoProviderGroups(v: HTMLElement | null) { mockInfoProviderGroups = v; },
+    get mockInfoPopover() {
+      return mockInfoPopover;
+    },
+    set mockInfoPopover(v: HTMLElement | null) {
+      mockInfoPopover = v;
+    },
+    get mockBtnInfo() {
+      return mockBtnInfo;
+    },
+    set mockBtnInfo(v: HTMLElement | null) {
+      mockBtnInfo = v;
+    },
+    get mockInfoProviderGroups() {
+      return mockInfoProviderGroups;
+    },
+    set mockInfoProviderGroups(v: HTMLElement | null) {
+      mockInfoProviderGroups = v;
+    },
   };
 });
 
@@ -97,9 +109,15 @@ vi.mock('@/panel/utils/popover-manager', () => ({
 
 vi.mock('@/panel/utils/dom', () => ({
   DOM: {
-    get infoPopover() { return mocks.mockInfoPopover; },
-    get btnInfo() { return mocks.mockBtnInfo; },
-    get infoProviderGroups() { return mocks.mockInfoProviderGroups; },
+    get infoPopover() {
+      return mocks.mockInfoPopover;
+    },
+    get btnInfo() {
+      return mocks.mockBtnInfo;
+    },
+    get infoProviderGroups() {
+      return mocks.mockInfoProviderGroups;
+    },
   },
 }));
 
@@ -109,29 +127,36 @@ vi.mock('lucide', () => ({
   // Keep in sync with src/panel/utils/lucide-icons.ts
   Cable: vi.fn(),
   Database: vi.fn(),
+  ChevronDown: vi.fn(),
   Eraser: vi.fn(),
   Cookie: vi.fn(),
   Sun: vi.fn(),
   Moon: vi.fn(),
   Trash2: vi.fn(),
   Settings: vi.fn(),
+  Settings2: vi.fn(),
   CircleHelp: vi.fn(),
   Search: vi.fn(),
+  X: vi.fn(),
   ArrowUpDown: vi.fn(),
-  WrapText: vi.fn(),
-  Maximize2: vi.fn(),
-  AlignJustify: vi.fn(),
   Filter: vi.fn(),
   Download: vi.fn(),
   Pause: vi.fn(),
   Play: vi.fn(),
-  ChevronDown: vi.fn(),
-  X: vi.fn(),
   SlidersHorizontal: vi.fn(),
+  Upload: vi.fn(),
+  WrapText: vi.fn(),
+  AlignJustify: vi.fn(),
+  Maximize2: vi.fn(),
   ShoppingCart: vi.fn(),
   CheckCircle: vi.fn(),
-  Upload: vi.fn(),
   EyeOff: vi.fn(),
+  // ─── View Mode bar icons (Fáze 0) ─────────────────────────────────────
+  List: vi.fn(),
+  LayoutGrid: vi.fn(),
+  Pin: vi.fn(),
+  GitFork: vi.fn(),
+  Boxes: vi.fn(),
 }));
 
 // ─── DYNAMIC IMPORT ───────────────────────────────────────────────────────────
@@ -146,9 +171,15 @@ beforeEach(async () => {
   // Re-setup DOM mocks
   vi.doMock('@/panel/utils/dom', () => ({
     DOM: {
-      get infoPopover() { return mocks.mockInfoPopover; },
-      get btnInfo() { return mocks.mockBtnInfo; },
-      get infoProviderGroups() { return mocks.mockInfoProviderGroups; },
+      get infoPopover() {
+        return mocks.mockInfoPopover;
+      },
+      get btnInfo() {
+        return mocks.mockBtnInfo;
+      },
+      get infoProviderGroups() {
+        return mocks.mockInfoProviderGroups;
+      },
     },
   }));
 
@@ -179,29 +210,36 @@ beforeEach(async () => {
     createIcons: mocks.createIcons,
     Cable: vi.fn(),
     Database: vi.fn(),
+    ChevronDown: vi.fn(),
     Eraser: vi.fn(),
     Cookie: vi.fn(),
     Sun: vi.fn(),
     Moon: vi.fn(),
     Trash2: vi.fn(),
     Settings: vi.fn(),
+    Settings2: vi.fn(),
     CircleHelp: vi.fn(),
     Search: vi.fn(),
+    X: vi.fn(),
     ArrowUpDown: vi.fn(),
-    WrapText: vi.fn(),
-    Maximize2: vi.fn(),
-    AlignJustify: vi.fn(),
     Filter: vi.fn(),
     Download: vi.fn(),
     Pause: vi.fn(),
     Play: vi.fn(),
-    ChevronDown: vi.fn(),
-    X: vi.fn(),
     SlidersHorizontal: vi.fn(),
+    Upload: vi.fn(),
+    WrapText: vi.fn(),
+    AlignJustify: vi.fn(),
+    Maximize2: vi.fn(),
     ShoppingCart: vi.fn(),
     CheckCircle: vi.fn(),
-    Upload: vi.fn(),
     EyeOff: vi.fn(),
+    // ─── View Mode bar icons (Fáze 0) ─────────────────────────────────────
+    List: vi.fn(),
+    LayoutGrid: vi.fn(),
+    Pin: vi.fn(),
+    GitFork: vi.fn(),
+    Boxes: vi.fn(),
   }));
 
   // Dynamic import
@@ -349,7 +387,9 @@ describe('info-popover component', () => {
       initInfoPopover();
 
       // Get the Supported platforms section header (should be collapsed initially)
-      const header = mocks.mockInfoPopover?.querySelectorAll('.info-section-header')[1] as HTMLButtonElement;
+      const header = mocks.mockInfoPopover?.querySelectorAll(
+        '.info-section-header'
+      )[1] as HTMLButtonElement;
       expect(header?.getAttribute('aria-expanded')).toBe('false');
 
       // Click to expand
@@ -364,7 +404,9 @@ describe('info-popover component', () => {
       initInfoPopover();
 
       // Get the What's New section header (should be expanded initially)
-      const header = mocks.mockInfoPopover?.querySelectorAll('.info-section-header')[0] as HTMLButtonElement;
+      const header = mocks.mockInfoPopover?.querySelectorAll(
+        '.info-section-header'
+      )[0] as HTMLButtonElement;
       expect(header?.getAttribute('aria-expanded')).toBe('true');
 
       // Click to collapse
@@ -428,7 +470,7 @@ describe('info-popover component', () => {
 
     // ── 12. zobrazí What's New sekci ────────────────────────────────────────
 
-    it('zobrazí What\'s New sekci', () => {
+    it("zobrazí What's New sekci", () => {
       initInfoPopover();
 
       const whatsNew = document.getElementById('info-whats-new');
@@ -472,8 +514,8 @@ describe('info-popover component', () => {
 
       // Provider pills should be filtered - GA4 should be visible
       const providerPills = document.querySelectorAll<HTMLElement>('.info-provider-pill');
-      const visiblePills = [...providerPills].filter(p => !p.classList.contains('hidden'));
-      const ga4Pill = visiblePills.find(p => p.dataset.name?.toLowerCase().includes('ga4'));
+      const visiblePills = [...providerPills].filter((p) => !p.classList.contains('hidden'));
+      const ga4Pill = visiblePills.find((p) => p.dataset.name?.toLowerCase().includes('ga4'));
       expect(ga4Pill).not.toBeUndefined();
 
       // Hidden pills should exist

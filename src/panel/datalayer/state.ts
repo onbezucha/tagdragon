@@ -30,11 +30,27 @@ const dlState: DataLayerState = {
 const MAX_EVENT_NAME_CACHE = 1000;
 let _eventNameCountMap: Map<string, number> = new Map();
 
+/**
+ * Test-only escape hatch — direct access to the count map so eviction tests
+ * can populate entries without going through addDlPush for 1000+ pushes.
+ * Production code must not use this; tests may.
+ */
+export function __getEventNameCountMapForTests(): Map<string, number> {
+  return _eventNameCountMap;
+}
+
 /** Cached navigation push counts — incrementally updated on push add/prune/clear. */
 const _navPushCounts = new Map<number, number>();
 
 /** Incremental push count — updated on add/prune/clear for O(1) getDlTotalCount(). */
 let _dlPushCount = 0;
+
+/**
+ * Map: pushId → global timeline index in dlState.all. Rebuilt on prune/clear.
+ * Used by `getDlTimelineIndex(pushId)` so consumers (e.g. push-detail.ts) can
+ * resolve the array index of a push regardless of its per-source pushIndex.
+ */
+const _timelineIndexMap = new Map<number, number>();
 
 // ─── FILTER STATE ────────────────────────────────────────────────────────────
 
@@ -74,6 +90,8 @@ let _lowestCachedIndex = Infinity;
 export function addDlPush(push: DlTimelineEntry): boolean {
   dlState.all.push(push);
   dlState.map.set(push.id, push);
+  // Record global timeline position for this push
+  _timelineIndexMap.set(push.id, dlState.all.length - 1);
 
   // Skip source/event counts for navigation markers
   if (!isDlNavMarker(push)) {
@@ -89,10 +107,20 @@ export function addDlPush(push: DlTimelineEntry): boolean {
     const eventName = push.data?.event;
     if (typeof eventName === 'string' && eventName) {
       _eventNameCountMap.set(eventName, (_eventNameCountMap.get(eventName) ?? 0) + 1);
-      // LRU eviction: delete the oldest (first-inserted) entry when cache exceeds max size
+      // Frequency-aware eviction (BUG-6): when the cache is full, evict the
+      // event name with the lowest count. Keeps frequently-used names stable
+      // for the dropdown's counts — previously the oldest-inserted entry was
+      // deleted regardless of how often it recurred.
       if (_eventNameCountMap.size > MAX_EVENT_NAME_CACHE) {
-        const oldestKey = _eventNameCountMap.keys().next().value;
-        if (oldestKey !== undefined) _eventNameCountMap.delete(oldestKey);
+        let minKey: string | null = null;
+        let minCount = Infinity;
+        for (const [k, c] of _eventNameCountMap) {
+          if (c < minCount) {
+            minCount = c;
+            minKey = k;
+          }
+        }
+        if (minKey !== null) _eventNameCountMap.delete(minKey);
       }
     }
   }
@@ -164,6 +192,10 @@ export function addDlPush(push: DlTimelineEntry): boolean {
       orphanedIds.forEach((id) => dlState.map.delete(id));
     }
 
+    // Rebuild timeline-index map — splice + orphan removal shifted all positions
+    _timelineIndexMap.clear();
+    dlState.all.forEach((entry, idx) => _timelineIndexMap.set(entry.id, idx));
+
     // Invalidate cache — all indices have shifted
     _cumulativeCache.clear();
     _lowestCachedIndex = Infinity;
@@ -193,6 +225,7 @@ export function clearDlPushes(): void {
   _dlPushCount = 0;
   _cumulativeCache.clear();
   _lowestCachedIndex = Infinity;
+  _timelineIndexMap.clear();
   // Invalidate push-only cache after clear
   invalidatePushCache();
 }
@@ -233,13 +266,13 @@ export function incrementNavPushCount(markerId: number): void {
   _navPushCounts.set(markerId, (_navPushCounts.get(markerId) ?? 0) + 1);
 }
 
-export function decrementNavPushCount(markerId: number): void {
+function decrementNavPushCount(markerId: number): void {
   const current = _navPushCounts.get(markerId) ?? 0;
   if (current <= 1) _navPushCounts.delete(markerId);
   else _navPushCounts.set(markerId, current - 1);
 }
 
-export function clearNavPushCounts(): void {
+function clearNavPushCounts(): void {
   _navPushCounts.clear();
 }
 
@@ -253,6 +286,17 @@ export function getDlPushById(id: number): DataLayerPush | undefined {
   const entry = dlState.map.get(id);
   if (entry && isDlPush(entry)) return entry;
   return undefined;
+}
+
+/**
+ * Get the global timeline index for a push entry.
+ * Returns -1 if the id is unknown (e.g. pruned before map rebuild).
+ *
+ * Note: this is the global position in `dlState.all`, NOT `push.pushIndex`
+ * (which is a per-source counter and therefore not unique across sources).
+ */
+export function getDlTimelineIndex(pushId: number): number {
+  return _timelineIndexMap.get(pushId) ?? -1;
 }
 
 // ─── FILTERED IDS ────────────────────────────────────────────────────────────
@@ -511,8 +555,6 @@ export function setValidationLoaded(loaded: boolean): void {
 
 // ─── CORRELATION CONFIG ────────────────────────────────────────────────────
 
-const correlationLookbackMs: number = 500;
-
 export function getCorrelationWindow(): number {
   return getConfig().correlationWindowMs ?? 2000;
 }
@@ -522,7 +564,11 @@ export function setCorrelationWindow(ms: number): void {
 }
 
 export function getCorrelationLookback(): number {
-  return correlationLookbackMs;
+  return getConfig().correlationLookbackMs ?? 500;
+}
+
+export function setCorrelationLookback(ms: number): void {
+  updateConfigImmediate('correlationLookbackMs', ms);
 }
 
 // ─── SORT STATE ────────────────────────────────────────────────────────────

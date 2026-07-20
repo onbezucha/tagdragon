@@ -7,12 +7,8 @@ import { esc } from '../../utils/format';
 import {
   getActiveProviders,
   getHiddenProviders,
-  getFilterText,
-  getFilterEventType,
-  getFilterUserId,
   getFilterStatus,
   getFilterMethod,
-  getFilterHasParam,
   syncHiddenProviders,
 } from '../../state';
 import { onProviderPillToggled } from './popover';
@@ -117,6 +113,8 @@ export function ensureProviderGroup(
     updateGroupStates();
     updateFooterSummary();
     updateHiddenBadge();
+    updateFilterBarVisibility();
+    onProviderPillToggled();
   });
 
   $groupNone.addEventListener('click', () => {
@@ -133,6 +131,8 @@ export function ensureProviderGroup(
     updateGroupStates();
     updateFooterSummary();
     updateHiddenBadge();
+    updateFilterBarVisibility();
+    onProviderPillToggled();
   });
 
   groupList.appendChild($group);
@@ -245,7 +245,7 @@ export function incrementProviderCount(provider: string): void {
 /**
  * Update provider counts in pills and group badges from cache.
  */
-export function updateProviderCounts(): void {
+function updateProviderCounts(): void {
   qsa('.ppill').forEach((pill) => {
     const provider = (pill as HTMLElement).dataset.provider!;
     const count = _providerCounts.get(provider) ?? 0;
@@ -291,6 +291,56 @@ export function setProviderCounts(counts: Record<string, number>): void {
   }
 }
 
+/**
+ * Get the current provider count cache as a plain record.
+ * Returns a snapshot — mutations to the returned object do NOT affect the cache.
+ */
+export function getProviderCounts(): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [provider, count] of _providerCounts) {
+    out[provider] = count;
+  }
+  return out;
+}
+
+/**
+ * Decrement the cached count for a provider and update its pill + group badge.
+ * Used by prune logic — symmetric counterpart to incrementProviderCount().
+ */
+export function decrementProviderCount(provider: string): void {
+  const current = _providerCounts.get(provider) ?? 0;
+  if (current <= 1) _providerCounts.delete(provider);
+  else _providerCounts.set(provider, current - 1);
+
+  // Update the specific pill's count display (or remove if zero)
+  const pill = document.querySelector(`.ppill[data-provider="${CSS.escape(provider)}"]`);
+  if (pill) {
+    const newCount = _providerCounts.get(provider) ?? 0;
+    const countEl = pill.querySelector('.ppill-count') as HTMLElement;
+    if (countEl) countEl.textContent = String(newCount);
+  }
+
+  // Update the group badge
+  const group = getProviderGroup(provider);
+  const groupId = group?.id ?? UNGROUPED_ID;
+  const groupEl = DOM.providerGroupList?.querySelector(
+    `.pgroup[data-group="${CSS.escape(groupId)}"]`
+  );
+  if (groupEl) {
+    const $badge = groupEl.querySelector('.pgroup-count') as HTMLElement;
+    if ($badge) {
+      const newTotal = (_groupTotals.get(groupId) ?? 0) - 1;
+      if (newTotal <= 0) {
+        _groupTotals.delete(groupId);
+        $badge.textContent = '';
+      } else {
+        _groupTotals.set(groupId, newTotal);
+        $badge.textContent = String(newTotal);
+      }
+    }
+  }
+}
+
 // ─── TOGGLE ───────────────────────────────────────────────────────────────────
 
 function toggleProvider(
@@ -329,6 +379,56 @@ function toggleProvider(
   onProviderPillToggled();
 }
 
+// ─── TOGGLE BY NAME ───────────────────────────────────────────────────────────
+
+/**
+ * Toggle a provider's visibility by name (without requiring a pill DOM element).
+ *
+ * Used by the Systems Pills in Row 3, which re-render themselves via
+ * renderSystemsPills() after each filter change (no manual DOM class swap needed).
+ *
+ * If a matching .ppill element exists in the popover, it will be updated too
+ * (kept in sync with the hiddenProviders state).
+ */
+export function toggleProviderByName(
+  name: string,
+  applyFiltersCallback: () => void,
+  updateActiveFiltersCallback: () => void
+): void {
+  const hiddenProviders = getHiddenProviders();
+  const isCurrentlyHidden = hiddenProviders.has(name);
+
+  if (isCurrentlyHidden) {
+    hiddenProviders.delete(name);
+  } else {
+    hiddenProviders.add(name);
+  }
+
+  // Update the matching .ppill element in the popover (if present).
+  // We use [data-provider] attribute to find it (the popover pills use this).
+  const popoverPill = document.querySelector<HTMLElement>(
+    `.ppill[data-provider="${CSS.escape(name)}"]`
+  );
+  if (popoverPill) {
+    popoverPill.classList.toggle('active', !isCurrentlyHidden);
+    popoverPill.classList.toggle('inactive', isCurrentlyHidden);
+    // Toggle the hide icon visibility (same logic as toggleProvider)
+    const iconEl = popoverPill.querySelector('.ppill-icon');
+    if (iconEl) {
+      iconEl.classList.toggle('icon-hidden', !isCurrentlyHidden);
+    }
+  }
+
+  syncHiddenProviders();
+  applyFiltersCallback();
+  updateActiveFiltersCallback();
+  updateGroupStates();
+  updateFooterSummary();
+  updateHiddenBadge();
+  updateFilterBarVisibility(); // ensure filter button .active + badge stay in sync even if applyFiltersCallback throws
+  onProviderPillToggled();
+}
+
 // ─── VISIBILITY ───────────────────────────────────────────────────────────────
 
 /**
@@ -336,22 +436,11 @@ function toggleProvider(
  */
 export function updateFilterBarVisibility(): void {
   const hiddenProviders = getHiddenProviders();
-  const hasFilters = !!(
-    getFilterText() ||
-    getFilterEventType() ||
-    getFilterUserId() ||
-    getFilterStatus() ||
-    getFilterMethod() ||
-    getFilterHasParam() ||
-    hiddenProviders.size > 0
-  );
 
   // Indicator on the button
   const $btn = DOM.btnProviders;
   const hasHttpFilter = !!(getFilterStatus() || getFilterMethod());
   $btn?.classList.toggle('active', hiddenProviders.size > 0 || hasHttpFilter);
-
-  DOM.filterBar?.classList.toggle('visible', hasFilters);
 
   updateHiddenBadge();
 }
@@ -430,6 +519,8 @@ export function showProviderContextMenu(
       updateGroupStates();
       updateFooterSummary();
       updateHiddenBadge();
+      updateFilterBarVisibility();
+      onProviderPillToggled();
     }
 
     closeProviderContextMenu();

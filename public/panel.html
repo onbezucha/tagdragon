@@ -9,10 +9,17 @@
 <body class="no-transition">
 
   <!-- ═══════════════════════════════════════════════════════════════════
-       ROW 1: GLOBAL TAB BAR (32px)
+       UNIFIED TOOLBAR (88px = 3 × 28px + 4px collapse handle)
+       Wraps all top toolbar rows in a single container with unified background.
+       ═══════════════════════════════════════════════════════════════════ -->
+  <div id="unified-toolbar">
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       ROW 1: GLOBAL TAB BAR (28px)
        Network ↔ DataLayer tabs + global actions
        ═══════════════════════════════════════════════════════════════════ -->
   <div id="global-tab-bar">
+    <!-- S1 — Tab switcher (beze změny) -->
     <div class="gtb-section">
       <div id="tab-switcher">
         <button class="tab-btn active" data-view="network" data-tooltip="Network requests">
@@ -27,29 +34,58 @@
         </button>
       </div>
     </div>
-    <div class="gtb-right">
-      <!-- Adobe Environment Switcher Badge -->
-      <div id="adobe-env-badge" class="env-badge hidden" data-tooltip="Adobe environment">
+
+    <!-- S2 — Per-tab akce (Pause + Clear + Export — ICON-ONLY) -->
+    <div class="gtb-section">
+      <div class="gtb-actions">
+        <!-- Pause (icon-only) -->
+        <button id="btn-pause" class="gtb-action-btn pause-btn pause-btn--compact" data-tooltip="Pause capture (Space)" aria-label="Pause capture">
+          <span class="pause-icon"><i data-lucide="pause"></i></span>
+          <span class="play-icon"><i data-lucide="play"></i></span>
+        </button>
+        <!-- Clear (per-tab) -->
+        <button id="btn-clear" class="gtb-action-btn" data-tooltip="Clear requests (Backspace)" aria-label="Clear requests">
+          <i data-lucide="trash-2"></i>
+        </button>
+        <!-- Export (per-tab) -->
+        <button id="btn-export" class="gtb-action-btn" data-tooltip="Export (E)" aria-label="Export captured data">
+          <i data-lucide="download"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- S3 — Adobe env switcher (VELKÁ MEZERA — margin-left: auto) -->
+    <div class="gtb-section gtb-section--center">
+      <div id="adobe-env-badge" class="env-badge" data-tooltip="Adobe environment">
         <span class="env-badge-dot"></span>
         <span class="env-badge-label">PROD</span>
         <i data-lucide="chevron-down"></i>
       </div>
-      <div class="toolbar-separator" id="env-separator" style="display:none;"></div>
-      <!-- Delete cookies + Cookie Consent -->
-      <button id="btn-clear-cookies" data-tooltip="Delete all cookies on this site" aria-label="Delete all cookies on this site">
-        <i data-lucide="eraser"></i>
-      </button>
-      <button id="btn-consent" data-tooltip="Cookie Consent" aria-label="Cookie Consent">
-        <i data-lucide="cookie"></i>
-      </button>
-      <div class="toolbar-separator"></div>
-      <!-- Theme + Settings + Info -->
+    </div>
+
+    <!-- S4 — Cookies / Consent / Clear-all -->
+    <div class="gtb-section">
+      <div class="gtb-cookies">
+        <button id="btn-clear-cookies" data-tooltip="Delete all cookies on this site" aria-label="Delete all cookies on this site">
+          <i data-lucide="eraser"></i>
+        </button>
+        <button id="btn-consent" data-tooltip="Cookie Consent" aria-label="Cookie Consent">
+          <i data-lucide="cookie"></i>
+        </button>
+        <button id="btn-clear-all" data-tooltip="Clear all data" aria-label="Clear all data">
+          <i data-lucide="trash-2"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Divider between S4 (Cookies) and S5 (Settings) -->
+    <div class="toolbar-separator"></div>
+
+    <!-- S5 — Theme + Settings + Help + Live -->
+    <div class="gtb-right">
       <button id="btn-theme-toggle" data-tooltip="Toggle light/dark mode" aria-label="Toggle light/dark mode">
         <span class="theme-icon-sun"><i data-lucide="sun"></i></span>
         <span class="theme-icon-moon"><i data-lucide="moon"></i></span>
-      </button>
-      <button id="btn-clear-all" data-tooltip="Clear all data (Backspace)" aria-label="Clear all data">
-        <i data-lucide="trash-2"></i>
       </button>
       <button id="btn-settings" data-tooltip="Settings (Ctrl+,)" aria-label="Settings">
         <i data-lucide="settings"></i>
@@ -57,6 +93,10 @@
       <button id="btn-info" data-tooltip="About TagDragon" aria-label="About TagDragon">
         <i data-lucide="circle-help"></i>
       </button>
+      <div class="capture-status" id="capture-status" data-tooltip="Live capture active">
+        <span class="capture-status-dot"></span>
+        <span class="capture-status-label">Live</span>
+      </div>
     </div>
   </div>
 
@@ -77,44 +117,26 @@
       <div id="filter-hint" class="filter-hint">Use /pattern/flags for regex search</div>
     </div>
     <div class="ctx-right">
-      <button id="btn-quick-sort" class="quick-btn" data-tooltip="Sort: Newest first" aria-label="Toggle sort order">
-        <i data-lucide="arrow-up-down"></i>
-      </button>
-      <button id="btn-wrap-values" class="quick-btn" data-tooltip="Wrap long values" aria-label="Toggle wrap values">
-        <i data-lucide="wrap-text"></i>
-      </button>
-      <button id="btn-compact-rows" class="quick-btn" data-tooltip="Compact rows" aria-label="Toggle compact rows">
-        <i data-lucide="align-justify"></i>
-      </button>
-      <button id="btn-providers" data-tooltip="Filters" aria-label="Filter providers" style="position:relative;">
-        <i data-lucide="filter"></i>
-        <span class="provider-hidden-badge" id="provider-hidden-badge"></span>
-      </button>
-      <div class="toolbar-separator"></div>
-      <div id="export-split-btn">
-        <button id="btn-export" data-tooltip="Export (E)">
-          <i data-lucide="download"></i>
-          <span>Export</span>
+      <!-- View mode sub-tabs (Network only) -->
+      <div id="view-mode-switcher" class="view-mode-bar" hidden>
+        <button class="view-mode-item active" data-mode="stream" data-tooltip="Chronological event stream" aria-label="Stream view">
+          <i data-lucide="list"></i>
+          <span>Stream</span>
         </button>
-        <button id="btn-export-format" data-tooltip="Change format" aria-label="Change export format" class="export-format-btn">
-          <i data-lucide="chevron-down"></i>
+        <button class="view-mode-item" data-mode="grouped" data-tooltip="Pivot events 8 ways" aria-label="Grouped view">
+          <i data-lucide="layout-grid"></i>
+          <span>Grouped</span>
         </button>
-        <div id="export-format-menu">
-          <button data-format="json" class="export-format-option">JSON</button>
-          <button data-format="csv" class="export-format-option">CSV</button>
-        </div>
+        <button class="view-mode-item" data-mode="pinned" data-tooltip="Pinned events (survive Clear)" aria-label="Pinned view">
+          <i data-lucide="pin"></i>
+          <span>Pinned</span>
+          <span class="view-mode-badge" id="pinned-badge"></span>
+        </button>
+        <button class="view-mode-item" data-mode="stack" data-tooltip="MarTech stack overview" aria-label="Stack view">
+          <i data-lucide="boxes"></i>
+          <span>Stack</span>
+        </button>
       </div>
-      <div class="toolbar-separator"></div>
-      <button id="btn-pause" class="pause-btn" data-tooltip="Pause capture (Space)" aria-label="Pause capture">
-        <span class="pause-icon"><i data-lucide="pause"></i></span>
-        <span class="play-icon"><i data-lucide="play"></i></span>
-        <span class="pause-text">Pause</span>
-        <span class="play-text">Resume</span>
-      </button>
-      <div class="toolbar-separator"></div>
-      <button id="btn-clear-network" data-tooltip="Clear requests (Backspace)" aria-label="Clear requests">
-        <i data-lucide="trash-2"></i>
-      </button>
     </div>
   </div>
 
@@ -130,50 +152,50 @@
       </div>
     </div>
     <div class="ctx-right">
-    <!-- HIDE GTM SYSTEM EVENTS TOGGLE -->
-    <button id="dl-btn-hide-gtm" class="quick-btn active" data-tooltip="Hide GTM system events">
-      <i data-lucide="eye-off"></i>
-    </button>
-    <!-- SORT TOGGLE BUTTON -->
-    <button id="dl-btn-sort" class="quick-btn" data-tooltip="Toggle sort order">
-      <i data-lucide="arrow-up-down"></i>
-    </button>
-    <!-- WRAP VALUES TOGGLE BUTTON -->
-    <button id="dl-btn-wrap-values" class="quick-btn" data-tooltip="Wrap long values" aria-label="Toggle wrap values">
-      <i data-lucide="wrap-text"></i>
-    </button>
-    <!-- DATA LAYER FILTER BUTTON - Opens DL filter popover -->
-    <button id="dl-btn-filter" class="quick-btn" data-tooltip="DataLayer filters">
-      <i data-lucide="filter"></i>
-    </button>
-    <div class="toolbar-separator"></div>
-    <div id="dl-export-split-btn">
-      <button id="dl-btn-export" data-tooltip="Export as JSON">
-        <i data-lucide="download"></i>
-        <span>Export</span>
+      <!-- DL filter trigger (opens DataLayer Filters popover) -->
+      <button id="dl-btn-filter" class="quick-btn" data-tooltip="DataLayer filters" aria-label="DataLayer filters">
+        <i data-lucide="filter"></i>
       </button>
-      <button id="dl-btn-export-format" data-tooltip="Change format" class="export-format-btn">
-        <i data-lucide="chevron-down"></i>
-      </button>
-      <div id="dl-export-format-menu">
-        <button data-format="json" class="export-format-option">JSON</button>
-        <button data-format="csv" class="export-format-option">CSV</button>
+      <div class="toolbar-separator"></div>
+      <!-- DL view mode switcher (Stream / Tree / Stack) -->
+      <div id="dl-view-mode-switcher" class="view-mode-bar">
+        <button class="view-mode-item active" data-mode="stream" data-tooltip="DL chronological stream" aria-label="Stream view">
+          <i data-lucide="list"></i>
+          <span>Stream</span>
+        </button>
+        <button class="view-mode-item" data-mode="tree" data-tooltip="DL tree view" aria-label="Tree view">
+          <i data-lucide="git-fork"></i>
+          <span>Tree</span>
+        </button>
+        <button class="view-mode-item" data-mode="stack" data-tooltip="DL stack view" aria-label="Stack view">
+          <i data-lucide="boxes"></i>
+          <span>Stack</span>
+        </button>
       </div>
     </div>
-      <div class="toolbar-separator"></div>
-      <button id="dl-btn-pause" class="pause-btn" data-tooltip="Pause DataLayer capture (Space)">
-        <span class="pause-icon"><i data-lucide="pause"></i></span>
-        <span class="play-icon"><i data-lucide="play"></i></span>
-        <span class="pause-text">Pause</span>
-        <span class="play-text">Resume</span>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       ROW 3: SYSTEMS PILLS (Phase 6) — collapsible bar of provider pills
+       ═══════════════════════════════════════════════════════════════════ -->
+  <div class="toolbar-row-systems" id="toolbar-row-systems">
+    <div class="systems-pills-row" id="systems-pills-container">
+      <!-- Systems pills are rendered dynamically by systems-pills.ts -->
+    </div>
+    <div class="systems-pills-actions">
+      <button id="btn-providers-row3" data-tooltip="Filters" aria-label="Filter providers" style="position:relative;">
+        <i data-lucide="filter"></i>
+        <span class="provider-hidden-badge" id="provider-hidden-badge"></span>
       </button>
-      <!-- Per-tab clear -->
-      <div class="toolbar-separator"></div>
-      <button id="dl-btn-clear" data-tooltip="Clear DataLayer pushes (Backspace)">
-        <i data-lucide="trash-2"></i>
+      <button id="btn-manage-systems" data-tooltip="Manage providers" aria-label="Manage providers">
+        <i data-lucide="settings-2"></i>
       </button>
     </div>
   </div>
+  <!-- Collapse handle for Row 3 — clean 4px bar with CSS grip -->
+  <div class="toolbar-collapse-handle" id="toolbar-collapse-handle" data-tooltip="Toggle systems row"></div>
+
+  </div><!-- /#unified-toolbar -->
 
   <!-- ═══════════════════════════════════════════════════════════════════
        POPOVERS — absolutely positioned, toggled via .visible class
@@ -514,7 +536,7 @@
             <div class="es-feature-card">
               <div class="es-feature-icon">📊</div>
               <div class="es-feature-title">Export</div>
-              <div class="es-feature-desc">JSON or CSV export for further analysis</div>
+              <div class="es-feature-desc">JSON export for further analysis</div>
             </div>
           </div>
 

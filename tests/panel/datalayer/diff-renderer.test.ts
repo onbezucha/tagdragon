@@ -61,7 +61,7 @@ describe('deepDiff', () => {
       const curr = { a: 1, b: 2 };
       const result = deepDiff(prev, curr);
       expect(result).toHaveLength(2);
-      expect(result.every(e => e.type === 'added')).toBe(true);
+      expect(result.every((e) => e.type === 'added')).toBe(true);
     });
 
     it('reports added nested object value', () => {
@@ -153,8 +153,8 @@ describe('deepDiff', () => {
       const curr = { b: 2 };
       const result = deepDiff(prev, curr);
       expect(result).toHaveLength(2);
-      const removed = result.find(e => e.type === 'removed');
-      const added = result.find(e => e.type === 'added');
+      const removed = result.find((e) => e.type === 'removed');
+      const added = result.find((e) => e.type === 'added');
       expect(removed?.key).toBe('a');
       expect(added?.key).toBe('b');
     });
@@ -203,8 +203,8 @@ describe('deepDiff', () => {
       // Index 0: changed 1 -> 10
       // Index 1: changed 2 -> 20
       // Index 2: added 30
-      expect(result.filter(e => e.type === 'changed')).toHaveLength(2);
-      expect(result.filter(e => e.type === 'added')).toHaveLength(1);
+      expect(result.filter((e) => e.type === 'changed')).toHaveLength(2);
+      expect(result.filter((e) => e.type === 'added')).toHaveLength(1);
     });
 
     it('handles nested array of objects', () => {
@@ -242,8 +242,8 @@ describe('deepDiff', () => {
       const curr = { level: { nested: { value: 2, added: 'new' } } };
       const result = deepDiff(prev, curr);
       expect(result).toHaveLength(2);
-      const changed = result.find(e => e.type === 'changed');
-      const added = result.find(e => e.type === 'added');
+      const changed = result.find((e) => e.type === 'changed');
+      const added = result.find((e) => e.type === 'added');
       expect(changed?.path).toBe('level.nested.value');
       expect(added?.path).toBe('level.nested.added');
     });

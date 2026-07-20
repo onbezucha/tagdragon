@@ -23,7 +23,7 @@ const {
   mockShowCopyFeedback,
   mockCategorizeParams,
   mockRenderCategorizedParams,
-  mockRenderParamTable,
+  mockRenderQueryTree,
   mockRenderPostTab,
   mockRenderHeadersTab,
   mockLoadHeavyData,
@@ -76,23 +76,52 @@ const {
 
   // Mock DOM object with lazy getters
   const mockDOM = {
-    get detail() { return document.getElementById('detail-pane'); },
-    get summaryProviderIcon() { return document.getElementById('summary-provider-icon'); },
-    get summaryProviderName() { return document.getElementById('summary-provider-name'); },
-    get summaryEventName() { return document.getElementById('summary-event-name'); },
-    get summaryMethod() { return document.getElementById('summary-method'); },
-    get summaryStatus() { return document.getElementById('summary-status'); },
-    get summaryDuration() { return document.getElementById('summary-duration'); },
-    get summaryTime() { return document.getElementById('summary-time'); },
-    get summaryUrl() { return document.getElementById('summary-url'); },
-    get detailTabs() { return document.getElementById('detail-tabs'); },
-    get detailContent() { return document.getElementById('detail-content'); },
-    get triggeredByBanner() { return document.getElementById('triggered-by-banner'); },
-    get list() { return document.getElementById('request-list'); },
+    get detail() {
+      return document.getElementById('detail-pane');
+    },
+    get summaryProviderIcon() {
+      return document.getElementById('summary-provider-icon');
+    },
+    get summaryProviderName() {
+      return document.getElementById('summary-provider-name');
+    },
+    get summaryEventName() {
+      return document.getElementById('summary-event-name');
+    },
+    get summaryMethod() {
+      return document.getElementById('summary-method');
+    },
+    get summaryStatus() {
+      return document.getElementById('summary-status');
+    },
+    get summaryDuration() {
+      return document.getElementById('summary-duration');
+    },
+    get summaryTime() {
+      return document.getElementById('summary-time');
+    },
+    get summaryUrl() {
+      return document.getElementById('summary-url');
+    },
+    get detailTabs() {
+      return document.getElementById('detail-tabs');
+    },
+    get detailContent() {
+      return document.getElementById('detail-content');
+    },
+    get triggeredByBanner() {
+      return document.getElementById('triggered-by-banner');
+    },
+    get list() {
+      return document.getElementById('request-list');
+    },
   };
 
   // qsa wrapper for current document
-  const mockQsa = <T extends Element = Element>(selector: string, parent: ParentNode = document): T[] => {
+  const mockQsa = <T extends Element = Element>(
+    selector: string,
+    parent: ParentNode = document
+  ): T[] => {
     return Array.from(parent.querySelectorAll<T>(selector));
   };
 
@@ -101,14 +130,13 @@ const {
   const mockShowCopyFeedback = vi.fn();
 
   // Categorization
-  const mockCategorizeParams = vi.fn<
-    [Record<string, string | undefined>, string, boolean],
-    CategorizedParams
-  >().mockReturnValue({});
+  const mockCategorizeParams = vi
+    .fn<[Record<string, string | undefined>, string, boolean], CategorizedParams>()
+    .mockReturnValue({});
 
   // Tab renderers
   const mockRenderCategorizedParams = vi.fn().mockReturnValue('<div>decoded content</div>');
-  const mockRenderParamTable = vi.fn().mockReturnValue('<table>query content</table>');
+  const mockRenderQueryTree = vi.fn().mockReturnValue('<table>query content</table>');
   const mockRenderPostTab = vi.fn();
   const mockRenderHeadersTab = vi.fn().mockReturnValue('<div>headers content</div>');
   const mockLoadHeavyData = vi.fn();
@@ -119,10 +147,14 @@ const {
   const mockGetEventName = vi.fn().mockReturnValue('page_view');
 
   // State functions
-  const mockSetSelectedId = vi.fn((id: string | null) => { state.selectedId = id; });
+  const mockSetSelectedId = vi.fn((id: string | null) => {
+    state.selectedId = id;
+  });
   const mockGetSelectedId = vi.fn(() => state.selectedId);
   const mockGetActiveTab = vi.fn(() => state.activeTab);
-  const mockSetActiveTab = vi.fn((tab: TabName) => { state.activeTab = tab; });
+  const mockSetActiveTab = vi.fn((tab: TabName) => {
+    state.activeTab = tab;
+  });
   const mockGetRequestMap = vi.fn(() => state.requestMap);
   const mockGetConfig = vi.fn(() => state.config);
   const mockGetAllRequests = vi.fn(() => state.allRequests);
@@ -144,7 +176,7 @@ const {
     mockShowCopyFeedback,
     mockCategorizeParams,
     mockRenderCategorizedParams,
-    mockRenderParamTable,
+    mockRenderQueryTree,
     mockRenderPostTab,
     mockRenderHeadersTab,
     mockLoadHeavyData,
@@ -193,7 +225,7 @@ vi.mock('@/panel/detail-tabs/decoded', () => ({
 }));
 
 vi.mock('@/panel/detail-tabs/query', () => ({
-  renderParamTable: mockRenderParamTable,
+  renderQueryTree: mockRenderQueryTree,
 }));
 
 vi.mock('@/panel/detail-tabs/post', () => ({
@@ -299,9 +331,14 @@ function buildDOM(): void {
         <button class="dtab" data-tab="response">Response</button>
       </div>
       <div id="detail-content"></div>
-      <button id="btn-copy-url">Copy URL</button>
-      <button id="btn-copy-curl">Copy as cURL</button>
-      <button id="btn-copy-params">Copy Params</button>
+      <div id="copy-dropdown" class="copy-dropdown">
+        <button id="btn-copy-main" class="copy-action-btn">Copy</button>
+        <div id="copy-dropdown-menu" class="copy-dropdown-menu">
+          <button class="copy-dropdown-option" data-copy-action="url">Copy URL</button>
+          <button class="copy-dropdown-option" data-copy-action="curl">Copy as cURL</button>
+          <button class="copy-dropdown-option" data-copy-action="params">Copy Params</button>
+        </div>
+      </div>
     </div>
     <div id="triggered-by-banner"></div>
     <div id="request-list">
@@ -323,7 +360,7 @@ describe('detail-pane', () => {
     // Use mockReset() to fully clear mocks including call history
     mockCategorizeParams.mockReset();
     mockRenderCategorizedParams.mockReset();
-    mockRenderParamTable.mockReset();
+    mockRenderQueryTree.mockReset();
     mockRenderPostTab.mockReset();
     mockRenderHeadersTab.mockReset();
     mockLoadHeavyData.mockReset();
@@ -1082,7 +1119,7 @@ describe('detail-pane', () => {
       queryTab.click();
 
       expect(mockSetActiveTab).toHaveBeenCalledWith('query');
-      expect(mockRenderParamTable).toHaveBeenCalled();
+      expect(mockRenderQueryTree).toHaveBeenCalled();
     });
 
     it('ignore klik na .disabled tab', () => {
@@ -1151,6 +1188,23 @@ describe('detail-pane', () => {
       detailPane.initDetailCopyHandlers();
     });
 
+    // Helper: open the Copy dropdown so subsequent option clicks fire the menu listener.
+    function openCopyDropdown(): HTMLElement {
+      const mainBtn = document.getElementById('btn-copy-main')!;
+      const menu = document.getElementById('copy-dropdown-menu')!;
+      menu.classList.add('visible');
+      return mainBtn;
+    }
+
+    function clickCopyOption(action: 'url' | 'curl' | 'params'): HTMLElement {
+      const mainBtn = openCopyDropdown();
+      const option = document.querySelector<HTMLElement>(
+        `.copy-dropdown-option[data-copy-action="${action}"]`
+      )!;
+      option.click();
+      return mainBtn;
+    }
+
     it('Copy URL zavolá copyToClipboard s request URL', async () => {
       const req = createMinimalRequest({
         id: 1,
@@ -1163,14 +1217,13 @@ describe('detail-pane', () => {
 
       detailPane.selectRequest(req, row);
 
-      const copyBtn = document.getElementById('btn-copy-url')!;
-      copyBtn.click();
+      const mainBtn = clickCopyOption('url');
 
       // Wait for async handler
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await new Promise((resolve) => setTimeout(resolve, 0));
 
       expect(mockCopyToClipboard).toHaveBeenCalledWith('https://example.com/collect');
-      expect(mockShowCopyFeedback).toHaveBeenCalledWith(copyBtn, true);
+      expect(mockShowCopyFeedback).toHaveBeenCalledWith(mainBtn, true);
     });
 
     it('Copy cURL vygeneruje správný curl příkaz pro GET', async () => {
@@ -1186,14 +1239,11 @@ describe('detail-pane', () => {
 
       detailPane.selectRequest(req, row);
 
-      const copyBtn = document.getElementById('btn-copy-curl')!;
-      copyBtn.click();
+      clickCopyOption('curl');
 
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await new Promise((resolve) => setTimeout(resolve, 0));
 
-      expect(mockCopyToClipboard).toHaveBeenCalledWith(
-        "curl 'https://example.com/collect?v=2'"
-      );
+      expect(mockCopyToClipboard).toHaveBeenCalledWith("curl 'https://example.com/collect?v=2'");
     });
 
     it('Copy cURL vygeneruje správný curl příkaz pro POST s string body', async () => {
@@ -1210,10 +1260,9 @@ describe('detail-pane', () => {
 
       detailPane.selectRequest(req, row);
 
-      const copyBtn = document.getElementById('btn-copy-curl')!;
-      copyBtn.click();
+      clickCopyOption('curl');
 
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await new Promise((resolve) => setTimeout(resolve, 0));
 
       expect(mockCopyToClipboard).toHaveBeenCalledWith(
         "curl 'https://example.com/collect' \\\n  -X POST \\\n  --data-raw 'key=value'"
@@ -1234,13 +1283,12 @@ describe('detail-pane', () => {
 
       detailPane.selectRequest(req, row);
 
-      const copyBtn = document.getElementById('btn-copy-curl')!;
-      copyBtn.click();
+      clickCopyOption('curl');
 
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await new Promise((resolve) => setTimeout(resolve, 0));
 
       expect(mockCopyToClipboard).toHaveBeenCalledWith(
-        "curl 'https://example.com/collect' \\\n  -X POST \\\n  --data-raw '{\"key\":\"value\",\"num\":42}'"
+        'curl \'https://example.com/collect\' \\\n  -X POST \\\n  --data-raw \'{"key":"value","num":42}\''
       );
     });
 
@@ -1256,14 +1304,11 @@ describe('detail-pane', () => {
 
       detailPane.selectRequest(req, row);
 
-      const copyBtn = document.getElementById('btn-copy-params')!;
-      copyBtn.click();
+      clickCopyOption('params');
 
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await new Promise((resolve) => setTimeout(resolve, 0));
 
-      expect(mockCopyToClipboard).toHaveBeenCalledWith(
-        JSON.stringify(req.decoded, null, 2)
-      );
+      expect(mockCopyToClipboard).toHaveBeenCalledWith(JSON.stringify(req.decoded, null, 2));
     });
 
     // TODO: This test is difficult to isolate because the module-level _currentRequest
@@ -1277,10 +1322,9 @@ describe('detail-pane', () => {
 
       // Don't select any request - _currentRequest stays null from initialization
 
-      const copyBtn = document.getElementById('btn-copy-url')!;
-      copyBtn.click();
+      clickCopyOption('url');
 
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await new Promise((resolve) => setTimeout(resolve, 0));
 
       expect(mockCopyToClipboard).not.toHaveBeenCalled();
     });
@@ -1298,10 +1342,9 @@ describe('detail-pane', () => {
 
       detailPane.selectRequest(req, row);
 
-      const copyBtn = document.getElementById('btn-copy-curl')!;
-      copyBtn.click();
+      clickCopyOption('curl');
 
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await new Promise((resolve) => setTimeout(resolve, 0));
 
       // Should escape single quote as '\''
       expect(mockCopyToClipboard).toHaveBeenCalledWith(

@@ -4,6 +4,7 @@
 
 import { SOURCE_DESCRIPTIONS } from '@/shared/datalayer-constants';
 import { sanitize } from './sanitize';
+import { makeDigitalDataProxy, cancelPendingMutation } from './digital-data-proxy';
 
 (function () {
   // ─── GUARD: prevent double execution when injected more than once ─────────
@@ -236,20 +237,76 @@ import { sanitize } from './sanitize';
     if (!analytics || typeof analytics !== 'object') return;
 
     let segIdx = 0;
-    for (const method of ['track', 'page', 'identify', 'group'] as const) {
-      const orig = analytics[method];
-      if (typeof orig === 'function') {
-        analytics[method] = function (...args: unknown[]) {
-          sendPush(
-            'segment',
-            segIdx++,
-            new Date().toISOString(),
-            { _method: method, name: args[0], properties: args[1] },
-            false
-          );
-          return (orig as (...a: unknown[]) => unknown)(...args);
-        };
-      }
+
+    // Segment's `page` method has two overloads:
+    //   page(name, properties?)
+    //   page(category, name, properties?)
+    // We detect which form was called by inspecting arg count.
+    const wrappedPage = function (...args: unknown[]): unknown {
+      const hasCategory = args.length >= 3;
+      const name = (hasCategory ? args[1] : args[0]) as string | undefined;
+      const properties = hasCategory ? args[2] : args[1];
+      const category = hasCategory ? (args[0] as string | undefined) : undefined;
+      sendPush(
+        'segment',
+        segIdx++,
+        new Date().toISOString(),
+        {
+          _method: 'page',
+          name,
+          category,
+          properties,
+        },
+        false
+      );
+      return (pageOrig as (...a: unknown[]) => unknown)(...args);
+    };
+
+    const trackOrig = analytics['track'];
+    if (typeof trackOrig === 'function') {
+      analytics['track'] = function (...args: unknown[]): unknown {
+        sendPush(
+          'segment',
+          segIdx++,
+          new Date().toISOString(),
+          { _method: 'track', name: args[0], properties: args[1] },
+          false
+        );
+        return (trackOrig as (...a: unknown[]) => unknown)(...args);
+      };
+    }
+
+    const pageOrig = analytics['page'];
+    if (typeof pageOrig === 'function') {
+      analytics['page'] = wrappedPage;
+    }
+
+    const identifyOrig = analytics['identify'];
+    if (typeof identifyOrig === 'function') {
+      analytics['identify'] = function (...args: unknown[]): unknown {
+        sendPush(
+          'segment',
+          segIdx++,
+          new Date().toISOString(),
+          { _method: 'identify', userId: args[0], traits: args[1] },
+          false
+        );
+        return (identifyOrig as (...a: unknown[]) => unknown)(...args);
+      };
+    }
+
+    const groupOrig = analytics['group'];
+    if (typeof groupOrig === 'function') {
+      analytics['group'] = function (...args: unknown[]): unknown {
+        sendPush(
+          'segment',
+          segIdx++,
+          new Date().toISOString(),
+          { _method: 'group', groupId: args[0], traits: args[1] },
+          false
+        );
+        return (groupOrig as (...a: unknown[]) => unknown)(...args);
+      };
     }
   }
 
@@ -257,11 +314,11 @@ import { sanitize } from './sanitize';
   // digitalData is a plain mutable object — no native push mechanism.
   // Strategy:
   //   1. Send a snapshot of the current state as push #0 (isReplay: true)
-  //   2. Wrap window.digitalData with a Proxy that fires on every property set
+  //   2. Wrap window.digitalData with a deep Proxy that fires on every
+  //      property set, including nested mutations (BUG-5)
   //   3. Debounce rapid mutations (e.g. SPA route changes) into single pushes
 
   let ddPushIndex = 0;
-  let ddDebounceTimer: ReturnType<typeof setTimeout> | null = null;
   let ddProxy: object | null = null;
 
   function sendDigitalDataSnapshot(isReplay = false): void {
@@ -276,21 +333,6 @@ import { sanitize } from './sanitize';
     );
   }
 
-  function makeDigitalDataProxy(target: Record<string, unknown>): object {
-    return new Proxy(target, {
-      set(obj, prop, value) {
-        obj[prop as string] = value;
-        // Debounce — SPA frameworks may set many keys in one tick
-        if (ddDebounceTimer !== null) clearTimeout(ddDebounceTimer);
-        ddDebounceTimer = setTimeout(() => {
-          ddDebounceTimer = null;
-          sendDigitalDataSnapshot(false);
-        }, 50);
-        return true;
-      },
-    });
-  }
-
   function interceptDigitalData(): void {
     const raw = win['digitalData'];
     if (!raw || typeof raw !== 'object') return;
@@ -300,16 +342,24 @@ import { sanitize } from './sanitize';
       sendDigitalDataSnapshot(true);
     }
 
-    // Install Proxy to catch future mutations
+    // Install Proxy to catch future mutations (top-level + nested via deep proxy).
     try {
-      ddProxy = makeDigitalDataProxy(raw as Record<string, unknown>);
+      ddProxy = makeDigitalDataProxy(raw as Record<string, unknown>, {
+        onMutate: () => sendDigitalDataSnapshot(false),
+      });
       Object.defineProperty(window, 'digitalData', {
         get() {
           return ddProxy;
         },
         set(newVal) {
           // Page replaced the whole object (SPA hard navigation)
-          ddProxy = makeDigitalDataProxy(newVal as Record<string, unknown>);
+          if (newVal && typeof newVal === 'object') {
+            ddProxy = makeDigitalDataProxy(newVal as Record<string, unknown>, {
+              onMutate: () => sendDigitalDataSnapshot(false),
+            });
+          } else {
+            ddProxy = newVal as object;
+          }
           sendDigitalDataSnapshot(false);
         },
         configurable: true,
@@ -454,10 +504,7 @@ import { sanitize } from './sanitize';
   window.addEventListener(
     'beforeunload',
     () => {
-      if (ddDebounceTimer !== null) {
-        clearTimeout(ddDebounceTimer);
-        ddDebounceTimer = null;
-      }
+      cancelPendingMutation();
     },
     { once: true }
   );

@@ -57,14 +57,30 @@ const mocks = vi.hoisted(() => {
     syncHiddenProviders,
     resetFilters,
     getCachedIcon,
-    get mockActiveFilters() { return mockActiveFilters; },
-    set mockActiveFilters(v: HTMLElement | null) { mockActiveFilters = v; },
-    get mockFilterInput() { return mockFilterInput; },
-    set mockFilterInput(v: HTMLInputElement | null) { mockFilterInput = v; },
-    get mockClearFilter() { return mockClearFilter; },
-    set mockClearFilter(v: HTMLElement | null) { mockClearFilter = v; },
-    get mockFilterBar() { return mockFilterBar; },
-    set mockFilterBar(v: HTMLElement | null) { mockFilterBar = v; },
+    get mockActiveFilters() {
+      return mockActiveFilters;
+    },
+    set mockActiveFilters(v: HTMLElement | null) {
+      mockActiveFilters = v;
+    },
+    get mockFilterInput() {
+      return mockFilterInput;
+    },
+    set mockFilterInput(v: HTMLInputElement | null) {
+      mockFilterInput = v;
+    },
+    get mockClearFilter() {
+      return mockClearFilter;
+    },
+    set mockClearFilter(v: HTMLElement | null) {
+      mockClearFilter = v;
+    },
+    get mockFilterBar() {
+      return mockFilterBar;
+    },
+    set mockFilterBar(v: HTMLElement | null) {
+      mockFilterBar = v;
+    },
     updateFilterBarVisibility,
   };
 });
@@ -103,10 +119,18 @@ vi.mock('@/panel/components/provider-filter', () => ({
 
 vi.mock('@/panel/utils/dom', () => ({
   DOM: {
-    get activeFilters() { return mocks.mockActiveFilters; },
-    get filterInput() { return mocks.mockFilterInput; },
-    get clearFilter() { return mocks.mockClearFilter; },
-    get filterBar() { return mocks.mockFilterBar; },
+    get activeFilters() {
+      return mocks.mockActiveFilters;
+    },
+    get filterInput() {
+      return mocks.mockFilterInput;
+    },
+    get clearFilter() {
+      return mocks.mockClearFilter;
+    },
+    get filterBar() {
+      return mocks.mockFilterBar;
+    },
   },
 }));
 
@@ -120,10 +144,18 @@ beforeEach(async () => {
   // Re-setup DOM mocks
   vi.doMock('@/panel/utils/dom', () => ({
     DOM: {
-      get activeFilters() { return mocks.mockActiveFilters; },
-      get filterInput() { return mocks.mockFilterInput; },
-      get clearFilter() { return mocks.mockClearFilter; },
-      get filterBar() { return mocks.mockFilterBar; },
+      get activeFilters() {
+        return mocks.mockActiveFilters;
+      },
+      get filterInput() {
+        return mocks.mockFilterInput;
+      },
+      get clearFilter() {
+        return mocks.mockClearFilter;
+      },
+      get filterBar() {
+        return mocks.mockFilterBar;
+      },
     },
   }));
 
@@ -254,7 +286,9 @@ describe('filter-bar component', () => {
 
       updateActiveFilters(vi.fn());
 
-      const label = mocks.mockActiveFilters?.querySelector('.filter-pill--search .filter-pill-label');
+      const label = mocks.mockActiveFilters?.querySelector(
+        '.filter-pill--search .filter-pill-label'
+      );
       expect(label?.textContent).toBe('"pageview"');
     });
 
@@ -307,7 +341,9 @@ describe('filter-bar component', () => {
 
       updateActiveFilters(vi.fn());
 
-      const label = mocks.mockActiveFilters?.querySelector('.filter-pill--event .filter-pill-label');
+      const label = mocks.mockActiveFilters?.querySelector(
+        '.filter-pill--event .filter-pill-label'
+      );
       expect(label?.textContent).toBe('event: Page views');
     });
 
@@ -318,7 +354,9 @@ describe('filter-bar component', () => {
 
       updateActiveFilters(vi.fn());
 
-      const label = mocks.mockActiveFilters?.querySelector('.filter-pill--event .filter-pill-label');
+      const label = mocks.mockActiveFilters?.querySelector(
+        '.filter-pill--event .filter-pill-label'
+      );
       expect(label?.textContent).toBe('event: Purchases');
     });
 
@@ -329,7 +367,9 @@ describe('filter-bar component', () => {
 
       updateActiveFilters(vi.fn());
 
-      const label = mocks.mockActiveFilters?.querySelector('.filter-pill--event .filter-pill-label');
+      const label = mocks.mockActiveFilters?.querySelector(
+        '.filter-pill--event .filter-pill-label'
+      );
       expect(label?.textContent).toBe('event: Custom events');
     });
 
@@ -340,7 +380,9 @@ describe('filter-bar component', () => {
 
       updateActiveFilters(vi.fn());
 
-      const label = mocks.mockActiveFilters?.querySelector('.filter-pill--event .filter-pill-label');
+      const label = mocks.mockActiveFilters?.querySelector(
+        '.filter-pill--event .filter-pill-label'
+      );
       expect(label?.textContent).toBe('event: purchase_complete');
     });
 
@@ -512,7 +554,9 @@ describe('filter-bar component', () => {
 
       updateActiveFilters(vi.fn());
 
-      const removeBtn = mocks.mockActiveFilters?.querySelector('.filter-pill--search .filter-pill-remove');
+      const removeBtn = mocks.mockActiveFilters?.querySelector(
+        '.filter-pill--search .filter-pill-remove'
+      );
       removeBtn?.dispatchEvent(new MouseEvent('click'));
 
       expect(mocks.setFilterText).toHaveBeenCalledWith('');
@@ -528,7 +572,9 @@ describe('filter-bar component', () => {
 
       updateActiveFilters(vi.fn());
 
-      const removeBtn = mocks.mockActiveFilters?.querySelector('.filter-pill--provider .filter-pill-remove');
+      const removeBtn = mocks.mockActiveFilters?.querySelector(
+        '.filter-pill--provider .filter-pill-remove'
+      );
       removeBtn?.dispatchEvent(new MouseEvent('click'));
 
       expect(hiddenSet.has('Google Analytics')).toBe(false);
@@ -546,7 +592,9 @@ describe('filter-bar component', () => {
       const callback = vi.fn();
       updateActiveFilters(callback);
 
-      const removeBtn = mocks.mockActiveFilters?.querySelector('.filter-pill--search .filter-pill-remove');
+      const removeBtn = mocks.mockActiveFilters?.querySelector(
+        '.filter-pill--search .filter-pill-remove'
+      );
       removeBtn?.dispatchEvent(new MouseEvent('click'));
 
       expect(callback).toHaveBeenCalled();
@@ -568,7 +616,9 @@ describe('filter-bar component', () => {
       // Reset filterText mock so recursive call has no search pill
       mocks.getFilterText.mockReturnValue('');
 
-      const removeBtn = mocks.mockActiveFilters?.querySelector('.filter-pill--search .filter-pill-remove');
+      const removeBtn = mocks.mockActiveFilters?.querySelector(
+        '.filter-pill--search .filter-pill-remove'
+      );
       removeBtn?.dispatchEvent(new MouseEvent('click'));
 
       // updateFilterBarVisibility is called at the end of updateActiveFilters
@@ -619,7 +669,9 @@ describe('filter-bar component', () => {
 
       updateActiveFilters(vi.fn());
 
-      const clearBtn = mocks.mockActiveFilters?.querySelector('.filter-clear-all') as HTMLButtonElement;
+      const clearBtn = mocks.mockActiveFilters?.querySelector(
+        '.filter-clear-all'
+      ) as HTMLButtonElement;
       clearBtn?.click();
 
       expect(mocks.resetFilters).toHaveBeenCalled();
@@ -639,7 +691,9 @@ describe('filter-bar component', () => {
 
       updateActiveFilters(vi.fn());
 
-      const clearBtn = mocks.mockActiveFilters?.querySelector('.filter-clear-all') as HTMLButtonElement;
+      const clearBtn = mocks.mockActiveFilters?.querySelector(
+        '.filter-clear-all'
+      ) as HTMLButtonElement;
       clearBtn?.click();
 
       expect(mocks.mockFilterInput?.value).toBe('');
@@ -735,7 +789,9 @@ describe('filter-bar component', () => {
     // ── 34. handles multiple hidden providers ────────────────────────────────
 
     it('zpracuje více skrytých providers', () => {
-      mocks.getHiddenProviders.mockReturnValue(new Set(['Google Analytics', 'Facebook Pixel', 'TikTok']));
+      mocks.getHiddenProviders.mockReturnValue(
+        new Set(['Google Analytics', 'Facebook Pixel', 'TikTok'])
+      );
       mocks.getFilterText.mockReturnValue('');
 
       updateActiveFilters(vi.fn());
@@ -761,7 +817,9 @@ describe('filter-bar component', () => {
       mocks.getFilterText.mockReturnValue('');
       mocks.getFilterEventType.mockReturnValueOnce('page_view');
 
-      const removeBtn = mocks.mockActiveFilters?.querySelector('.filter-pill--search .filter-pill-remove');
+      const removeBtn = mocks.mockActiveFilters?.querySelector(
+        '.filter-pill--search .filter-pill-remove'
+      );
       removeBtn?.dispatchEvent(new MouseEvent('click'));
 
       expect(mocks.mockClearFilter?.style.display).toBe('none');

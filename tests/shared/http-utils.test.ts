@@ -25,7 +25,7 @@ describe('headersToObj', () => {
   it('handles duplicate header names (last wins)', () => {
     const result = headersToObj([
       { name: 'x-a', value: '1' },
-      { name: 'X-A', value: '2' }
+      { name: 'X-A', value: '2' },
     ]);
     expect(result).toEqual({ 'x-a': '2' });
   });
@@ -34,12 +34,12 @@ describe('headersToObj', () => {
     const result = headersToObj([
       { name: 'Content-Type', value: 'application/json' },
       { name: 'Cache-Control', value: 'no-cache' },
-      { name: 'X-Custom', value: 'custom-value' }
+      { name: 'X-Custom', value: 'custom-value' },
     ]);
     expect(result).toEqual({
       'content-type': 'application/json',
       'cache-control': 'no-cache',
-      'x-custom': 'custom-value'
+      'x-custom': 'custom-value',
     });
   });
 });

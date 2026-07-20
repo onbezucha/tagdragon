@@ -1,0 +1,67 @@
+/* ═════════════════════════════════════════════════════════════════════
+   QUERY TAB — TREE VIEW
+   ═════════════════════════════════════════════════════════════════════ */
+
+.query-tree {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.6;
+  padding: 4px 0;
+}
+
+.tree-node {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 1px 8px;
+  flex-wrap: wrap;
+}
+
+.tree-toggle,
+.tree-toggle-spacer {
+  width: 12px;
+  flex-shrink: 0;
+  cursor: pointer;
+  user-select: none;
+  color: var(--text-2);
+  font-size: 9px;
+  display: inline-block;
+  transition: transform 100ms var(--ease);
+}
+
+.tree-toggle-spacer {
+  cursor: default;
+}
+
+.tree-node.collapsed > .tree-toggle {
+  transform: rotate(-90deg);
+}
+
+.tree-children {
+  width: 100%;
+}
+
+.tree-node.collapsed > .tree-children {
+  display: none;
+}
+
+.tree-key {
+  color: var(--json-key);
+  font-weight: 500;
+}
+
+.tree-string { color: var(--json-string); }
+.tree-number { color: var(--json-number); }
+.tree-bool { color: var(--json-bool); }
+.tree-null { color: var(--json-null); }
+
+.tree-count {
+  color: var(--text-3);
+  font-size: 10px;
+  margin-left: 2px;
+}
+
+.tree-match {
+  background: var(--json-match);
+  border-radius: 2px;
+}

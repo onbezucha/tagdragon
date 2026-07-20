@@ -75,14 +75,30 @@ const mocks = vi.hoisted(() => {
 
   return {
     // DOM refs
-    get mockFilterInput() { return mockFilterInput; },
-    set mockFilterInput(v: HTMLInputElement | null) { mockFilterInput = v; },
-    get mockDlFilterInput() { return mockDlFilterInput; },
-    set mockDlFilterInput(v: HTMLInputElement | null) { mockDlFilterInput = v; },
-    get mockDetail() { return mockDetail; },
-    set mockDetail(v: HTMLElement | null) { mockDetail = v; },
-    get mockDlDetailPane() { return mockDlDetailPane; },
-    set mockDlDetailPane(v: HTMLElement | null) { mockDlDetailPane = v; },
+    get mockFilterInput() {
+      return mockFilterInput;
+    },
+    set mockFilterInput(v: HTMLInputElement | null) {
+      mockFilterInput = v;
+    },
+    get mockDlFilterInput() {
+      return mockDlFilterInput;
+    },
+    set mockDlFilterInput(v: HTMLInputElement | null) {
+      mockDlFilterInput = v;
+    },
+    get mockDetail() {
+      return mockDetail;
+    },
+    set mockDetail(v: HTMLElement | null) {
+      mockDetail = v;
+    },
+    get mockDlDetailPane() {
+      return mockDlDetailPane;
+    },
+    set mockDlDetailPane(v: HTMLElement | null) {
+      mockDlDetailPane = v;
+    },
 
     // Context callbacks
     getActiveView,
@@ -123,10 +139,18 @@ const mocks = vi.hoisted(() => {
 
 vi.mock('@/panel/utils/dom', () => ({
   DOM: {
-    get filterInput() { return mocks.mockFilterInput; },
-    get dlFilterInput() { return mocks.mockDlFilterInput; },
-    get detail() { return mocks.mockDetail; },
-    get dlDetailPane() { return mocks.mockDlDetailPane; },
+    get filterInput() {
+      return mocks.mockFilterInput;
+    },
+    get dlFilterInput() {
+      return mocks.mockDlFilterInput;
+    },
+    get detail() {
+      return mocks.mockDetail;
+    },
+    get dlDetailPane() {
+      return mocks.mockDlDetailPane;
+    },
   },
 }));
 
@@ -210,10 +234,18 @@ beforeEach(async () => {
   // Re-setup mocks after resetModules
   vi.doMock('@/panel/utils/dom', () => ({
     DOM: {
-      get filterInput() { return mocks.mockFilterInput; },
-      get dlFilterInput() { return mocks.mockDlFilterInput; },
-      get detail() { return mocks.mockDetail; },
-      get dlDetailPane() { return mocks.mockDlDetailPane; },
+      get filterInput() {
+        return mocks.mockFilterInput;
+      },
+      get dlFilterInput() {
+        return mocks.mockDlFilterInput;
+      },
+      get detail() {
+        return mocks.mockDetail;
+      },
+      get dlDetailPane() {
+        return mocks.mockDlDetailPane;
+      },
     },
   }));
 
@@ -445,22 +477,11 @@ describe('Keyboard Shortcuts', () => {
   // ── BACKSPACE ────────────────────────────────────────────────────────────
 
   describe('Backspace clears requests', () => {
-    it('clicks btn-clear-all when network view', () => {
-      mocks.getActiveView.mockReturnValue('network');
+    it('clicks btn-clear (per-tab handler reads active view from DOM)', () => {
+      // Per spec 4.3.1: Backspace now unconditionally clicks #btn-clear.
+      // The active view is read inside the handler via DOM, not from ctx.
       const btn = document.createElement('button');
-      btn.id = 'btn-clear-all';
-      const clickSpy = vi.spyOn(btn, 'click');
-      document.body.appendChild(btn);
-
-      dispatchKey('Backspace');
-
-      expect(clickSpy).toHaveBeenCalled();
-    });
-
-    it('clicks dl-btn-clear when datalayer view', () => {
-      mocks.getActiveView.mockReturnValue('datalayer');
-      const btn = document.createElement('button');
-      btn.id = 'dl-btn-clear';
+      btn.id = 'btn-clear';
       const clickSpy = vi.spyOn(btn, 'click');
       document.body.appendChild(btn);
 
@@ -475,7 +496,7 @@ describe('Keyboard Shortcuts', () => {
       input.focus();
 
       const btn = document.createElement('button');
-      btn.id = 'btn-clear-all';
+      btn.id = 'btn-clear';
       const clickSpy = vi.spyOn(btn, 'click');
       document.body.appendChild(btn);
 
@@ -530,10 +551,11 @@ describe('Keyboard Shortcuts', () => {
       expect(clickSpy).toHaveBeenCalled();
     });
 
-    it('clicks dl-btn-export in datalayer view', () => {
-      mocks.getActiveView.mockReturnValue('datalayer');
+    it('clicks btn-export in datalayer view', () => {
+      // Per spec 4.3.2: 'e' now unconditionally clicks #btn-export.
+      // The handler inside btn-export decides per-tab via DOM (#datalayer-context display).
       const btn = document.createElement('button');
-      btn.id = 'dl-btn-export';
+      btn.id = 'btn-export';
       const clickSpy = vi.spyOn(btn, 'click');
       document.body.appendChild(btn);
 
@@ -1067,24 +1089,6 @@ describe('Keyboard Shortcuts', () => {
   // ── EDGE CASES ───────────────────────────────────────────────────────────
 
   describe('Edge cases', () => {
-    it('Escape skips export format menus', () => {
-      // Create visible export menus
-      const menu1 = document.createElement('div');
-      menu1.id = 'export-format-menu';
-      menu1.classList.add('visible');
-      const menu2 = document.createElement('div');
-      menu2.id = 'dl-export-format-menu';
-      menu2.classList.add('visible');
-      document.body.appendChild(menu1);
-      document.body.appendChild(menu2);
-
-      dispatchKey('Escape');
-
-      // Menus should be hidden
-      expect(menu1.classList.contains('visible')).toBe(false);
-      expect(menu2.classList.contains('visible')).toBe(false);
-    });
-
     it('All popovers are checked in isAnyPopoverOpen', () => {
       // Test that all popover flags are checked
       mocks.isProviderFilterOpen.mockReturnValue(true);

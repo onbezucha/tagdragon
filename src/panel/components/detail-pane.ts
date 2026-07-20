@@ -1,16 +1,17 @@
-// ─── DETAIL PANE COMPONENT ───────────────────────────────────────────────────
+// ─── DETAIL PANE COMPONENT ────────────────────────────────────────────────────
 
 import type { ParsedRequest, TabName } from '@/types/request';
-import { DOM, qsa } from '../utils/dom';
+import { DOM, qsa, flashCopyFeedback } from '../utils/dom';
 import { copyToClipboard, showCopyFeedback } from '../utils/clipboard';
 import { setupTruncationTooltips } from '../utils/truncation';
 import { categorizeParams } from '../utils/categorize';
 import { renderCategorizedParams } from '../detail-tabs/decoded';
-import { renderParamTable } from '../detail-tabs/query';
+import { renderQueryTree } from '../detail-tabs/query';
 import { renderPostTab } from '../detail-tabs/post';
 import { renderHeadersTab, loadHeavyData } from '../detail-tabs/headers';
 import { renderResponse } from '../detail-tabs/response';
 import { formatTimestamp, getEventName } from '../utils/format';
+import { clearSectionStates } from '../utils/section-states';
 import {
   setSelectedId,
   getSelectedId,
@@ -126,18 +127,7 @@ export function selectRequest(data: ParsedRequest, row: HTMLElement): void {
   const $list = DOM.list;
   if ($list) {
     // Clear all section states (always, regardless of config)
-    $list
-      .querySelectorAll('.page-divider.section-active')
-      .forEach((d) => d.classList.remove('section-active'));
-    $list
-      .querySelectorAll('.page-divider.section-dimmed')
-      .forEach((d) => d.classList.remove('section-dimmed'));
-    $list
-      .querySelectorAll('.req-row.section-active')
-      .forEach((r) => r.classList.remove('section-active'));
-    $list
-      .querySelectorAll('.req-row.section-dimmed')
-      .forEach((r) => r.classList.remove('section-dimmed'));
+    clearSectionStates($list);
 
     const navId = row.dataset?.pageNavId;
     if (navId) {
@@ -358,7 +348,7 @@ function renderTab(tab: TabName, data: ParsedRequest): void {
         $detailContent.innerHTML = cached;
         break;
       }
-      const html = renderParamTable(data.allParams);
+      const html = renderQueryTree(data.allParams);
       $detailContent.innerHTML = html;
       setCache(id, 'query', html);
       break;
@@ -397,7 +387,7 @@ function renderTab(tab: TabName, data: ParsedRequest): void {
       if (!data.responseBody && data._hasResponseBody) {
         loadHeavyData(data);
       }
-      $detailContent.innerHTML = renderResponse(data.responseBody);
+      $detailContent.innerHTML = renderResponse(data);
       break;
   }
 
@@ -449,42 +439,63 @@ function autoExpandSections(): void {
 export function closeDetailPane(): void {
   DOM.detail?.classList.add('hidden');
   qsa('.req-row.active').forEach((r) => r.classList.remove('active'));
-  qsa('.page-divider.section-active').forEach((d) => d.classList.remove('section-active'));
-  qsa('.page-divider.section-dimmed').forEach((d) => d.classList.remove('section-dimmed'));
-  qsa('.req-row.section-active').forEach((r) => r.classList.remove('section-active'));
-  qsa('.req-row.section-dimmed').forEach((r) => r.classList.remove('section-dimmed'));
+  clearSectionStates();
   setSelectedId(null);
   if (DOM.triggeredByBanner) hideTriggeredByBanner(DOM.triggeredByBanner);
 }
 
 /**
- * Initialize copy action button handlers for the detail pane.
- * Handles Copy URL, Copy as cURL, and Copy decoded params.
+ * Initialize copy action handlers for the detail pane.
+ * Uses a unified Copy dropdown with URL / cURL / params options.
  */
 export function initDetailCopyHandlers(): void {
-  document.getElementById('btn-copy-url')?.addEventListener('click', async () => {
-    if (!_currentRequest) return;
-    const btn = document.getElementById('btn-copy-url');
-    if (!btn) return;
-    const success = await copyToClipboard(_currentRequest.url);
-    if (success) showCopyFeedback(btn, true);
+  const dropdown = document.getElementById('copy-dropdown');
+  const menu = document.getElementById('copy-dropdown-menu');
+  const mainBtn = document.getElementById('btn-copy-main');
+
+  if (!dropdown || !menu || !mainBtn) return;
+
+  // Toggle dropdown on main button click
+  mainBtn.addEventListener('click', (e: Event) => {
+    e.stopPropagation();
+    menu.classList.toggle('visible');
   });
 
-  document.getElementById('btn-copy-curl')?.addEventListener('click', async () => {
-    if (!_currentRequest) return;
-    const btn = document.getElementById('btn-copy-curl');
-    if (!btn) return;
-    const success = await copyToClipboard(buildCurl(_currentRequest));
-    if (success) showCopyFeedback(btn, true);
+  // Close dropdown when clicking outside
+  document.addEventListener('click', (e: Event) => {
+    const target = e.target as HTMLElement;
+    if (!dropdown.contains(target)) {
+      menu.classList.remove('visible');
+    }
   });
 
-  document.getElementById('btn-copy-params')?.addEventListener('click', async () => {
-    if (!_currentRequest) return;
-    const btn = document.getElementById('btn-copy-params');
-    if (!btn) return;
-    const params = { ...(_currentRequest.decoded || {}) };
-    const success = await copyToClipboard(JSON.stringify(params, null, 2));
-    if (success) showCopyFeedback(btn, true);
+  // Handle dropdown option clicks
+  menu.addEventListener('click', async (e: Event) => {
+    const option = (e.target as HTMLElement).closest('.copy-dropdown-option') as HTMLElement | null;
+    if (!option || !_currentRequest) return;
+
+    const action = option.dataset.copyAction;
+    menu.classList.remove('visible');
+
+    let textToCopy = '';
+    switch (action) {
+      case 'url':
+        textToCopy = _currentRequest.url;
+        break;
+      case 'curl':
+        textToCopy = buildCurl(_currentRequest);
+        break;
+      case 'params': {
+        const params = { ...(_currentRequest.decoded || {}) };
+        textToCopy = JSON.stringify(params, null, 2);
+        break;
+      }
+      default:
+        return;
+    }
+
+    const success = await copyToClipboard(textToCopy);
+    if (success) showCopyFeedback(mainBtn, true);
   });
 }
 

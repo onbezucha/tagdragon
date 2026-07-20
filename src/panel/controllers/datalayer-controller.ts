@@ -19,8 +19,6 @@ import {
   getSourceColor,
   setActiveDlRow,
   dlMatchesFilter,
-  exportDlJson,
-  exportDlCsv,
   getSortedDlPushIds,
   renderGroupedPushList,
   invalidateDlSortCache,
@@ -40,21 +38,18 @@ import {
   clearLiveState,
 } from '../datalayer/components/live-inspector';
 import { validatePush } from '../datalayer/utils/validator';
+import { toggleDlFilterPopover } from '../components/dl-filter-popover';
 import {
   clearValidationErrors,
-  toggleDlSortOrder,
   getDlSortField,
   getDlSortOrder,
   getDlGroupBySource,
   getDlNavMarkerCount,
 } from '../datalayer/state';
 
-import { initExportFormatMenu } from '../utils/export-menu';
-import { syncDlQuickButtons } from './toolbar-controller';
-
 import { SOURCE_DESCRIPTIONS } from '@/shared/datalayer-constants';
 import { updateDlStatusBar } from '../components/status-bar';
-import { toggleDlFilterPopover } from '../components/dl-filter-popover';
+import { toggleSectionCollapse } from '@/shared/section-collapse';
 import { FILTER_DEBOUNCE_MS } from '@/shared/constants';
 
 // ─── MODULE-LEVEL STATE ─────────────────────────────────────────────────────
@@ -73,7 +68,6 @@ let _currentDlNavMarkerId: number | undefined;
 // These are set by initDatalayerController() after index.ts initializes them
 let gotoNetworkRequestRef: ((reqId: number) => void) | null = null;
 let switchViewRef: ((view: 'network' | 'datalayer') => void) | null = null;
-let syncPauseUIRef: ((paused: boolean) => void) | null = null;
 
 export function setGotoNetworkRequest(fn: (reqId: number) => void): void {
   gotoNetworkRequestRef = fn;
@@ -85,10 +79,6 @@ export function getGotoNetworkRequest(): ((reqId: number) => void) | null {
 
 export function setSwitchView(fn: (view: 'network' | 'datalayer') => void): void {
   switchViewRef = fn;
-}
-
-export function setSyncPauseUI(fn: (paused: boolean) => void): void {
-  syncPauseUIRef = fn;
 }
 
 // ─── SHARED DATALAYER SELECT HANDLER ─────────────────────────────────────────
@@ -261,8 +251,7 @@ export function updateDlFilterChips(): void {
   if (dlState.getDlHideGtmSystem()) {
     const chip = createDlFilterChip('GTM', 'system events hidden', () => {
       dlState.setDlHideGtmSystem(false);
-      const $btn = document.getElementById('dl-btn-hide-gtm');
-      if ($btn) $btn.classList.remove('active');
+
       dlApplyFilter();
       updateDlFilterChips();
     });
@@ -275,7 +264,7 @@ export function updateDlFilterChips(): void {
 
 // ─── DATALAYER FULL LIST RENDER ─────────────────────────────────────────────
 
-export function renderDlPushListFull(): void {
+function renderDlPushListFull(): void {
   // Invalidate sort cache before rendering (cache may be stale after prune)
   invalidateDlSortCache();
 
@@ -597,23 +586,10 @@ function initDlDividerInteractions(): void {
 }
 
 function toggleDlCollapse(divider: HTMLElement): void {
-  divider.classList.toggle('collapsed');
-
-  const isCollapsed = divider.classList.contains('collapsed');
-  const navId = divider.dataset.navId;
-  if (!navId) return;
-
   const $list = DOM.dlPushList;
   if (!$list) return;
 
-  const rows = $list.querySelectorAll(`.dl-push-row[data-dl-nav-id="${navId}"]`);
-  for (const row of rows) {
-    if (isCollapsed) {
-      row.classList.add('page-collapsed');
-    } else {
-      row.classList.remove('page-collapsed');
-    }
-  }
+  toggleSectionCollapse(divider, (id) => `.dl-push-row[data-dl-nav-id="${id}"]`, $list);
 }
 
 function applyDlSectionHighlight(row: HTMLElement): void {
@@ -788,13 +764,6 @@ async function initDatalayerHandlers(): Promise<void> {
     });
   });
 
-  // DL Pause button
-  const $dlPause = document.getElementById('dl-btn-pause');
-  $dlPause?.addEventListener('click', () => {
-    const isPaused = !dlState.getDlIsPaused();
-    if (syncPauseUIRef) syncPauseUIRef(isPaused);
-  });
-
   // DL active filter pills — delegates to shared function
   function updateDlActiveFilters(): void {
     updateDlFilterChips();
@@ -827,27 +796,12 @@ async function initDatalayerHandlers(): Promise<void> {
     updateDlActiveFilters();
   });
 
-  // DL Export button — respects AppConfig.exportFormat (json or csv), exports only visible pushes
-  document.getElementById('dl-btn-export')?.addEventListener('click', () => {
-    const filteredIds = dlState.getDlFilteredIds();
-    const pushes = dlState.getAllDlPushes().filter((p) => filteredIds.has(p.id));
-    const fmt = state.getConfig().exportFormat;
-    if (fmt === 'csv') exportDlCsv(pushes);
-    else exportDlJson(pushes);
+  // DL Filter button (Row 2 — opens DataLayer Filters popover)
+  const $dlFilterBtn = document.getElementById('dl-btn-filter');
+  $dlFilterBtn?.addEventListener('click', (e: Event) => {
+    e.stopPropagation();
+    toggleDlFilterPopover();
   });
-
-  // DL Export format split button — wired via initExportFormatMenu
-  initExportFormatMenu(
-    'dl-btn-export-format',
-    'dl-export-format-menu',
-    'dl-export-format',
-    (format) => {
-      state.updateConfig('exportFormat', format);
-      // Sync export tooltip via custom event
-      const event = new CustomEvent('tagdragon:sync-export-tooltip');
-      document.dispatchEvent(event);
-    }
-  );
 
   // DL Re-inject button (shown in empty state)
   document.getElementById('dl-btn-reinject')?.addEventListener('click', () => {
@@ -856,36 +810,6 @@ async function initDatalayerHandlers(): Promise<void> {
     } else {
       chrome.runtime.sendMessage({ type: 'INJECT_DATALAYER' }).catch(() => {});
     }
-  });
-
-  // DL Sort toggle
-  const $dlSortBtn = document.getElementById('dl-btn-sort');
-  $dlSortBtn?.addEventListener('click', () => {
-    const newOrder = toggleDlSortOrder();
-    syncDlQuickButtons();
-    renderDlPushListFull();
-    // Sync settings control
-    const event2 = new CustomEvent('tagdragon:sync-settings', {
-      detail: { key: 'cfg-dl-sort-order', value: newOrder },
-    });
-    document.dispatchEvent(event2);
-  });
-
-  // DL Filter button — open DL filter popover
-  const $dlFilterBtn = document.getElementById('dl-btn-filter');
-  $dlFilterBtn?.addEventListener('click', (e: Event) => {
-    e.stopPropagation();
-    toggleDlFilterPopover();
-  });
-
-  // DL Hide GTM system events toggle
-  const $dlHideGtm = document.getElementById('dl-btn-hide-gtm');
-  $dlHideGtm?.addEventListener('click', () => {
-    const current = dlState.getDlHideGtmSystem();
-    dlState.setDlHideGtmSystem(!current);
-    $dlHideGtm.classList.toggle('active', !current);
-    dlApplyFilter();
-    updateDlFilterChips();
   });
 
   // Listen for revalidate events from the settings drawer

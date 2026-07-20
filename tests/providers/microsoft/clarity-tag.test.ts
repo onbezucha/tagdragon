@@ -9,7 +9,9 @@ describe('pattern matching', () => {
   });
 
   it('matches with long alphanumeric project ID', () => {
-    expect(microsoftClarityTag.pattern.test('https://www.clarity.ms/tag/abcd1234efgh5678ijkl')).toBe(true);
+    expect(
+      microsoftClarityTag.pattern.test('https://www.clarity.ms/tag/abcd1234efgh5678ijkl')
+    ).toBe(true);
   });
 
   it('does NOT match clarity.ms without /tag/', () => {

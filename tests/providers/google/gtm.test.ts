@@ -6,9 +6,7 @@ describe('GTM Provider', () => {
 
   describe('pattern matching', () => {
     it('matches gtm.js script', () => {
-      expect(
-        gtm.pattern.test('https://www.googletagmanager.com/gtm.js?id=GTM-ABC123')
-      ).toBe(true);
+      expect(gtm.pattern.test('https://www.googletagmanager.com/gtm.js?id=GTM-ABC123')).toBe(true);
     });
 
     it('matches gtag/js with GTM container ID', () => {
@@ -19,32 +17,34 @@ describe('GTM Provider', () => {
 
     it('matches gtm.js with preview parameters', () => {
       expect(
-        gtm.pattern.test('https://www.googletagmanager.com/gtm.js?gtm_auth=abc123&gtm_preview=env-1&gtm_cookies_win=x')
+        gtm.pattern.test(
+          'https://www.googletagmanager.com/gtm.js?gtm_auth=abc123&gtm_preview=env-1&gtm_cookies_win=x'
+        )
       ).toBe(true);
     });
 
     it('matches a? endpoint (GTM spyglass)', () => {
       expect(
-        gtm.pattern.test('https://www.googletagmanager.com/a?id=GTM-XYZ&gtm_auth=auth123&gtm_preview=preview45')
+        gtm.pattern.test(
+          'https://www.googletagmanager.com/a?id=GTM-XYZ&gtm_auth=auth123&gtm_preview=preview45'
+        )
       ).toBe(true);
     });
 
     it('does NOT match gtag/js with G- measurement ID', () => {
-      expect(
-        gtm.pattern.test('https://www.googletagmanager.com/gtag/js?id=G-ABC123')
-      ).toBe(false);
+      expect(gtm.pattern.test('https://www.googletagmanager.com/gtag/js?id=G-ABC123')).toBe(false);
     });
 
     it('does NOT match gtag/js with AW- conversion ID', () => {
-      expect(
-        gtm.pattern.test('https://www.googletagmanager.com/gtag/js?id=AW-123456789')
-      ).toBe(false);
+      expect(gtm.pattern.test('https://www.googletagmanager.com/gtag/js?id=AW-123456789')).toBe(
+        false
+      );
     });
 
     it('does NOT match unrelated Google URLs', () => {
-      expect(
-        gtm.pattern.test('https://www.google.com/analytics/collect?v=2&tid=G-ABC')
-      ).toBe(false);
+      expect(gtm.pattern.test('https://www.google.com/analytics/collect?v=2&tid=G-ABC')).toBe(
+        false
+      );
     });
   });
 

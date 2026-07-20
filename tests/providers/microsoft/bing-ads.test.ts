@@ -9,7 +9,9 @@ describe('pattern matching', () => {
   });
 
   it('matches bat.bing.com/action/0 with various params', () => {
-    expect(bingAds.pattern.test('https://bat.bing.com/action/0?msclkid=N&p=https://example.com')).toBe(true);
+    expect(
+      bingAds.pattern.test('https://bat.bing.com/action/0?msclkid=N&p=https://example.com')
+    ).toBe(true);
   });
 
   it('does not match bing.com/search', () => {

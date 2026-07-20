@@ -43,8 +43,20 @@ describe('deduplicateCookies', () => {
   });
 
   it('keeps first occurrence when duplicates exist', () => {
-    const first = mockCookie({ name: 'session', value: 'first', domain: '.example.com', path: '/', storeId: '0' });
-    const second = mockCookie({ name: 'session', value: 'second', domain: '.example.com', path: '/', storeId: '0' });
+    const first = mockCookie({
+      name: 'session',
+      value: 'first',
+      domain: '.example.com',
+      path: '/',
+      storeId: '0',
+    });
+    const second = mockCookie({
+      name: 'session',
+      value: 'second',
+      domain: '.example.com',
+      path: '/',
+      storeId: '0',
+    });
     const result = deduplicateCookies([first], [second]);
     expect(result).toHaveLength(1);
     expect(result[0].value).toBe('first');
@@ -57,8 +69,12 @@ describe('deduplicateCookies', () => {
   });
 
   it('treats cookies with same name but different domain as distinct', () => {
-    const byCookies = [mockCookie({ name: 'session', domain: '.example.com', path: '/', storeId: '0' })];
-    const byDomain = [mockCookie({ name: 'session', domain: '.other.com', path: '/', storeId: '0' })];
+    const byCookies = [
+      mockCookie({ name: 'session', domain: '.example.com', path: '/', storeId: '0' }),
+    ];
+    const byDomain = [
+      mockCookie({ name: 'session', domain: '.other.com', path: '/', storeId: '0' }),
+    ];
     const result = deduplicateCookies(byCookies, byDomain);
     expect(result).toHaveLength(2);
   });

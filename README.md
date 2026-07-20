@@ -68,7 +68,7 @@ Switch between DEV/ACC/PROD Adobe Launch environments via network-level redirect
 <td width="33%" valign="top">
 
 ### 📤 Export
-Download captured requests as JSON or CSV. Extension popup with live stats and provider breakdown.
+Download captured requests as JSON. Extension popup with live stats and provider breakdown.
 
 </td>
 </tr>
