@@ -163,6 +163,7 @@ vi.mock('lucide', () => ({
   Ellipsis: vi.fn(),
   PanelLeftOpen: vi.fn(),
   PanelLeftClose: vi.fn(),
+  LogOut: vi.fn(),
 }));
 
 // ─── DYNAMIC IMPORT ───────────────────────────────────────────────────────────
@@ -254,6 +255,7 @@ beforeEach(async () => {
     Ellipsis: vi.fn(),
     PanelLeftOpen: vi.fn(),
     PanelLeftClose: vi.fn(),
+    LogOut: vi.fn(),
   }));
 
   // Dynamic import

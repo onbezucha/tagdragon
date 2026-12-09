@@ -46,6 +46,8 @@ import {
   Ellipsis,
   PanelLeftOpen,
   PanelLeftClose,
+  // ─── Read-only session banner ─────────────────────────────────────────
+  LogOut,
 } from 'lucide';
 
 /** All Lucide icons used in the panel (static HTML + dynamic components). */
@@ -91,4 +93,5 @@ export const PANEL_ICONS = {
   Ellipsis,
   PanelLeftOpen,
   PanelLeftClose,
+  LogOut,
 };

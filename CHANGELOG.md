@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Detail pane Copy URL / cURL / params buttons did nothing.
 - E-commerce reconciliation panel in the DataLayer detail had no styling.
 - Splitter ignored the drawer width and could squeeze the detail pane to a few pixels.
+- Missing `log-out` Lucide icon (Exit read-only button in the saved-session banner) logged
+  "icon name was not found"; a test now checks every `data-lucide` name is registered.
 - Content-script bridge no longer throws `Extension context invalidated` in pages that
   were open when the extension was reloaded.
 - Provider names in the request list ignored the light-theme contrast fix (inline colour
