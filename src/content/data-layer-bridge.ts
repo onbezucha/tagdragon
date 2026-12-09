@@ -16,6 +16,19 @@
   if (winRef['__tagdragon_bridge__']) return;
   winRef['__tagdragon_bridge__'] = true;
 
+  // ─── SAFE SEND ───────────────────────────────────────────────────────────
+  // After the extension is reloaded/updated, content scripts already running in open
+  // pages are orphaned: chrome.runtime.sendMessage then THROWS synchronously
+  // ("Extension context invalidated"), which a trailing .catch() cannot handle.
+  function safeSend(message: Record<string, unknown>): void {
+    try {
+      if (!chrome.runtime?.id) return;
+      chrome.runtime.sendMessage(message).catch(() => {});
+    } catch {
+      // Context invalidated — nothing to relay to until the page is reloaded.
+    }
+  }
+
   // ─── RELAY PUSHES AND SOURCES TO BACKGROUND ──────────────────────────────
   window.addEventListener('message', (event: MessageEvent) => {
     if (event.source !== window) return;
@@ -23,38 +36,38 @@
 
     if (event.data.type === 'TAGDRAGON_DL_PUSH') {
       const { source, pushIndex, timestamp, data, isReplay } = event.data;
-      chrome.runtime
-        .sendMessage({
-          type: 'DATALAYER_PUSH',
-          source,
-          pushIndex,
-          timestamp,
-          data,
-          isReplay: isReplay === true,
-        })
-        .catch(() => {});
+      safeSend({
+        type: 'DATALAYER_PUSH',
+        source,
+        pushIndex,
+        timestamp,
+        data,
+        isReplay: isReplay === true,
+      });
       return;
     }
 
     if (event.data.type === 'TAGDRAGON_DL_SOURCES') {
-      chrome.runtime
-        .sendMessage({
-          type: 'DATALAYER_SOURCES',
-          sources: event.data.sources,
-          labels: event.data.labels,
-        })
-        .catch(() => {});
+      safeSend({
+        type: 'DATALAYER_SOURCES',
+        sources: event.data.sources,
+        labels: event.data.labels,
+      });
       return;
     }
   });
 
   // ─── SNAPSHOT / REPLAY REQUEST HANDLER ───────────────────────────────────
-  chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    if (message.type === 'DATALAYER_SNAPSHOT_REQUEST') {
-      window.postMessage({ type: 'TAGDRAGON_DL_REPLAY_REQUEST' }, window.location.origin);
-      sendResponse({ ok: true });
-    }
-  });
+  try {
+    chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+      if (message.type === 'DATALAYER_SNAPSHOT_REQUEST') {
+        window.postMessage({ type: 'TAGDRAGON_DL_REPLAY_REQUEST' }, window.location.origin);
+        sendResponse({ ok: true });
+      }
+    });
+  } catch {
+    // Context invalidated — bridge is orphaned, ignore.
+  }
 
   // ─── ANNOUNCE BRIDGE READY TO MAIN WORLD ─────────────────────────────────
   window.postMessage({ type: 'TAGDRAGON_BRIDGE_READY' }, window.location.origin);
