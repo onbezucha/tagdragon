@@ -52,13 +52,10 @@ const {
   // Mock DOM — lazy getters resolve against actual document
   const mockDOM = {
     get btnProviders() {
-      return document.getElementById('btn-providers-row3');
+      return document.getElementById('btn-providers-toggle');
     },
-    get providerFilterPopover() {
-      return document.getElementById('provider-filter-popover');
-    },
-    get btnProviderPopoverClose() {
-      return document.getElementById('btn-provider-popover-close');
+    get providersDrawer() {
+      return document.getElementById('providers-drawer');
     },
     get providerGroupList() {
       return document.getElementById('provider-group-list');
@@ -175,7 +172,7 @@ let pillDomUpdates: {
 };
 
 let popover: {
-  initProviderFilterPopover: (context: {
+  initProvidersDrawer: (context: {
     doApplyFilters: () => void;
     doUpdateActiveFilters: () => void;
   }) => void;
@@ -191,10 +188,10 @@ let popover: {
 
 function buildDOM(): void {
   document.body.innerHTML = `
-    <button id="btn-providers-row3">
+    <button id="btn-providers-toggle">
       <span id="provider-hidden-badge" class="provider-hidden-badge"></span>
     </button>
-    <div id="provider-filter-popover">
+    <div id="providers-drawer">
       <input type="text" id="provider-search-input" />
       <button id="btn-provider-popover-close">×</button>
       <div id="provider-group-list"></div>
@@ -255,18 +252,18 @@ describe('provider-filter popover', () => {
     // Rebuild DOM for each test
     buildDOM();
 
-    // Re-import the popover module to reset its module-level `providerFilterOpen` state.
+    // Re-import the popover module to reset its module-level `drawerOpen` state.
     // The popover module is cached by the JS module system, so its module-level
-    // `let providerFilterOpen = false` closure variable persists across tests.
-    // Re-importing gives us a fresh closure with `providerFilterOpen = false`.
-    popover = await import('../../../src/panel/components/provider-filter/popover');
+    // `let drawerOpen = false` closure variable persists across tests.
+    // Re-importing gives us a fresh closure with `drawerOpen = false`.
+    popover = await import('../../../src/panel/components/provider-filter/drawer');
     // Ensure popover is closed before each test starts
     popover.closeProviderFilter();
   });
 
   beforeAll(async () => {
     pillDomUpdates = await import('../../../src/panel/components/provider-filter/pill-dom-updates');
-    popover = await import('../../../src/panel/components/provider-filter/popover');
+    popover = await import('../../../src/panel/components/provider-filter/drawer');
   });
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -276,23 +273,21 @@ describe('provider-filter popover', () => {
   describe('toggleProviderFilter', () => {
     it('otevře popover a přidá .visible třídu', async () => {
       // Init first (wires handlers and registers popover)
-      popover.initProviderFilterPopover({
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
-      expect(
-        document.getElementById('provider-filter-popover')!.classList.contains('visible')
-      ).toBe(false);
+      expect(document.getElementById('providers-drawer')!.classList.contains('visible')).toBe(
+        false
+      );
 
       popover.toggleProviderFilter();
 
-      expect(
-        document.getElementById('provider-filter-popover')!.classList.contains('visible')
-      ).toBe(true);
+      expect(document.getElementById('providers-drawer')!.classList.contains('visible')).toBe(true);
     });
 
     it('zavře popover při druhém volání toggle', async () => {
-      popover.initProviderFilterPopover({
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
@@ -300,15 +295,14 @@ describe('provider-filter popover', () => {
       popover.toggleProviderFilter();
       popover.toggleProviderFilter();
 
-      expect(
-        document.getElementById('provider-filter-popover')!.classList.contains('visible')
-      ).toBe(false);
+      expect(document.getElementById('providers-drawer')!.classList.contains('visible')).toBe(
+        false
+      );
     });
 
-    it('zavolá closeAllPopovers před otevřením', async () => {
-      // Fresh re-import so closeAllPopovers hasn't been called yet by this instance
-      popover = await import('../../../src/panel/components/provider-filter/popover');
-      popover.initProviderFilterPopover({
+    it('nezavírá ostatní popovery (drawer je trvalý panel)', async () => {
+      popover = await import('../../../src/panel/components/provider-filter/drawer');
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
@@ -316,7 +310,21 @@ describe('provider-filter popover', () => {
 
       popover.toggleProviderFilter();
 
-      expect(mockCloseAllPopovers).toHaveBeenCalled();
+      expect(mockCloseAllPopovers).not.toHaveBeenCalled();
+    });
+
+    it('nastaví aria-expanded na toggle tlačítku', () => {
+      popover.initProvidersDrawer({
+        doApplyFilters: vi.fn(),
+        doUpdateActiveFilters: vi.fn(),
+      });
+      const btn = document.getElementById('btn-providers-toggle')!;
+
+      popover.toggleProviderFilter();
+      expect(btn.getAttribute('aria-expanded')).toBe('true');
+
+      popover.toggleProviderFilter();
+      expect(btn.getAttribute('aria-expanded')).toBe('false');
     });
 
     it('refreshne HTTP filter pill states při otevření (ověřeno přes DOM)', async () => {
@@ -324,7 +332,7 @@ describe('provider-filter popover', () => {
       // renderHttpFilterPills → refreshHttpFilterPillStates chain is exercised by openProviderFilter.
       state.allRequests = [createRequest({ status: 200 }), createRequest({ status: 200 })];
 
-      popover.initProviderFilterPopover({
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
@@ -340,25 +348,23 @@ describe('provider-filter popover', () => {
 
   describe('closeProviderFilter', () => {
     it('skryje popover odstraněním .visible třídy', async () => {
-      popover.initProviderFilterPopover({
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
 
       popover.toggleProviderFilter();
-      expect(
-        document.getElementById('provider-filter-popover')!.classList.contains('visible')
-      ).toBe(true);
+      expect(document.getElementById('providers-drawer')!.classList.contains('visible')).toBe(true);
 
       popover.closeProviderFilter();
 
-      expect(
-        document.getElementById('provider-filter-popover')!.classList.contains('visible')
-      ).toBe(false);
+      expect(document.getElementById('providers-drawer')!.classList.contains('visible')).toBe(
+        false
+      );
     });
 
     it('vyčistí search input při zavření', async () => {
-      popover.initProviderFilterPopover({
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
@@ -371,7 +377,7 @@ describe('provider-filter popover', () => {
     });
 
     it('obnoví .search-hidden na všech ppills po zavření', async () => {
-      popover.initProviderFilterPopover({
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
@@ -391,7 +397,7 @@ describe('provider-filter popover', () => {
 
   describe('isProviderFilterOpen', () => {
     it('vrací false když je popover zavřený', async () => {
-      popover.initProviderFilterPopover({
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
@@ -400,7 +406,7 @@ describe('provider-filter popover', () => {
     });
 
     it('vrací true když je popover otevřený', async () => {
-      popover.initProviderFilterPopover({
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
@@ -423,7 +429,7 @@ describe('provider-filter popover', () => {
         createRequest({ status: 503 }),
       ];
 
-      popover.initProviderFilterPopover({
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
@@ -446,7 +452,7 @@ describe('provider-filter popover', () => {
         createRequest({ status: 404 }),
       ];
 
-      popover.initProviderFilterPopover({
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
@@ -466,7 +472,7 @@ describe('provider-filter popover', () => {
       state.allRequests = [createRequest({ status: 200 })];
       state.filterStatus = '2xx';
 
-      popover.initProviderFilterPopover({
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
@@ -482,7 +488,7 @@ describe('provider-filter popover', () => {
       const doApplyFilters = vi.fn();
       const doUpdateActiveFilters = vi.fn();
 
-      popover.initProviderFilterPopover({ doApplyFilters, doUpdateActiveFilters });
+      popover.initProvidersDrawer({ doApplyFilters, doUpdateActiveFilters });
 
       const pill2xx = document.querySelector<HTMLElement>(
         '#http-status-pills .hpill[data-prefix="2xx"]'
@@ -500,7 +506,7 @@ describe('provider-filter popover', () => {
       const doApplyFilters = vi.fn();
       const doUpdateActiveFilters = vi.fn();
 
-      popover.initProviderFilterPopover({ doApplyFilters, doUpdateActiveFilters });
+      popover.initProvidersDrawer({ doApplyFilters, doUpdateActiveFilters });
 
       const pill2xx = document.querySelector<HTMLElement>(
         '#http-status-pills .hpill[data-prefix="2xx"]'
@@ -516,7 +522,7 @@ describe('provider-filter popover', () => {
     it('vyrenderuje GET a POST method pills', async () => {
       state.allRequests = [createRequest({ method: 'GET' }), createRequest({ method: 'POST' })];
 
-      popover.initProviderFilterPopover({
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
@@ -536,7 +542,7 @@ describe('provider-filter popover', () => {
         createRequest({ method: 'GET' }),
       ];
 
-      popover.initProviderFilterPopover({
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
@@ -557,7 +563,7 @@ describe('provider-filter popover', () => {
       const doApplyFilters = vi.fn();
       const doUpdateActiveFilters = vi.fn();
 
-      popover.initProviderFilterPopover({ doApplyFilters, doUpdateActiveFilters });
+      popover.initProvidersDrawer({ doApplyFilters, doUpdateActiveFilters });
 
       const pillPost = document.querySelector<HTMLElement>(
         '#http-method-pills .hpill[data-method="POST"]'
@@ -575,7 +581,7 @@ describe('provider-filter popover', () => {
 
   describe('search filtering', () => {
     it('přidá .search-hidden na ppill když název neodpovídá search', async () => {
-      popover.initProviderFilterPopover({
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
@@ -600,7 +606,7 @@ describe('provider-filter popover', () => {
     });
 
     it('neodstraní .search-hidden když název odpovídá', async () => {
-      popover.initProviderFilterPopover({
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
@@ -619,7 +625,7 @@ describe('provider-filter popover', () => {
     });
 
     it('je case-insensitive', async () => {
-      popover.initProviderFilterPopover({
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
@@ -638,7 +644,7 @@ describe('provider-filter popover', () => {
     });
 
     it('zobrazí všechny pills při prázdném search', async () => {
-      popover.initProviderFilterPopover({
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
@@ -657,7 +663,7 @@ describe('provider-filter popover', () => {
     });
 
     it('přidá .search-empty na .pgroup když všechny pills jsou skryté', async () => {
-      popover.initProviderFilterPopover({
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
@@ -691,7 +697,7 @@ describe('provider-filter popover', () => {
       state.activeProviders.add('Meta Pixel');
       state.hiddenProviders.add('Meta Pixel');
 
-      popover.initProviderFilterPopover({
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
@@ -739,7 +745,7 @@ describe('provider-filter popover', () => {
       state.activeProviders.add('GA4');
       state.activeProviders.add('Meta Pixel');
 
-      popover.initProviderFilterPopover({
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
@@ -782,7 +788,7 @@ describe('provider-filter popover', () => {
       const doApplyFilters = vi.fn();
       const doUpdateActiveFilters = vi.fn();
 
-      popover.initProviderFilterPopover({ doApplyFilters, doUpdateActiveFilters });
+      popover.initProvidersDrawer({ doApplyFilters, doUpdateActiveFilters });
       popover.toggleProviderFilter();
 
       const showAllBtn = document.getElementById('btn-show-all-providers')!;
@@ -798,7 +804,7 @@ describe('provider-filter popover', () => {
       const doApplyFilters = vi.fn();
       const doUpdateActiveFilters = vi.fn();
 
-      popover.initProviderFilterPopover({ doApplyFilters, doUpdateActiveFilters });
+      popover.initProvidersDrawer({ doApplyFilters, doUpdateActiveFilters });
       popover.toggleProviderFilter();
 
       const hideAllBtn = document.getElementById('btn-hide-all-providers')!;
@@ -810,34 +816,14 @@ describe('provider-filter popover', () => {
   });
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // CLOSE BUTTON
-  // ═══════════════════════════════════════════════════════════════════════════
-
-  describe('close button', () => {
-    it('skryje popover při kliknutí na close button', async () => {
-      popover.initProviderFilterPopover({
-        doApplyFilters: vi.fn(),
-        doUpdateActiveFilters: vi.fn(),
-      });
-      popover.toggleProviderFilter();
-
-      expect(popover.isProviderFilterOpen()).toBe(true);
-
-      document.getElementById('btn-provider-popover-close')!.click();
-
-      expect(popover.isProviderFilterOpen()).toBe(false);
-    });
-  });
-
-  // ═══════════════════════════════════════════════════════════════════════════
   // ESC KEY
   // ═══════════════════════════════════════════════════════════════════════════
 
   describe('Esc key', () => {
     it('skryje popover při stisku Esc (přes registerPopover closeAllPopovers)', async () => {
       // Fresh module instance for this test
-      popover = await import('../../../src/panel/components/provider-filter/popover');
-      popover.initProviderFilterPopover({
+      popover = await import('../../../src/panel/components/provider-filter/drawer');
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
@@ -999,32 +985,14 @@ describe('provider-filter popover', () => {
   // REGISTER POPOVER
   // ═══════════════════════════════════════════════════════════════════════════
 
-  describe('initProviderFilterPopover wiring', () => {
-    it('zavolá registerPopover s názvem "provider-filter"', async () => {
-      popover.initProviderFilterPopover({
+  describe('initProvidersDrawer wiring', () => {
+    it('neregistruje drawer jako popover (Esc a ostatní popovery ho nezavírají)', () => {
+      popover.initProvidersDrawer({
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
       });
 
-      expect(mockRegisterPopover).toHaveBeenCalledWith('provider-filter', expect.any(Function));
-    });
-
-    it('registerPopover close handler skryje popover', async () => {
-      // Fresh module instance so the registered close is the first call
-      popover = await import('../../../src/panel/components/provider-filter/popover');
-      popover.initProviderFilterPopover({
-        doApplyFilters: vi.fn(),
-        doUpdateActiveFilters: vi.fn(),
-      });
-
-      // Extract the registered close function from the first mock call
-      const registeredClose = mockRegisterPopover.mock.calls[0][1] as () => void;
-      popover.toggleProviderFilter();
-      expect(popover.isProviderFilterOpen()).toBe(true);
-
-      registeredClose();
-
-      expect(popover.isProviderFilterOpen()).toBe(false);
+      expect(mockRegisterPopover).not.toHaveBeenCalledWith('provider-filter', expect.anything());
     });
   });
 });

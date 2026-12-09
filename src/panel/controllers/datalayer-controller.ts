@@ -29,14 +29,7 @@ import {
   selectDlPush,
   closeDlDetail,
   initDlDetailTabHandlers,
-  incrementLiveTabBadge,
-  resetLiveTabBadge,
 } from '../datalayer/components/push-detail';
-import {
-  queueHighlights,
-  checkWatchPaths,
-  clearLiveState,
-} from '../datalayer/components/live-inspector';
 import { validatePush } from '../datalayer/utils/validator';
 import { toggleDlFilterPopover } from '../components/dl-filter-popover';
 import {
@@ -46,6 +39,7 @@ import {
   getDlGroupBySource,
   getDlNavMarkerCount,
 } from '../datalayer/state';
+import { collectAlertSummary, renderAlertSummary } from '../datalayer/components/alert-banner';
 
 import { SOURCE_DESCRIPTIONS } from '@/shared/datalayer-constants';
 import { updateDlStatusBar } from '../components/status-bar';
@@ -62,6 +56,33 @@ const earlyDlPushBuffer: DataLayerPush[] = [];
 
 /** Track the most recent nav marker ID for push stamping */
 let _currentDlNavMarkerId: number | undefined;
+
+/** Prevent duplicate initial page markers when source detection runs repeatedly. */
+let _initialNavMarkerInserted = false;
+
+// ─── ALERT BANNER ───────────────────────────────────────────────────────────
+
+/**
+ * Recompute the sticky alert summary and insert/remove it as the first child
+ * of #dl-push-list. Called after any push-list DOM render.
+ */
+function updateAlertBanner(): void {
+  const $list = DOM.dlPushList;
+  if (!$list) return;
+
+  // Remove existing summary so we don't end up with duplicates after re-renders.
+  const existing = $list.querySelector(':scope > .dl-alert-summary');
+  existing?.remove();
+
+  const allPushes = dlState.getAllDlPushes();
+  const visibleIds = dlState.getDlFilteredIds();
+  const summary = collectAlertSummary(allPushes, visibleIds);
+  const banner = renderAlertSummary(summary);
+
+  if (banner) {
+    $list.insertBefore(banner, $list.firstChild);
+  }
+}
 
 // ─── EXTERNAL HELPERS (imported from index.ts) ──────────────────────────────
 
@@ -112,7 +133,6 @@ export function dlClearAll(): void {
   if ($empty) $empty.style.display = '';
 
   closeDlDetail();
-  resetLiveTabBadge();
   updateDlStatusBar();
 
   const $dlBadge = DOM.tabBadgeDatalayer;
@@ -124,8 +144,10 @@ export function dlClearAll(): void {
   // Reset filter bar
   const $dlFilterBar = DOM.dlFilterBar;
   if ($dlFilterBar) $dlFilterBar.classList.remove('visible');
-}
 
+  // F7 (stabilization audit): clear emptied the DL — disable Save Session.
+  document.dispatchEvent(new CustomEvent('tagdragon:dl-pushes-changed'));
+}
 // ─── DATALAYER FILTER ─────────────────────────────────────────────────────────
 
 export function dlApplyFilter(): void {
@@ -315,6 +337,9 @@ function renderDlPushListFull(): void {
 
   // Update divider counts after full render
   updateDlDividerCounts();
+
+  // Update sticky alert summary banner at the top of the push list
+  updateAlertBanner();
 }
 
 // ─── DATALAYER BATCHED RENDERING ─────────────────────────────────────────────
@@ -341,9 +366,10 @@ export function flushPendingDlPushes(): void {
     const changedPaths = computeChangedPaths(prevState, currState);
     // Cache diff count for push row badge
     (entry as { _diffCount?: number })._diffCount = changedPaths.size;
-    if (changedPaths.size > 0) {
-      queueHighlights(changedPaths, prevState, currState);
-      checkWatchPaths(prevState, currState);
+    // Phase 4.2: cache top 3 changed paths for diff badge tooltip
+    const topPaths = Array.from(changedPaths.keys()).slice(0, 3);
+    if (topPaths.length > 0) {
+      (entry as { _diffPaths?: string[] })._diffPaths = topPaths;
     }
 
     if (dlState.isValidationLoaded()) {
@@ -400,18 +426,19 @@ export function flushPendingDlPushes(): void {
     }
   }
 
-  dlState.clearDlPendingPushes();
+  // Update sticky alert summary banner at the top of the push list
+  updateAlertBanner();
 
-  // Notify Live tab about new pushes (for notification badge)
-  for (const _ of pending) {
-    incrementLiveTabBadge();
-  }
+  dlState.clearDlPendingPushes();
 
   // 3. Single status update
   updateDlStatusBar();
 
   // 4. Update badges (single write)
   const $dlBadge = DOM.tabBadgeDatalayer;
+  // F7 (stabilization audit): keep the Save Session button state live —
+  // enabled once pushes exist, disabled after clear.
+  document.dispatchEvent(new CustomEvent('tagdragon:dl-pushes-changed'));
   if ($dlBadge) $dlBadge.textContent = String(dlState.getDlTotalCount());
   const $count = document.getElementById('dl-push-count');
   if ($count) {
@@ -435,6 +462,8 @@ window.receiveDataLayerPush = function (push: DataLayerPush): void {
     return;
   }
   if (dlState.getDlIsPaused()) return;
+  // Phase 7D: drop pushes when a saved session is loaded (read-only mode)
+  if (dlState.isReadOnlyMode()) return;
 
   const enrichedPush: DataLayerPush = {
     ...push,
@@ -508,11 +537,27 @@ window.receiveDataLayerPush = function (push: DataLayerPush): void {
   }
 };
 
-window.receiveDataLayerSources = function (
+function receiveDataLayerSources(
   sources: DataLayerSource[],
   labels: Record<DataLayerSource, string>
 ): void {
   sources.forEach((s) => dlState.addDlSource(s));
+  // Gap fix (stabilization audit): persist labels into state — the session
+  // serializer exports them, and until now the map was never populated, so
+  // exported sessions carried empty sourceLabels (report fell back to raw keys).
+  sources.forEach((s) => {
+    const label = labels[s];
+    if (label) dlState.setDlSourceLabel(s, label);
+  });
+
+  if (!_initialNavMarkerInserted && sources.length > 0) {
+    _initialNavMarkerInserted = true;
+    chrome.devtools.inspectedWindow.eval('location.href', (url: unknown) => {
+      const currentUrl = typeof url === 'string' ? url : '';
+      window.insertDlNavMarker?.(currentUrl);
+    });
+  }
+
   const $status = document.getElementById('dl-source-status');
   if (!$status) return;
   $status.innerHTML = '';
@@ -551,7 +596,7 @@ window.receiveDataLayerSources = function (
         'Open a page with GTM, Tealium, Adobe, or Segment to see DataLayer pushes';
     }
   }
-};
+}
 
 // ─── NAVIGATION MARKER ────────────────────────────────────────────────────
 
@@ -689,12 +734,9 @@ function highlightLatestDlSection(): void {
   }
 }
 
-window.insertDlNavMarker = function (url: string): void {
+function insertDlNavMarker(url: string): void {
   // DD-3: No marker when paused
   if (dlState.getDlIsPaused()) return;
-
-  // DD-4: Reset live inspector state for the new page context
-  clearLiveState();
 
   const now = new Date();
   const marker: DlNavMarker = {
@@ -743,15 +785,16 @@ window.insertDlNavMarker = function (url: string): void {
 
   updateDlDividerCounts();
   highlightLatestDlSection();
-};
+}
 
-window.clearDataLayer = function (): void {
+function clearDataLayer(): void {
   const $status = document.getElementById('dl-source-status');
   if ($status) $status.innerHTML = '';
-  clearLiveState();
+  _initialNavMarkerInserted = false;
+  _currentDlNavMarkerId = undefined;
   clearValidationErrors();
   dlClearAll();
-};
+}
 
 // ─── DATALAYER HANDLERS ───────────────────────────────────────────────────────
 
@@ -851,8 +894,14 @@ export function setPanelReady(): void {
 }
 
 export function initDatalayerController(): void {
-  // Expose flush functions for devtools page to call on panel shown
+  // Expose flush + nav marker + clear + receive-sources functions to window.
+  // Init is the single registration point so tests can reset state between
+  // cases (the afterEach in datalayer-controller.test.ts deletes these
+  // properties, and re-running init must re-attach them).
   window.flushPendingDlPushes = flushPendingDlPushes;
+  window.insertDlNavMarker = insertDlNavMarker;
+  window.clearDataLayer = clearDataLayer;
+  window.receiveDataLayerSources = receiveDataLayerSources;
 
   // Initialize divider click interactions
   initDlDividerInteractions();

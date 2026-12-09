@@ -3,7 +3,7 @@
 import { COPY_SVG } from '@/shared/constants';
 import { esc } from '../utils/format';
 import { validateValue, parseAdobeEvents, parseAdobeProducts } from '../utils/categorize';
-import { getEventTypeCategory } from '../utils/decoded-copy';
+import { getEventTypeCategory } from '../utils/event-category';
 import type { CategoryMeta } from '@/types/categorized';
 import type { CategorizedParams } from '@/types/categorized';
 import { getConfig } from '@/panel/state';

@@ -1,0 +1,53 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   DATA LAYER ALERT BANNER — sticky summary at top of push list
+   Shows when one or more visible pushes have validation errors or consent
+   violations. Click jumps to the first problematic push.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.dl-alert-summary {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: rgba(239, 83, 80, 0.1);
+  border-bottom: 1px solid rgba(239, 83, 80, 0.3);
+  padding: 6px 10px;
+  font-size: 11px;
+  color: var(--red);
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  transition: background-color 100ms;
+}
+
+.dl-alert-summary:hover {
+  background: rgba(239, 83, 80, 0.15);
+}
+
+.dl-alert-summary.dl-alert-warning-only {
+  background: rgba(251, 191, 36, 0.08);
+  border-bottom-color: rgba(251, 191, 36, 0.3);
+  color: var(--yellow);
+}
+
+.dl-alert-summary.dl-alert-warning-only:hover {
+  background: rgba(251, 191, 36, 0.12);
+}
+
+.dl-alert-summary-icon {
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.dl-alert-summary-text {
+  flex: 1;
+}
+
+.dl-alert-summary-hint {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--text-2);
+  flex-shrink: 0;
+}

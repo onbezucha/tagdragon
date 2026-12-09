@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="cs" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TagDragon — DL Navbar v3.2 · Quiet Pass</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --page-bg: #0e0d0c; --page-panel: #17150f; --page-border: #2a251c;
+    --page-text: #e8e0d4; --page-text2: #9a8d7c; --accent: #f59e0b;
+  }
+  html[data-theme="light"] {
+    --page-bg: #f3ece0; --page-panel: #fffbf5; --page-border: #ddd0bc;
+    --page-text: #1f2937; --page-text2: #6b7280; --accent: #92400e;
+  }
+  body { background: var(--page-bg); color: var(--page-text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 13px; line-height: 1.5; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 20px 24px 60px; }
+  header.top { position: sticky; top: 0; z-index: 100; background: var(--page-panel); border-bottom: 1px solid var(--page-border); padding: 12px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  header.top .t { font-weight: 700; font-size: 15px; }
+  header.top .t small { color: var(--page-text2); font-weight: 400; }
+  header.top button { border: 1px solid var(--page-border); background: none; color: var(--page-text); padding: 5px 12px; border-radius: 6px; cursor: pointer; font: inherit; font-size: 12px; }
+  header.top button:hover { border-color: var(--accent); color: var(--accent); }
+  header.top .ro { margin-left: auto; }
+  h2.sec { font-size: 18px; font-weight: 700; margin: 34px 0 4px; padding-top: 18px; border-top: 1px solid var(--page-border); }
+  h2.sec:first-of-type { border-top: none; margin-top: 8px; padding-top: 0; }
+  .lead { color: var(--page-text2); font-size: 13.5px; max-width: 900px; margin-bottom: 18px; }
+  .lead b { color: var(--page-text); }
+
+  .tdframe {
+    --td-bg-0: #141210; --td-bg-1: #1a1816; --td-bg-2: #221f1c; --td-bg-3: #2a2622;
+    --td-bg-hover: #2e2925; --td-sel: rgba(245,158,11,.10);
+    --td-border: rgba(251,191,36,.13); --td-border-subtle: rgba(251,191,36,.07); --td-border-strong: rgba(245,158,11,.3);
+    --td-text-0: #f5f0e8; --td-text-1: #b8a89a; --td-text-2: #7a6b5c; --td-text-3: #4d4339;
+    --td-accent: #f59e0b; --td-accent-muted: rgba(245,158,11,.15);
+    --td-green: #3ecf8e; --td-red: #ef5350; --td-yellow: #fbbf24; --td-purple: #ab47bc; --td-blue: #60a5fa;
+    background: var(--td-bg-1); color: var(--td-text-0);
+    border: 1px solid var(--page-border); border-radius: 12px; overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0,0,0,.35); font-size: 12.5px;
+  }
+  html[data-theme="light"] .tdframe {
+    --td-bg-0: #fef7ed; --td-bg-1: #fffbf5; --td-bg-2: #fff8ee; --td-bg-3: #fef3e2;
+    --td-bg-hover: #fdf0d5; --td-sel: rgba(146,64,14,.09);
+    --td-border: rgba(194,65,12,.16); --td-border-subtle: rgba(194,65,12,.08); --td-border-strong: rgba(232,113,10,.3);
+    --td-text-0: #1f2937; --td-text-1: #4b5563; --td-text-2: #6b7280; --td-text-3: #9ca3af;
+    --td-accent: #92400e; --td-accent-muted: rgba(146,64,14,.12);
+    --td-green: #059669; --td-red: #dc2626; --td-yellow: #d97706; --td-purple: #7c3aed; --td-blue: #2563eb;
+  }
+
+  /* Row 1 */
+  .grow { display: flex; align-items: center; height: 34px; padding: 0 10px; gap: 7px; border-bottom: 1px solid var(--td-border-subtle); position: relative; }
+  .tabs { display: flex; gap: 2px; }
+  .tab { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; background: none; border: none; border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0; font: inherit; font-size: 12.5px; font-weight: 500; color: var(--td-text-1); cursor: pointer; white-space: nowrap; }
+  .tab svg { width: 13px; height: 13px; }
+  .tab:hover { background: var(--td-bg-2); color: var(--td-text-0); }
+  .tab.on { color: var(--td-accent); font-weight: 600; border-bottom-color: var(--td-accent); }
+  .bdg { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 16px; padding: 0 5px; border-radius: 8px; font-size: 10px; font-weight: 600; font-family: ui-monospace, monospace; background: var(--td-bg-2); color: var(--td-text-1); border: 1px solid var(--td-border); }
+  .tab.on .bdg { background: var(--td-accent); color: #fff; border-color: var(--td-accent); }
+  .bdg.warn { background: rgba(239,83,80,.14); color: var(--td-red); border-color: rgba(239,83,80,.4); }
+  .spacer { flex: 1; }
+  .gsep { width: 1px; height: 16px; background: var(--td-border); flex-shrink: 0; }
+  .live-pill { display: inline-flex; align-items: center; gap: 6px; height: 23px; padding: 0 10px 0 8px; border-radius: 12px; border: 1px solid var(--td-border); background: var(--td-bg-2); font: inherit; font-size: 11.5px; font-weight: 600; color: var(--td-green); cursor: pointer; white-space: nowrap; transition: all 150ms; }
+  .live-pill:hover { border-color: var(--td-green); }
+  .live-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--td-green); box-shadow: 0 0 6px rgba(62,207,142,.7); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .5; } }
+  .live-pill .ic { display: none; width: 11px; height: 11px; }
+  .live-pill.paused { color: var(--td-yellow); border-color: rgba(251,191,36,.4); background: rgba(251,191,36,.08); }
+  .live-pill.paused .dot { display: none; }
+  .live-pill.paused .ic { display: block; color: var(--td-yellow); }
+  .live-pill.readonly { color: var(--td-blue); border-color: rgba(96,165,250,.4); background: rgba(96,165,250,.08); }
+  .live-pill.readonly .dot, .live-pill.readonly .ic { display: none; }
+  .live-pill.readonly .ic-book { display: block; color: var(--td-blue); width: 11px; height: 11px; }
+  .live-pill .ic-book { display: none; }
+  .ico-btn { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 6px; border: none; background: none; color: var(--td-text-1); cursor: pointer; }
+  .ico-btn:hover { background: var(--td-bg-2); color: var(--td-accent); }
+  .ico-btn svg { width: 14px; height: 14px; }
+  .env-pill { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 11px; border: 1px solid var(--td-border); background: var(--td-bg-2); font: inherit; font-size: 11px; font-weight: 600; color: var(--td-text-1); cursor: pointer; white-space: nowrap; }
+  .env-pill:hover { background: var(--td-bg-hover); color: var(--td-text-0); }
+  .env-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--td-green); }
+  .env-pill svg { width: 11px; height: 11px; opacity: .6; }
+
+  /* Row 2 */
+  .vhead { display: flex; align-items: center; height: 36px; padding: 0 10px; gap: 8px; border-bottom: 1px solid var(--td-border-subtle); background: var(--td-bg-0); }
+  .fbox { display: flex; align-items: center; gap: 6px; flex: 0 1 240px; min-width: 150px; background: var(--td-bg-1); border: 1px solid var(--td-border); border-radius: 7px; padding: 0 8px; height: 25px; }
+  .fbox:focus-within { border-color: var(--td-accent); }
+  .fbox svg { width: 12px; height: 12px; color: var(--td-text-2); flex-shrink: 0; }
+  .fbox .hist { border: none; background: none; color: var(--td-text-2); cursor: pointer; padding: 2px; border-radius: 3px; display: inline-flex; }
+  .fbox .hist:hover { color: var(--td-accent); background: var(--td-bg-2); }
+  .fbox input { flex: 1; min-width: 0; background: none; border: none; outline: none; color: var(--td-text-0); font: inherit; font-size: 12px; }
+  .fbox input::placeholder { color: var(--td-text-3); }
+  .chips { display: flex; align-items: center; gap: 5px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 11px; background: transparent; border: 1px solid var(--td-border); font: inherit; font-size: 11px; font-weight: 500; color: var(--td-text-1); cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: all 100ms; }
+  .chip:hover { border-color: var(--td-text-3); color: var(--td-text-0); }
+  .chip.on { background: var(--td-accent-muted); border-color: var(--td-accent); color: var(--td-accent); font-weight: 600; }
+  .chip .cdot { width: 6px; height: 6px; border-radius: 50%; }
+  .chip .cnt { font-family: ui-monospace, monospace; font-size: 9.5px; color: var(--td-text-2); }
+  .chip.on .cnt { color: inherit; opacity: .85; }
+  .chip svg { width: 11px; height: 11px; }
+  .vhead .acts { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+  .act-btn { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border: none; border-radius: 6px; background: none; color: var(--td-text-1); font: inherit; font-size: 11.5px; cursor: pointer; white-space: nowrap; }
+  .act-btn:hover { background: var(--td-bg-2); color: var(--td-accent); }
+  .act-btn svg { width: 12px; height: 12px; }
+
+  /* Row 3 — v3.2: bez labelu, bez hintu */
+  .prow3 { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-bottom: 1px solid var(--td-border-subtle); overflow: hidden; }
+  .spill { display: inline-flex; align-items: center; gap: 5px; height: 21px; padding: 0 9px; border-radius: 11px; background: var(--td-bg-2); border: 1px solid var(--td-border); font-size: 10.5px; font-weight: 500; color: var(--td-text-1); cursor: pointer; white-space: nowrap; flex-shrink: 0; font-family: inherit; }
+  .spill:hover { background: var(--td-bg-3); color: var(--td-text-0); }
+  .spill.off { opacity: .4; }
+  .spill .cnt { font-family: ui-monospace, monospace; font-size: 9px; color: var(--td-text-2); }
+
+  /* Body */
+  .body { display: grid; grid-template-columns: minmax(360px, 1fr) 8px minmax(430px, 1.12fr); }
+  .plist { min-height: 300px; }
+  .dlrow { display: flex; border-bottom: 1px solid var(--td-border-subtle); font-size: 12px; cursor: pointer; }
+  .dlrow:hover { background: var(--td-bg-2); }
+  .dlrow.off { display: none; }
+  .dlrow.sel { background: var(--td-sel); box-shadow: inset 2px 0 0 var(--td-accent); }
+  .stripe { width: 3px; flex-shrink: 0; }
+  .dlrow[data-src="gtm"] .stripe { background: var(--td-blue); }
+  .dlrow[data-src="teal"] .stripe { background: var(--td-purple); }
+  .dlrow[data-src="adobe"] .stripe { background: var(--td-red); }
+  .dlrow[data-src="w3c"] .stripe { background: var(--td-text-3); }
+  .dlrow[data-src="custom"] .stripe { background: var(--td-yellow); }
+  .rmain { flex: 1; min-width: 0; padding: 5px 12px 4px 9px; }
+  .rtop { display: flex; align-items: center; gap: 7px; }
+  .sbad { font-size: 9px; font-weight: 700; letter-spacing: .4px; padding: 1px 5px; border-radius: 4px; border: 1px solid currentColor; flex-shrink: 0; opacity: .9; }
+  .dlrow[data-src="gtm"] .sbad { color: var(--td-blue); }
+  .dlrow[data-src="teal"] .sbad { color: var(--td-purple); }
+  .dlrow[data-src="adobe"] .sbad { color: var(--td-red); }
+  .dlrow[data-src="w3c"] .sbad { color: var(--td-text-2); }
+  .dlrow[data-src="custom"] .sbad { color: var(--td-yellow); }
+  .ev { font-family: ui-monospace, monospace; font-weight: 600; font-size: 12px; }
+  .idx { color: var(--td-text-3); font-size: 10px; font-family: ui-monospace, monospace; }
+  .iss { font-size: 9.5px; font-weight: 700; font-family: ui-monospace, monospace; padding: 0.5px 5px; border-radius: 8px; flex-shrink: 0; }
+  .iss.err { color: var(--td-red); background: rgba(239,83,80,.13); }
+  .iss.wr { color: var(--td-yellow); background: rgba(251,191,36,.11); }
+  .eco { font-size: 10px; font-weight: 600; color: var(--td-purple); flex-shrink: 0; }
+  .piib { font-size: 9px; font-weight: 700; color: var(--td-text-2); border: 1px solid var(--td-border); border-radius: 4px; padding: 0.5px 4px; flex-shrink: 0; letter-spacing: .3px; }
+  .pt { margin-left: auto; color: var(--td-text-2); font-size: 10.5px; font-family: ui-monospace, monospace; flex-shrink: 0; }
+  .rm { margin-top: 1.5px; color: var(--td-text-2); font-size: 11px; font-family: ui-monospace, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rm .k { color: var(--td-text-1); }
+  .pempty { padding: 12px; text-align: center; color: var(--td-text-3); font-size: 12px; display: none; }
+  .split { background: var(--td-bg-0); display: flex; align-items: center; justify-content: center; }
+  .split span { display: flex; flex-direction: column; gap: 3px; }
+  .split i { width: 3px; height: 3px; border-radius: 50%; background: var(--td-text-3); }
+
+  /* Detail */
+  .dcol { min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--td-border-subtle); }
+  .dhead { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border-bottom: 1px solid var(--td-border-subtle); flex-shrink: 0; }
+  .dhead .sbad { font-size: 9.5px; padding: 1.5px 6px; }
+  .dhead .dev { font-family: ui-monospace, monospace; font-weight: 700; font-size: 13px; }
+  .dhead .didx, .dhead .dtime { color: var(--td-text-3); font-size: 10.5px; font-family: ui-monospace, monospace; }
+  .dtabs { display: flex; gap: 2px; padding: 0 8px; height: 32px; align-items: stretch; border-bottom: 1px solid var(--td-border-subtle); flex-shrink: 0; }
+  .dtab { display: inline-flex; align-items: center; gap: 5px; padding: 0 12px; background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; font: inherit; font-size: 12px; font-weight: 500; color: var(--td-text-2); cursor: pointer; }
+  .dtab:hover { color: var(--td-text-0); }
+  .dtab.on { color: var(--td-accent); font-weight: 600; border-bottom-color: var(--td-accent); }
+  .dtab .cnt2 { font-family: ui-monospace, monospace; font-size: 9.5px; background: var(--td-bg-2); border: 1px solid var(--td-border); border-radius: 7px; padding: 0 5px; color: var(--td-text-2); }
+  .dbody { overflow-y: auto; max-height: 460px; }
+  .dpane { display: none; } .dpane.on { display: block; }
+  .dsec { padding: 10px 12px; border-bottom: 1px solid var(--td-border-subtle); }
+  .dsec h5 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--td-text-3); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .dsec h5 .r { margin-left: auto; font-weight: 600; letter-spacing: 0; text-transform: none; font-size: 10.5px; }
+  .dsec h5 .r.err { color: var(--td-red); } .dsec h5 .r.ok { color: var(--td-green); }
+  .rule { display: flex; align-items: flex-start; gap: 8px; padding: 5px 8px; border-radius: 6px; font-size: 11.5px; margin-bottom: 3px; line-height: 1.4; }
+  .rule.err { background: rgba(239,83,80,.08); } .rule.wr { background: rgba(251,191,36,.07); }
+  .rule .ic { font-weight: 700; flex-shrink: 0; }
+  .rule.err .ic { color: var(--td-red); } .rule.wr .ic { color: var(--td-yellow); } .rule.ok .ic { color: var(--td-green); }
+  .rule .code { font-family: ui-monospace, monospace; font-weight: 700; font-size: 10px; color: var(--td-text-1); background: var(--td-bg-2); border-radius: 4px; padding: 1px 5px; flex-shrink: 0; margin-top: 1px; }
+  .rule .msg { color: var(--td-text-2); } .rule .msg b { color: var(--td-text-0); }
+
+  /* v3.2: Fired by = jeden kompaktní řádek */
+  .fireby-line { display: flex; align-items: center; gap: 8px; font-size: 11.5px; padding: 4px 2px; }
+  .fireby-line .m { font-weight: 700; font-size: 9.5px; color: var(--td-text-2); background: var(--td-bg-2); border-radius: 4px; padding: 1px 5px; flex-shrink: 0; }
+  .fireby-line .u { font-family: ui-monospace, monospace; color: var(--td-text-0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+  .fireby-line .plus { color: var(--td-text-2); font-size: 10.5px; flex-shrink: 0; }
+  .fireby-line .go { border: none; background: none; color: var(--td-accent); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; flex-shrink: 0; padding: 2px 4px; border-radius: 4px; }
+  .fireby-line .go:hover { background: var(--td-accent-muted); }
+
+  .corr { display: flex; align-items: center; gap: 8px; padding: 6px 9px; border: 1px solid var(--td-border); border-radius: 7px; margin-bottom: 6px; font-size: 11px; cursor: pointer; }
+  .corr:hover { border-color: var(--td-border-strong); background: var(--td-bg-2); }
+  .corr .m { font-weight: 700; font-size: 9.5px; color: var(--td-text-2); background: var(--td-bg-2); border-radius: 4px; padding: 1px 5px; flex-shrink: 0; }
+  .corr .u { font-family: ui-monospace, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--td-text-0); flex: 1; min-width: 0; }
+  .corr .st { color: var(--td-green); font-weight: 700; font-family: ui-monospace, monospace; font-size: 10px; flex-shrink: 0; }
+  .ecochips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .ecochip { display: inline-flex; gap: 5px; align-items: baseline; padding: 3px 10px; border-radius: 9px; background: var(--td-bg-2); border: 1px solid var(--td-border); font-size: 11px; color: var(--td-text-2); }
+  .ecochip b { color: var(--td-text-0); font-family: ui-monospace, monospace; font-weight: 600; }
+  .ecochip.miss b { color: var(--td-red); }
+  .kv { display: grid; grid-template-columns: minmax(170px, 1fr) 1fr; gap: 1px 14px; font-family: ui-monospace, monospace; font-size: 11px; padding: 3px 8px; border-radius: 4px; }
+  .kv:hover { background: var(--td-bg-2); }
+  .kv .k { color: var(--td-text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kv .v { color: var(--td-text-0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kv .v.s { color: var(--td-green); } .kv .v.n { color: var(--td-blue); }
+  .kv .v.miss { color: var(--td-red); font-style: italic; }
+  .kv .v.mask { color: var(--td-text-3); } .kv .v.bool { color: var(--td-yellow); }
+  .cpill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 9px; font-size: 10.5px; font-weight: 600; border: 1px solid; }
+  .cpill.granted { color: var(--td-green); border-color: rgba(62,207,142,.35); background: rgba(62,207,142,.07); }
+  .cpill.denied { color: var(--td-red); border-color: rgba(239,83,80,.35); background: rgba(239,83,80,.07); }
+  .chgrid { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chchip { display: inline-flex; gap: 6px; align-items: baseline; font-family: ui-monospace, monospace; font-size: 10.5px; padding: 2px 8px; border-radius: 6px; background: rgba(96,165,250,.08); border: 1px solid rgba(96,165,250,.3); }
+  .chchip .k { color: var(--td-blue); } .chchip .delta { color: var(--td-text-2); font-size: 9.5px; }
+
+  /* Status bar — v3.2 dieta */
+  .sbar { display: flex; align-items: center; height: 26px; padding: 0 12px; gap: 9px; border-top: 1px solid var(--td-border-subtle); font-size: 11.5px; color: var(--td-text-2); background: var(--td-bg-0); flex-shrink: 0; }
+  .sbar .v { color: var(--td-text-1); font-family: ui-monospace, monospace; }
+  .sbar .ts-btn { border: 1px solid var(--td-border); background: var(--td-bg-2); color: var(--td-text-1); font: inherit; font-size: 10px; font-weight: 600; border-radius: 5px; padding: 1px 7px; cursor: pointer; }
+  .sbar .hint { margin-left: auto; color: var(--td-text-3); font-size: 10.5px; }
+
+  .paused-strip, .ro-strip { display: none; align-items: center; gap: 7px; padding: 4px 12px; font-size: 11.5px; font-weight: 600; }
+  .paused-strip { background: rgba(251,191,36,.09); border-bottom: 1px solid rgba(251,191,36,.3); color: var(--td-yellow); }
+  .ro-strip { background: rgba(96,165,250,.09); border-bottom: 1px solid rgba(96,165,250,.3); color: var(--td-blue); }
+  .tdframe.paused .paused-strip { display: flex; }
+  .tdframe.paused .dlrow { opacity: .5; }
+  .tdframe.readonly .ro-strip { display: flex; }
+  .tdframe.readonly .dlrow { opacity: .75; }
+
+  /* Export menu */
+  .exp-wrap { position: relative; }
+  .exp-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 50; min-width: 160px; background: var(--td-bg-3); border: 1px solid var(--td-border-strong); border-radius: 8px; padding: 4px; display: none; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+  .exp-wrap.open .exp-menu { display: block; }
+  .exp-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 9px; background: none; border: none; border-radius: 5px; color: var(--td-text-0); font-size: 12px; cursor: pointer; font-family: inherit; text-align: left; }
+  .exp-item:hover { background: var(--td-bg-hover); }
+  .exp-item .kb { margin-left: auto; font-size: 10px; color: var(--td-text-3); font-family: ui-monospace, monospace; }
+
+  /* Piny + karty */
+  .panelwrap { position: relative; }
+  .pin { position: absolute; z-index: 30; width: 19px; height: 19px; border-radius: 50%; background: var(--td-red); color: #fff; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px var(--td-bg-1); pointer-events: none; }
+  .pin.g { background: var(--td-green); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; margin-top: 16px; }
+  .acard { background: var(--page-panel); border: 1px solid var(--page-border); border-radius: 10px; padding: 11px 13px; display: flex; gap: 10px; align-items: flex-start; }
+  .acard .n { flex-shrink: 0; width: 21px; height: 21px; border-radius: 50%; background: var(--td-red); color: #fff; font-size: 11.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+  .acard.g .n { background: var(--td-green); }
+  .acard h4 { font-size: 12.5px; font-weight: 700; margin-bottom: 2px; }
+  .acard p { font-size: 12px; color: var(--page-text2); line-height: 1.45; }
+  .acard p b { color: var(--page-text); }
+  .acard p code { font-family: ui-monospace, monospace; font-size: 10.5px; background: var(--td-bg-2); padding: 0 4px; border-radius: 3px; }
+
+  /* Before/after tabulka */
+  .qp { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+  .qp th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--page-text2); padding: 7px 10px; border-bottom: 1px solid var(--page-border); }
+  .qp td { padding: 7px 10px; border-bottom: 1px solid var(--page-border); vertical-align: top; }
+  .qp td:first-child { font-weight: 600; }
+  .qp .before { color: var(--page-text2); }
+  .qp .after { color: var(--td-green); font-weight: 600; }
+  .qp .why { color: var(--page-text2); font-size: 11.5px; }
+
+  /* Obhajoba hustoty */
+  .keep { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 12px; }
+  .keep .kcard { background: var(--page-panel); border: 1px solid var(--page-border); border-left: 3px solid var(--td-green); border-radius: 8px; padding: 9px 12px; font-size: 12px; color: var(--page-text2); line-height: 1.45; }
+  .keep .kcard b { color: var(--page-text); display: block; margin-bottom: 2px; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="t">🐉 TagDragon — DL Navbar v3.2 <small>· Quiet Pass — méně šumu, stejná informace</small></div>
+  <button class="ro" id="roBtn">📖 Simulovat read-only</button>
+  <button id="themeBtn">☀️ Light</button>
+</header>
+
+<div class="wrap">
+
+  <h2 class="sec">v3.2 = v3.1 − 5 šumových prvků, 0 ztracených informací</h2>
+  <p class="lead">
+    Audit hustoty: každé číslo má <b>jednu domovskou pozici</b> (žádné duplikáty na jedné obrazovce),
+    jedna jednotka pro ⚠ (pushy s issues), žádný permanentní instrukční text.
+    Vyzkoušej chips — status bar reaguje <b>„Showing X of 7 pushes"</b>, to je jeho jediná nezastupitelná role.
+  </p>
+
+  <div class="panelwrap">
+    <div class="tdframe" id="panel" style="position:relative;">
+      <span class="pin" style="top:8px; right:262px;">1</span>
+      <span class="pin" style="top:45px; left:296px;">2</span>
+      <span class="pin g" style="top:81px;">3</span>
+      <span class="pin" style="top:333px; right:41%;">4</span>
+      <span class="pin" style="bottom:130px; right:36%;">5</span>
+      <span class="pin" style="bottom:8px; left:20%;">6</span>
+
+      <!-- ROW 1: badge ⚠3 = stejná jednotka jako chip -->
+      <div class="grow">
+        <div class="tabs">
+          <button class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9h6l3 6 4-12 3 6h4"/></svg>Network <span class="bdg">24</span></button>
+          <button class="tab on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>DataLayer <span class="bdg">7</span><span class="bdg warn">⚠3</span></button>
+        </div>
+        <div class="spacer"></div>
+        <button class="live-pill" id="livePill" title="Live capture — klik = pauza (Space)">
+          <span class="dot"></span>
+          <svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+          <svg class="ic-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span id="pillLabel">Live</span>
+        </button>
+        <div class="gsep"></div>
+        <button class="ico-btn" title="Clear (Backspace)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"/></svg></button>
+        <div class="exp-wrap" id="expWrap">
+          <button class="ico-btn" id="expBtn" title="Export — formáty v DL kontextu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button>
+          <div class="exp-menu">
+            <button class="exp-item">⤓ <span>Export as JSON</span><span class="kb">E</span></button>
+            <button class="exp-item">⤓ <span>Export as CSV</span></button>
+          </div>
+        </div>
+        <div class="gsep"></div>
+        <button class="env-pill" title="Adobe environment — klik = env popover"><span class="dot"></span> PROD <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+        <button class="ico-btn" title="Cookie Consent — klik = consent panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v.01M9 10v.01M15 10v.01M10 14v.01M14 15v.01"/></svg></button>
+        <div class="gsep"></div>
+        <button class="ico-btn" title="Toggle light/dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+        <button class="ico-btn" title="Settings (Ctrl+,)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3m-8.4-2.6a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+        <button class="ico-btn" title="About TagDragon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4"/><path d="M12 17h.01"/></svg></button>
+      </div>
+
+      <!-- ROW 2: 5 chips (Issues 3 = souhlasí s badge ⚠3, PII 2 = souhlasí s řádky) -->
+      <div class="vhead">
+        <div class="fbox">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input placeholder="Filter… (event:, key:, val:)">
+          <button class="hist" title="Search in history — fulltext přes všechny pushy v bufferu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></button>
+        </div>
+        <div class="chips">
+          <button class="chip" data-f="issues"><span class="cdot" style="background:var(--td-red)"></span>Issues <span class="cnt">3</span></button>
+          <button class="chip" data-f="ecom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="21" r="1.5"/><circle cx="19" cy="21" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.6L23 7H6"/></svg>E-commerce <span class="cnt">2</span></button>
+          <button class="chip" data-f="consent"><span class="cdot" style="background:var(--td-blue)"></span>Consent <span class="cnt">1</span></button>
+          <button class="chip" data-f="changed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 3v6h6"/></svg>Changed <span class="cnt">3</span></button>
+          <button class="chip" data-f="pii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>PII <span class="cnt">2</span></button>
+        </div>
+        <div class="acts">
+          <button class="act-btn" title="DataLayer filters popover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg>Filters</button>
+          <button class="act-btn" title="Save session"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>Save</button>
+        </div>
+      </div>
+
+      <!-- ROW 3: jen pilulky — bez labelu, bez hintu (tooltip na hover) -->
+      <div class="prow3">
+        <button class="spill" data-src-pill="gtm" title="GTM — klik = skrýt/zobrazit" style="color:var(--td-blue);border-color:rgba(96,165,250,.35);">GTM <span class="cnt">3</span></button>
+        <button class="spill" data-src-pill="teal" title="Tealium — klik = skrýt/zobrazit" style="color:var(--td-purple);border-color:rgba(171,71,188,.35);">TEAL <span class="cnt">1</span></button>
+        <button class="spill" data-src-pill="adobe" title="Adobe — klik = skrýt/zobrazit" style="color:var(--td-red);border-color:rgba(239,83,80,.35);">ADOBE <span class="cnt">1</span></button>
+        <button class="spill" data-src-pill="w3c" title="digitalData (W3C) — klik = skrýt/zobrazit">W3C <span class="cnt">1</span></button>
+        <button class="spill" data-src-pill="custom" title="Custom — klik = skrýt/zobrazit" style="color:var(--td-yellow);border-color:rgba(251,191,36,.35);">CUSTOM <span class="cnt">1</span></button>
+      </div>
+
+      <div class="paused-strip">⏸ Capture paused — klik na pilulku nebo Space</div>
+      <div class="ro-strip">📖 Read-only — viewing saved session · live capture off · Exit →</div>
+
+      <div class="body">
+        <div class="plist" id="plist">
+          <div class="dlrow" data-src="gtm" data-issues="0" data-ecom="0" data-consent="0" data-changed="0" data-pii="0">
+            <span class="stripe"></span>
+            <div class="rmain">
+              <div class="rtop"><span class="sbad">GTM</span><span class="ev">page_view</span><span class="idx">#12</span><span class="pt">14:02:11.2</span></div>
+              <div class="rm"><span class="k">page_location:</span> /product/nova-kolekce · <span class="k">page_type:</span> product</div>
+            </div>
+          </div>
+          <div class="dlrow" data-src="gtm" data-issues="1" data-ecom="0" data-consent="0" data-changed="1" data-pii="0">
+            <span class="stripe"></span>
+            <div class="rmain">
+              <div class="rtop"><span class="sbad">GTM</span><span class="ev">view_item</span><span class="idx">#13</span><span class="iss wr">⚠1</span><span class="pt">14:02:15.3</span></div>
+              <div class="rm"><span class="k">items[0].item_id:</span> SKU-8841 · ⚠ missing item_list_id</div>
+            </div>
+          </div>
+          <div class="dlrow" data-src="gtm" data-issues="0" data-ecom="1" data-consent="0" data-changed="1" data-pii="0">
+            <span class="stripe"></span>
+            <div class="rmain">
+              <div class="rtop"><span class="sbad">GTM</span><span class="ev">add_to_cart</span><span class="idx">#14</span><span class="eco">🛒</span><span class="pt">14:02:38.9</span></div>
+              <div class="rm"><span class="k">value:</span> 1290 CZK · <span class="k">items:</span> 1</div>
+            </div>
+          </div>
+          <div class="dlrow" data-src="teal" data-issues="1" data-ecom="0" data-consent="0" data-changed="0" data-pii="1">
+            <span class="stripe"></span>
+            <div class="rmain">
+              <div class="rtop"><span class="sbad">TEAL</span><span class="ev">user_data</span><span class="idx">#15</span><span class="iss err">✗2</span><span class="piib">PII</span><span class="pt">14:03:02.1</span></div>
+              <div class="rm">✗ missing email hash · ✗ user_id ≠ GA4 · <span class="k">user.email:</span> masked</div>
+            </div>
+          </div>
+          <div class="dlrow sel" data-src="adobe" data-issues="1" data-ecom="1" data-consent="0" data-changed="1" data-pii="1">
+            <span class="stripe"></span>
+            <div class="rmain">
+              <div class="rtop"><span class="sbad">ADOBE</span><span class="ev">purchase</span><span class="idx">#16</span><span class="iss err">✗1</span><span class="eco">🛒 ecom</span><span class="piib">PII</span><span class="pt">14:03:44.7</span></div>
+              <div class="rm">✗ missing transaction_id · <span class="k">user.email:</span> masked</div>
+            </div>
+          </div>
+          <div class="dlrow" data-src="custom" data-issues="0" data-ecom="0" data-consent="1" data-changed="0" data-pii="0">
+            <span class="stripe"></span>
+            <div class="rmain">
+              <div class="rtop"><span class="sbad">CUSTOM</span><span class="ev">consent_update</span><span class="idx">#17</span><span class="pt">14:03:45.0</span></div>
+              <div class="rm"><span class="k">analytics_storage:</span> granted · <span class="k">ad_storage:</span> denied</div>
+            </div>
+          </div>
+          <div class="dlrow" data-src="w3c" data-issues="0" data-ecom="0" data-consent="0" data-changed="0" data-pii="0">
+            <span class="stripe"></span>
+            <div class="rmain">
+              <div class="rtop"><span class="sbad">W3C</span><span class="ev">page.data</span><span class="idx">#18</span><span class="pt">14:03:46.2</span></div>
+              <div class="rm"><span class="k">page.category.primary</span> = "eshop" · digitalData bridge</div>
+            </div>
+          </div>
+          <div class="pempty">Žádné pushy neodpovídají aktivním filtrům</div>
+        </div>
+
+        <div class="split"><span><i></i><i></i><i></i></span></div>
+
+        <div class="dcol">
+          <div class="dhead">
+            <span class="sbad" style="color:var(--td-red);">ADOBE</span>
+            <span class="dev">purchase</span><span class="didx">#16</span><span class="dtime">14:03:44.7</span>
+            <div class="spacer"></div>
+            <button class="ico-btn" title="Close (Esc)" style="width:22px;height:22px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+          </div>
+          <div class="dtabs">
+            <button class="dtab on" data-dpane="overview">Overview</button>
+            <button class="dtab" data-dpane="network">Network <span class="cnt2">2</span></button>
+          </div>
+          <div class="dbody">
+            <div class="dpane on" id="dpane-overview">
+              <div class="dsec">
+                <h5>Validation <span class="r err">✗ 1 error · ⚠ 1 warning · ✓ 5 passed</span></h5>
+                <div class="rule err"><span class="ic">✗</span><span class="code">ECOM-TX-REQ</span><span class="msg">Purchase requires <b>ecommerce.transaction_id</b> — missing.</span></div>
+                <div class="rule wr"><span class="ic">⚠</span><span class="code">GA4-CUR</span><span class="msg"><b>ecommerce.currency</b> missing — fallback <b>CZK</b>.</span></div>
+                <div class="rule ok" style="color:var(--td-text-3);"><span class="ic">✓</span><span class="msg">value, items[0].item_id, item_name, price, scope — passed</span></div>
+              </div>
+              <!-- v3.2: Fired by = jeden řádek, plný seznam jen v Network pane -->
+              <div class="dsec">
+                <h5>Fired by <span class="r ok">2 correlated</span></h5>
+                <div class="fireby-line">
+                  <span class="m">GA4</span>
+                  <span class="u">g/collect?v=2&en=purchase…</span>
+                  <span class="plus">+1 další</span>
+                  <button class="go" id="firebyGo">Network →</button>
+                </div>
+              </div>
+              <div class="dsec">
+                <h5>E-commerce <span style="color:var(--td-purple);">🛒 purchase</span></h5>
+                <div class="ecochips">
+                  <span class="ecochip">value <b>1290 CZK</b></span>
+                  <span class="ecochip">items <b>1</b></span>
+                  <span class="ecochip miss">transaction_id <b>— missing</b></span>
+                  <span class="ecochip">coupon <b>—</b></span>
+                </div>
+              </div>
+              <div class="dsec">
+                <h5>Parameters <span class="r" style="color:var(--td-text-3);">PII masked</span></h5>
+                <div class="kv"><span class="k">event</span><span class="v s">"purchase"</span></div>
+                <div class="kv"><span class="k">ecommerce.currency</span><span class="v miss">undefined</span></div>
+                <div class="kv"><span class="k">ecommerce.transaction_id</span><span class="v miss">undefined</span></div>
+                <div class="kv"><span class="k">ecommerce.value</span><span class="v n">1290</span></div>
+                <div class="kv"><span class="k">ecommerce.items[0].item_id</span><span class="v s">"SKU-8841"</span></div>
+                <div class="kv"><span class="k">user.email</span><span class="v mask">"jan•••@••••.cz" (masked)</span></div>
+                <div class="kv"><span class="k">user.type</span><span class="v s">"returning"</span></div>
+                <div class="kv"><span class="k">consent.ad_storage</span><span class="v bool">"denied"</span></div>
+              </div>
+              <div class="dsec">
+                <h5>Consent state <span class="r" style="color:var(--td-text-3);">CMP: custom</span></h5>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <span class="cpill granted">✓ analytics</span>
+                  <span class="cpill denied">✕ ads</span>
+                  <span class="cpill granted">✓ personalization</span>
+                </div>
+              </div>
+              <div class="dsec" style="border-bottom:none;">
+                <h5>Changed vs previous push <span class="r" style="color:var(--td-text-3);">2 keys</span></h5>
+                <div class="chgrid">
+                  <span class="chchip"><span class="k">ecommerce.value</span><span class="delta">— → 1290</span></span>
+                  <span class="chchip"><span class="k">ecommerce.items[0]</span><span class="delta">added</span></span>
+                </div>
+              </div>
+            </div>
+            <div class="dpane" id="dpane-network">
+              <div class="dsec" style="border-bottom:none;">
+                <h5>Requests correlated to this push <span class="r" style="color:var(--td-text-3);">2</span></h5>
+                <div class="corr"><span class="m">POST</span><span class="u">google-analytics.com/g/collect?v=2&en=purchase…</span><span class="st">200</span><span class="go" style="color:var(--td-text-2);font-size:10px;">14:03:44.9</span></div>
+                <div class="corr"><span class="m">POST</span><span class="u">shop.cz/api/order/confirm</span><span class="st">200</span><span class="go" style="color:var(--td-text-2);font-size:10px;">14:03:44.6</span></div>
+                <p style="font-size:11px;color:var(--td-text-3);margin-top:8px;">Plná tabulka žije tady (jediné místo). Klik = přepne Network tab a vybere request. Zdroj dat: <code>correlation.ts:findCorrelatedRequests()</code>.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATUS BAR v3.2: jen nezastupitelné -->
+      <div class="sbar">
+        <span id="sbStats"><span class="v">7</span> pushes</span>
+        <button class="ts-btn" title="Timestamp format">Abs</button>
+        <span class="hint">Backspace clear · / filter · ↑↓ navigate · Esc close</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="acard g"><span class="n">1</span><div><h4>Jedna ⚠ jednotka všude</h4><p>Tab badge <b>⚠3</b> = chip Issues <b>3</b> = 3 řádky s badge. Všechno vyjádřeno v <b>pushes with issues</b>. Detailní breakdown (✗1 ⚠1 ✓5) žije jen ve validaci detaile.</p></div></div>
+    <div class="acard g"><span class="n">2</span><div><h4>Status bar dieta</h4><p><code>7 pushes</code> + při filtru <b>„Showing X of 7"</b> (klikni na chip a sleduj). ⚠/e-com/sources segmenty zrušeny — všechna tři čísla jsou vidět o 30px výš v chips/pilulkách. <b>0 ztracených informací.</b></p></div></div>
+    <div class="acard"><span class="n">3</span><div><h4>Fired by = jeden řádek</h4><p>Overview ukazuje kompaktní odpověď „odkud push přišel" + odkaz do Network pane. Plná tabulka requestů je <b>jen v Network pane</b> — žádný duplikovaný seznam na dvou místech.</p></div></div>
+    <div class="acard"><span class="n">4</span><div><h4>Row 3 bez textu</h4><p>Label „Sources" i permanentní hint zmizely → tooltip na hover. Konzistentní s Network Row 3 (ta label taky nemá). Pilulky jsou samo-vysvětlující (GTM, TEAL…).</p></div></div>
+    <div class="acard"><span class="n">5</span><div><h4>PII: 2 kódování místo 3</h4><p>Chip (filtr) + řádkový badge (sken) zůstávají. Anotace <b>„(masked · PII)"</b> v parametru → jen <b>„(masked)"</b> — třetí opakování nebylo potřeba.</p></div></div>
+    <div class="acard"><span class="n">6</span><div><h4>Data cross-check</h4><p>Všechna čísla v mockupu teď sedí: 7 pushů = 3+1+1+1+1 pilulky · Issues 3 = ⚠3 badge = 3 řádky · PII 2 = 2 řádky · E-com 2 = 2 řádky. (v3.1 měla PII 1 a ⚠2 — chyba v mockup datech.)</p></div></div>
+  </div>
+
+  <!-- Co se změnilo -->
+  <h2 class="sec" style="font-size:15px;">Quiet Pass — před / po</h2>
+  <table class="qp">
+    <tr><th>Prvek</th><th>v3.1</th><th></th><th>v3.2</th><th>Proč</th></tr>
+    <tr><td>Tab badge ⚠</td><td class="before">⚠2 (pushes) ale status ⚠3 (issues) — 2 jednotky</td><td>→</td><td class="after">⚠3 všude (pushes)</td><td class="why">stejný symbol = stejné číslo; unit-fronta jinam</td></tr>
+    <tr><td>Status bar</td><td class="before">7 pushes · ⚠3 · 2 ecom · 5 sources · Abs · hint</td><td>→</td><td class="after">7 pushes · Showing X of 7 (při filtru) · Abs · hint</td><td class="why">vše ostatní viditelné v chips/pilulkách na témže displeji</td></tr>
+    <tr><td>Fired by (Overview)</td><td class="before">2 řádky korelace + Network pane mělo tytéž 2 řádky</td><td>→</td><td class="after">1 kompaktní řádek + odkaz</td><td class="why">plný seznam jen na jednom místě</td></tr>
+    <tr><td>Row 3</td><td class="before">„SOURCES" label + hint „klik = skrýt…"</td><td>→</td><td class="after">jen pilulky (tooltip)</td><td class="why">instrukční text nepatří do UI trvale; konzistence s Network</td></tr>
+    <tr><td>PII v parametrech</td><td class="before">„… (masked · PII)"</td><td>→</td><td class="after">„… (masked)"</td><td class="why">badge na řádku už to říká</td></tr>
+  </table>
+
+  <!-- Co zůstalo a proč -->
+  <h2 class="sec" style="font-size:15px;">Co je hustota záměrná (a zůstává)</h2>
+  <div class="keep">
+    <div class="kcard"><b>Počty na chips</b>Odpověď „kolik toho je" bez jediného kliku — to je celý smysl quick filtrů.</div>
+    <div class="kcard"><b>Badge ✗/⚠/PII na řádcích</b>Sken „kde je problém / co je citlivé" bez otvírání detailu. Jiná úroveň zoomu než tab badge — ne duplikace.</div>
+    <div class="kcard"><b>Meta linka na řádcích</b>klíč:hodnota náhled = rozhodnutí „otevřít / neotevřít" bez kliku. QA workflow na to spoléhá.</div>
+    <div class="kcard"><b>Validační kódy + ✓ passed</b>Přesnost pro reporting („ECOM-TX-REQ") — souhrn bez kódů by nebyl akční.</div>
+    <div class="kcard"><b>Kompletní Row 1</b>Tvůj prior z v2-cyklu: nic neschovávat do menu. Export/env/consent/theme/settings/info zůstávají viditelné.</div>
+    <div class="kcard"><b>Shortcut hint ve status baru</b>Jediné místo, kde se keyboard workflow učí; 10.5px, nezasahuje.</div>
+  </div>
+
+</div>
+
+<script>
+document.getElementById('themeBtn').addEventListener('click', function () {
+  const html = document.documentElement;
+  const light = html.dataset.theme === 'light';
+  html.dataset.theme = light ? 'dark' : 'light';
+  this.textContent = light ? '☀️ Light' : '🌙 Dark';
+});
+const pill = document.getElementById('livePill');
+const panel = document.getElementById('panel');
+const pillLabel = document.getElementById('pillLabel');
+pill.addEventListener('click', () => {
+  if (panel.classList.contains('readonly')) return;
+  const paused = pill.classList.toggle('paused');
+  panel.classList.toggle('paused', paused);
+  pillLabel.textContent = paused ? 'Paused' : 'Live';
+});
+const roBtn = document.getElementById('roBtn');
+roBtn.addEventListener('click', () => {
+  const ro = panel.classList.toggle('readonly');
+  pill.classList.toggle('readonly', ro);
+  pill.classList.toggle('paused', false);
+  panel.classList.toggle('paused', false);
+  pillLabel.textContent = ro ? 'Q4 · shop.cz' : 'Live';
+  roBtn.textContent = ro ? '↩ Zpět na Live' : '📖 Simulovat read-only';
+});
+const chips = document.querySelectorAll('.chip[data-f]');
+const rows = document.querySelectorAll('#plist .dlrow');
+const sbStats = document.getElementById('sbStats');
+chips.forEach(ch => ch.addEventListener('click', () => { ch.classList.toggle('on'); apply(); }));
+function apply() {
+  const active = [...chips].filter(c => c.classList.contains('on')).map(c => c.dataset.f);
+  const srcOff = [...document.querySelectorAll('.spill.off')].map(p => p.dataset.srcPill);
+  let visible = 0;
+  rows.forEach(r => {
+    const okChip = active.length === 0 || active.some(f => r.dataset[f] === '1');
+    const okSrc = srcOff.length === 0 || !srcOff.includes(r.dataset.src);
+    const show = okChip && okSrc;
+    r.classList.toggle('off', !show);
+    if (show) visible++;
+  });
+  document.querySelector('#plist .pempty').style.display = visible === 0 ? 'block' : 'none';
+  // v3.2: status bar = nezastupitelná role — filtrovaný stav
+  sbStats.innerHTML = visible === rows.length
+    ? '<span class="v">7</span> pushes'
+    : `Showing <span class="v">${visible}</span> of <span class="v">7</span> pushes`;
+}
+document.querySelectorAll('.spill').forEach(p => p.addEventListener('click', () => { p.classList.toggle('off'); apply(); }));
+document.querySelectorAll('.dtab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.dtab').forEach(x => x.classList.remove('on'));
+  document.querySelectorAll('.dpane').forEach(x => x.classList.remove('on'));
+  t.classList.add('on');
+  document.getElementById('dpane-' + t.dataset.dpane).classList.add('on');
+}));
+rows.forEach(r => r.addEventListener('click', () => { rows.forEach(x => x.classList.remove('sel')); r.classList.add('sel'); }));
+document.getElementById('firebyGo').addEventListener('click', (e) => {
+  e.stopPropagation();
+  document.querySelector('.dtab[data-dpane="network"]').click();
+});
+const expWrap = document.getElementById('expWrap');
+document.getElementById('expBtn').addEventListener('click', (e) => { e.stopPropagation(); expWrap.classList.toggle('open'); });
+document.addEventListener('click', () => expWrap.classList.remove('open'));
+</script>
+</body>
+</html>

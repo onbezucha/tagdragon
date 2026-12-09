@@ -12,10 +12,12 @@ import {
   updateNetworkStatusBar,
   initTimestampToggle,
 } from './components/status-bar';
-import { initProviderBar, initProviderFilterPopover } from './components/provider-filter';
+import { initProviderBar, initProvidersDrawer } from './components/provider-filter';
 import { initAdobeEnvSwitcher } from './components/adobe-env-switcher';
 import { initConsentPanel } from './components/consent-panel';
 import { initInfoPopover } from './components/info-popover';
+import { initToolbarMenu } from './components/toolbar-menu';
+import { initStatusPills } from './components/status-pills';
 import { initSettingsDrawer, toggleSettings } from './components/settings-drawer';
 import { initTheme } from './theme';
 import { initSplitter } from './splitter';
@@ -32,6 +34,7 @@ import {
   setSwitchView,
 } from './controllers/datalayer-controller';
 import { initDlFilterPopover } from './components/dl-filter-popover';
+import { initSessionUi } from './session/session-ui';
 import { init as initTooltip } from './utils/tooltip';
 import { initDlSortState } from './datalayer/state';
 import { loadValidationRules } from './datalayer/utils/validator';
@@ -63,9 +66,6 @@ import {
   initRequestListHandler,
 } from './controllers/toolbar-controller';
 
-// Systems pills (Phase 6: Row 3)
-import { initSystemsPillsActions, renderSystemsPills } from './components/systems-pills';
-
 import { doApplyFilters, doUpdateActiveFilters } from './controllers/filter-callbacks';
 
 declare global {
@@ -83,9 +83,9 @@ declare global {
     _clearHeavyData: () => void;
     triggerReinject: () => void;
     flushPendingRequests: () => void;
-    flushPendingDlPushes: () => void;
     insertDlNavMarker: (url: string) => void;
     receivePageNavigation: (nav: import('@/types/request').PageNavigation) => void;
+    resyncPageDividers: () => void;
     receiveScriptLoad: (node: import('@/devtools/script-tracker').ScriptNode) => void;
     /** BUG-8: start the script tracker (Stack View visible). */
     startScriptTracking: () => void;
@@ -320,7 +320,9 @@ async function init(): Promise<void> {
 
   // Remove inline width/height attributes from Lucide SVGs so CSS controls sizing
   document
-    .querySelectorAll('#global-tab-bar svg.lucide, .context-toolbar svg.lucide')
+    .querySelectorAll(
+      '#global-tab-bar svg.lucide, .context-toolbar svg.lucide, #providers-drawer svg.lucide'
+    )
     .forEach((svg) => {
       svg.removeAttribute('width');
       svg.removeAttribute('height');
@@ -388,18 +390,13 @@ async function init(): Promise<void> {
   applyCompactRowsClass();
 
   initSettingsDrawer({
-    getActiveView: () => activeView,
     doApplyFilters,
     doUpdateActiveFilters,
     applyWrapValuesClass,
     applyCompactRowsClass,
   });
 
-  // Phase 6: Initialize systems pills (Row 3) click actions + initial render
-  initSystemsPillsActions(doApplyFilters, doUpdateActiveFilters);
-  renderSystemsPills();
-
-  initProviderFilterPopover({
+  initProvidersDrawer({
     doApplyFilters,
     doUpdateActiveFilters,
   });
@@ -420,8 +417,17 @@ async function init(): Promise<void> {
   // Initialize Info Popover
   initInfoPopover();
 
+  // Initialize toolbar overflow menu
+  initToolbarMenu();
+
+  // Status bar page-context pills (consent, Adobe env)
+  initStatusPills();
+
   // Initialize DataLayer handlers
   void initDatalayerController();
+
+  // Phase 7: Initialize Session UI (Save Session button + session list modal)
+  initSessionUi();
 
   // Cross-tab navigation: Network → DataLayer
   document.addEventListener('goto-datalayer-push', (e) => {

@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="cs" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TagDragon — Network Tab Redesign Mockup</title>
+<style>
+  /* ═══ MOCKUP CHROME ═══════════════════════════════════════════════════ */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --chrome-bg: #0e0d0c; --chrome-panel: #17150f; --chrome-border: #2a251c;
+    --chrome-text: #e8e0d4; --chrome-text2: #9a8d7c; --chrome-accent: #f59e0b;
+  }
+  html[data-theme="light"] {
+    --chrome-bg: #f3ece0; --chrome-panel: #fffbf5; --chrome-border: #ddd0bc;
+    --chrome-text: #1f2937; --chrome-text2: #6b7280; --chrome-accent: #92400e;
+  }
+  body {
+    background: var(--chrome-bg); color: var(--chrome-text);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 13px; min-height: 100vh;
+  }
+  .mock-header {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--chrome-panel); border-bottom: 1px solid var(--chrome-border);
+    padding: 10px 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  }
+  .mock-title { font-weight: 700; font-size: 14px; letter-spacing: .2px; }
+  .mock-title small { color: var(--chrome-text2); font-weight: 400; margin-left: 6px; }
+  .variant-tabs { display: flex; gap: 4px; background: var(--chrome-bg); border: 1px solid var(--chrome-border); border-radius: 8px; padding: 3px; flex-wrap: wrap; }
+  .variant-tab {
+    border: none; background: transparent; color: var(--chrome-text2);
+    padding: 5px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;
+    transition: all 120ms; font-family: inherit;
+  }
+  .variant-tab:hover { color: var(--chrome-text); }
+  .variant-tab.active { background: var(--chrome-accent); color: #fff; }
+  .variant-tab .rec { font-size: 9px; background: var(--chrome-accent); color: #fff; border-radius: 4px; padding: 1px 4px; margin-left: 5px; vertical-align: 1px; }
+  .variant-tab.active .rec { background: #fff; color: var(--chrome-accent); }
+  .mock-controls { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-wrap: wrap; }
+  .ctrl-group { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--chrome-text2); }
+  .ctrl-btn {
+    border: 1px solid var(--chrome-border); background: transparent; color: var(--chrome-text);
+    padding: 4px 9px; border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: 600; font-family: inherit;
+  }
+  .ctrl-btn:hover { border-color: var(--chrome-accent); color: var(--chrome-accent); }
+  .ctrl-btn.on { background: var(--chrome-accent); border-color: var(--chrome-accent); color: #fff; }
+  .mock-note { padding: 8px 16px; font-size: 12px; color: var(--chrome-text2); border-bottom: 1px solid var(--chrome-border); }
+  .mock-note b { color: var(--chrome-text); }
+  .legend { display: flex; gap: 14px; padding: 8px 16px; font-size: 11px; color: var(--chrome-text2); flex-wrap: wrap; border-bottom: 1px solid var(--chrome-border); }
+  .legend b { color: var(--chrome-text); font-weight: 600; }
+
+  .stage { padding: 20px; display: flex; justify-content: center; }
+  .panel-frame {
+    width: 100%; max-width: var(--frame-w, 100%);
+    background: var(--td-bg-1);
+    border: 1px solid var(--chrome-border); border-radius: 10px;
+    overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.35);
+    container-type: inline-size; container-name: panel;
+  }
+
+  /* ═══ TAGDRAGON DESIGN TOKENS (ze styles/input.css) ═══════════════════ */
+  .panel-frame {
+    --td-bg-0: #141210; --td-bg-1: #1a1816; --td-bg-2: #221f1c; --td-bg-3: #2a2622;
+    --td-bg-hover: #2e2925; --td-bg-active: #3d2a1a;
+    --td-border: rgba(251,191,36,.12); --td-border-subtle: rgba(251,191,36,.06); --td-border-strong: rgba(245,158,11,.25);
+    --td-text-0: #f5f0e8; --td-text-1: #b8a89a; --td-text-2: #7a6b5c; --td-text-3: #4d4339;
+    --td-accent: #f59e0b; --td-accent-muted: rgba(245,158,11,.15);
+    --td-green: #3ecf8e; --td-red: #ef5350; --td-yellow: #fbbf24; --td-purple: #ab47bc; --td-blue: #60a5fa;
+  }
+  html[data-theme="light"] .panel-frame {
+    --td-bg-0: #fef7ed; --td-bg-1: #fffbf5; --td-bg-2: #fff8ee; --td-bg-3: #fef3e2;
+    --td-bg-hover: #fdf0d5; --td-bg-active: #feeac2;
+    --td-border: rgba(194,65,12,.15); --td-border-subtle: rgba(194,65,12,.08); --td-border-strong: rgba(232,113,10,.25);
+    --td-text-0: #1f2937; --td-text-1: #4b5563; --td-text-2: #6b7280; --td-text-3: #9ca3af;
+    --td-accent: #92400e; --td-accent-muted: rgba(146,64,14,.12);
+    --td-green: #059669; --td-red: #dc2626; --td-yellow: #d97706; --td-purple: #7c3aed; --td-blue: #2563eb;
+  }
+
+  /* ═══ SHARED TOOLBAR PRIMITIVES ═══════════════════════════════════════ */
+  .td-panel { display: flex; flex-direction: column; font-size: 12px; color: var(--td-text-0); }
+  .tb-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    background: transparent; border: none; color: var(--td-text-1);
+    border-radius: 4px; cursor: pointer; padding: 4px; height: 24px; min-width: 24px;
+    transition: all 100ms; font: inherit; white-space: nowrap;
+  }
+  .tb-btn:hover { background: var(--td-bg-2); color: var(--td-accent); }
+  .tb-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .tb-sep { width: 1px; height: 18px; background: var(--td-border); flex-shrink: 0; }
+  .tb-row { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; flex-shrink: 0; }
+  .tb-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 17px; height: 15px; padding: 0 4px; border-radius: 8px;
+    font-size: 9.5px; font-weight: 600; font-family: ui-monospace, monospace;
+    background: var(--td-bg-2); color: var(--td-text-1); border: 1px solid var(--td-border);
+  }
+  .td-tabs { display: flex; gap: 2px; }
+  .td-tab {
+    display: flex; align-items: center; gap: 5px; padding: 3px 9px;
+    background: none; border: none; border-bottom: 2px solid transparent;
+    border-radius: 4px 4px 0 0; font-size: 12px; font-weight: 500;
+    color: var(--td-text-1); cursor: pointer; white-space: nowrap; font-family: inherit;
+  }
+  .td-tab:hover { background: var(--td-bg-2); color: var(--td-text-0); }
+  .td-tab.active { color: var(--td-accent); font-weight: 600; border-bottom-color: var(--td-accent); }
+  .td-tab.active .tb-badge { background: var(--td-accent); color: #fff; border-color: var(--td-accent); }
+  .td-tab svg { width: 13px; height: 13px; }
+  .td-live { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--td-green); user-select: none; }
+  .td-live .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--td-green); box-shadow: 0 0 6px rgba(62,207,142,.7); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .5; } }
+  .td-env {
+    display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 6px;
+    border-radius: 10px; font-size: 11px; background: var(--td-bg-2);
+    border: 1px solid var(--td-border); color: var(--td-text-1); cursor: pointer; white-space: nowrap;
+  }
+  .td-env:hover { background: var(--td-bg-3); color: var(--td-text-0); }
+  .td-env .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--td-green); }
+  .td-env b { color: var(--td-text-0); font-weight: 600; }
+  .td-env svg { width: 10px; height: 10px; opacity: .5; }
+  .td-filter {
+    display: flex; align-items: center; gap: 6px; flex: 1; min-width: 110px;
+    background: var(--td-bg-0); border: 1px solid var(--td-border);
+    border-radius: 5px; padding: 0 8px; height: 22px;
+  }
+  .td-filter:focus-within { border-color: var(--td-accent); }
+  .td-filter svg { width: 12px; height: 12px; color: var(--td-text-2); flex-shrink: 0; }
+  .td-filter input {
+    flex: 1; min-width: 0; background: none; border: none; outline: none;
+    color: var(--td-text-0); font-size: 11.5px; font-family: inherit;
+  }
+  .td-filter input::placeholder { color: var(--td-text-3); }
+  .td-vmodes { display: flex; gap: 2px; background: var(--td-bg-2); border-radius: 6px; padding: 2px; }
+  .td-vmode {
+    display: flex; align-items: center; gap: 4px; padding: 2px 8px;
+    background: none; border: none; border-radius: 4px; font-size: 11px; font-weight: 500;
+    color: var(--td-text-2); cursor: pointer; white-space: nowrap; font-family: inherit; height: 20px;
+  }
+  .td-vmode:hover { color: var(--td-text-0); }
+  .td-vmode.active { background: var(--td-bg-3); color: var(--td-accent); font-weight: 600; }
+  .td-vmode svg { width: 12px; height: 12px; }
+  .td-pills { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border-top: 1px solid var(--td-border-subtle); overflow: hidden; }
+  .td-pill {
+    display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px;
+    border-radius: 10px; background: var(--td-bg-2); border: 1px solid var(--td-border);
+    font-size: 10px; font-weight: 500; color: var(--td-text-1); cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+  .td-pill:hover { background: var(--td-bg-3); color: var(--td-text-0); }
+  .td-pill.off { opacity: .45; }
+  .td-pill .cnt { font-family: ui-monospace, monospace; font-size: 9px; color: var(--td-text-2); }
+  .td-pill svg { width: 10px; height: 10px; }
+
+  /* ═══ VARIANT C/A — merged status pill ════════════════════════════════ */
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 10px 0 8px;
+    border-radius: 11px; border: 1px solid var(--td-border); background: var(--td-bg-2);
+    font-size: 11px; font-weight: 600; color: var(--td-green); cursor: pointer;
+    font-family: inherit; white-space: nowrap; transition: all 150ms;
+  }
+  .status-pill:hover { border-color: var(--td-green); }
+  .status-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--td-green); box-shadow: 0 0 6px rgba(62,207,142,.7); animation: pulse 2s ease-in-out infinite; }
+  .status-pill .ic-pause { display: none; width: 11px; height: 11px; }
+  .status-pill.paused { color: var(--td-yellow); border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.08); }
+  .status-pill.paused .dot { display: none; }
+  .status-pill.paused .ic-pause { display: block; color: var(--td-yellow); }
+  .cluster { display: inline-flex; align-items: center; gap: 2px; padding: 0 3px; border-radius: 6px; }
+  .cluster.tinted { background: var(--td-bg-2); border: 1px solid var(--td-border-subtle); padding: 2px 4px; gap: 3px; }
+  .kebab-wrap { position: relative; }
+  .kebab-menu {
+    position: absolute; top: calc(100% + 4px); right: 0; z-index: 50;
+    min-width: 190px; background: var(--td-bg-3); border: 1px solid var(--td-border-strong);
+    border-radius: 8px; padding: 4px; display: none; box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  }
+  .kebab-wrap.open .kebab-menu { display: block; }
+  .km-item {
+    display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px;
+    background: none; border: none; border-radius: 5px; color: var(--td-text-0);
+    font-size: 12px; cursor: pointer; font-family: inherit; text-align: left;
+  }
+  .km-item:hover { background: var(--td-bg-hover); }
+  .km-item svg { width: 13px; height: 13px; color: var(--td-text-1); }
+  .km-item .kb { margin-left: auto; font-size: 10px; color: var(--td-text-3); font-family: ui-monospace, monospace; }
+  .km-item .chk { margin-left: auto; color: var(--td-accent); }
+  .km-sep { height: 1px; background: var(--td-border); margin: 4px 6px; }
+  .chips { display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; flex-shrink: 1; min-width: 0; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px; height: 19px; padding: 0 8px;
+    border-radius: 10px; background: transparent; border: 1px solid var(--td-border);
+    font-size: 10.5px; font-weight: 500; color: var(--td-text-1); cursor: pointer; white-space: nowrap;
+    font-family: inherit; flex-shrink: 0;
+  }
+  .chip:hover { border-color: var(--td-text-3); color: var(--td-text-0); }
+  .chip.on { background: var(--td-accent-muted); border-color: var(--td-accent); color: var(--td-accent); font-weight: 600; }
+  .chip .cdot { width: 5px; height: 5px; border-radius: 50%; }
+  .chip .new { font-size: 7.5px; font-weight: 700; letter-spacing: .4px; color: var(--td-purple); border: 1px solid currentColor; border-radius: 3px; padding: 0 3px; }
+  .star-wrap { position: relative; }
+  .star-menu {
+    position: absolute; top: calc(100% + 4px); right: 0; z-index: 50;
+    min-width: 200px; background: var(--td-bg-3); border: 1px solid var(--td-border-strong);
+    border-radius: 8px; padding: 4px; display: none; box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  }
+
+  /* ═══ REQUEST LIST (fake) ═════════════════════════════════════════════ */
+  .list-head {
+    display: grid; grid-template-columns: 1fr 60px 52px 40px 70px; gap: 8px;
+    padding: 3px 10px; font-size: 10px; font-weight: 600; color: var(--td-text-2);
+    border-bottom: 1px solid var(--td-border-subtle); text-transform: uppercase; letter-spacing: .3px;
+  }
+  .req-row {
+    display: grid; grid-template-columns: 1fr 60px 52px 40px 70px; gap: 8px;
+    padding: 4px 10px; font-size: 11.5px; border-bottom: 1px solid var(--td-border-subtle);
+    cursor: default; align-items: center; font-family: ui-monospace, monospace;
+  }
+  .req-row:hover { background: var(--td-bg-2); }
+  .req-row .name { color: var(--td-text-0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .req-row .prov { color: var(--td-text-1); font-size: 10px; }
+  .req-row .meth { color: var(--td-text-2); font-size: 10px; font-weight: 600; }
+  .req-row .code { font-weight: 600; font-size: 10.5px; }
+  .req-row .code.ok { color: var(--td-green); }
+  .req-row .code.err { color: var(--td-red); }
+  .req-row .time { color: var(--td-text-2); font-size: 10px; text-align: right; }
+  .paused-banner {
+    display: none; align-items: center; gap: 6px; padding: 4px 10px;
+    background: rgba(251,191,36,.08); border-bottom: 1px solid rgba(251,191,36,.25);
+    color: var(--td-yellow); font-size: 11px; font-weight: 600;
+  }
+  /* FIX: paused class je na .panel-frame (ne .frame) */
+  .panel-frame.paused .paused-banner { display: flex; }
+  .panel-frame.paused .req-row { opacity: .45; pointer-events: none; }
+  .empty-hint { padding: 10px; color: var(--td-text-3); font-size: 11px; text-align: center; }
+
+  /* ═══ ANNOTACE ════════════════════════════════════════════════════════ */
+  .anno { position: relative; }
+  .anno-pin {
+    position: absolute; z-index: 40; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--td-red); color: #fff; font-size: 10px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; cursor: help;
+    box-shadow: 0 0 0 2px var(--td-bg-1); font-family: system-ui, sans-serif;
+  }
+  .anno-pin .tip {
+    display: none; position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+    width: 210px; background: var(--td-bg-3); border: 1px solid var(--td-border-strong);
+    color: var(--td-text-0); font-size: 11px; font-weight: 400; padding: 7px 9px;
+    border-radius: 6px; line-height: 1.45; box-shadow: 0 6px 20px rgba(0,0,0,.4); text-align: left;
+  }
+  .anno-pin:hover .tip { display: block; }
+  body.hide-anno .anno-pin { display: none; }
+
+  /* ═══ TOAST — fix: vlastní barvy (mimo scope --td-* proměnných) ═══════ */
+  #toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(60px);
+    background: #2a2622; color: #f5f0e8; border: 1px solid rgba(245,158,11,.35);
+    padding: 8px 14px; border-radius: 8px; font-size: 12px; z-index: 200;
+    transition: transform 200ms; box-shadow: 0 8px 24px rgba(0,0,0,.4); pointer-events: none;
+  }
+  html[data-theme="light"] #toast { background: #fef3e2; color: #1f2937; border-color: rgba(146,64,14,.35); }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  .variant { display: none; }
+  .variant.active { display: block; }
+
+  /* ═══ CONTAINER-QUERY DEGRADACE ═══════════════════════════════════════ */
+  @container panel (max-width: 620px) {
+    .vm-label { display: none; }
+  }
+  @container panel (max-width: 470px) {
+    .status-pill .sp-label { display: none; }
+    .td-env .env-label { display: none; }
+    .tb-badge { display: none; }
+  }
+  @container panel (max-width: 400px) {
+    .tab-label { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="mock-header">
+  <div class="mock-title">🐉 TagDragon — Network Toolbar Redesign <small>interaktivní mockup</small></div>
+  <nav class="variant-tabs">
+    <button class="variant-tab" data-variant="current">0 · Současný stav</button>
+    <button class="variant-tab" data-variant="a">A · Overflow-first</button>
+    <button class="variant-tab" data-variant="b">B · Labeled zones</button>
+    <button class="variant-tab active" data-variant="c">C · Semantic clusters<span class="rec">DOPORUČENO</span></button>
+  </nav>
+  <div class="mock-controls">
+    <div class="ctrl-group">
+      <span>Šířka:</span>
+      <button class="ctrl-btn w-preset" data-w="380">380</button>
+      <button class="ctrl-btn w-preset" data-w="500">500</button>
+      <button class="ctrl-btn w-preset" data-w="760">760</button>
+      <button class="ctrl-btn w-preset on" data-w="100%">Full</button>
+    </div>
+    <div class="ctrl-group">
+      <button class="ctrl-btn" id="btn-anno">📍 Annotace</button>
+      <button class="ctrl-btn" id="btn-mocktheme">☀️ Light</button>
+    </div>
+  </div>
+</header>
+
+<div class="mock-note" id="mock-note">
+  <b>Interakce:</b> klikni na status pill (pause/resume) · chips filtrují seznam · kebab ⋮ otevře menu · ⭐ presety · přepni šířku na 380/500 pro degradaci.
+</div>
+<div class="legend" id="variant-legend"></div>
+
+<main class="stage">
+<div class="panel-frame" id="panel-frame">
+
+  <!-- ═══════════ VARIANT 0 — SOUČASNÝ STAV ═══════════ -->
+  <section class="variant anno" id="variant-current">
+    <div class="td-panel">
+      <div class="tb-row" style="border-bottom:1px solid var(--td-border-subtle); justify-content:space-between;">
+        <div class="td-tabs">
+          <button class="td-tab active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9h6l3 6 4-12 3 6h4"/></svg><span class="tab-label">Network</span><span class="tb-badge">24</span></button>
+          <button class="td-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span class="tab-label">DataLayer</span><span class="tb-badge">7</span></button>
+        </div>
+        <div style="display:flex;align-items:center;gap:9px;">
+          <span class="anno-pin" style="top:20px;right:318px;">1<div class="tip"><b>Vizuální šum:</b> 10 prvků v jedné řadě, žádné vizuální skupiny. Oko nemá vstupní bod.</div></span>
+          <div class="td-live"><span class="dot"></span>Live</div>
+          <div class="tb-sep"></div>
+          <button class="tb-btn" title="Pause capture (Space)"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></button>
+          <button class="tb-btn" title="Clear requests (Backspace)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"/></svg></button>
+          <button class="tb-btn" title="Export (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button>
+          <div class="tb-sep"></div>
+          <span class="anno-pin" style="top:20px;right:168px;">2<div class="tip"><b>Rozbitá hierarchie:</b> site-kontext (Adobe env, Consent) je vizuálně rovnocenný globálním akcím i konfiguraci appky.</div></span>
+          <button class="td-env"><span class="dot"></span><b>PROD</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+          <button class="tb-btn" title="Cookie Consent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v.01M9 10v.01M15 10v.01M10 14v.01M14 15v.01"/></svg></button>
+          <div class="tb-sep"></div>
+          <span class="anno-pin" style="top:20px;right:24px;">3<div class="tip"><b>Ikony bez popisků:</b> Theme/Settings/Info rozlišíš jen tooltipem. 3 kliky navíc na naučení.</div></span>
+          <button class="tb-btn" title="Toggle light/dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+          <button class="tb-btn" title="Settings (Ctrl+,)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+          <button class="tb-btn" title="About TagDragon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4"/><path d="M12 17h.01"/></svg></button>
+        </div>
+      </div>
+      <div class="tb-row" style="border-bottom:1px solid var(--td-border-subtle);">
+        <div class="td-filter">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input placeholder="Filter… (/, E, Space for shortcuts)">
+        </div>
+        <div class="td-vmodes">
+          <button class="td-vmode active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="vm-label">Stream</span></button>
+          <button class="td-vmode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span class="vm-label">Grouped</span></button>
+          <button class="td-vmode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17v5M9 4h6l1 7 3 3H5l3-3z"/></svg><span class="vm-label">Pinned</span><span class="tb-badge">2</span></button>
+          <button class="td-vmode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.3 9 5.2M2.7 7l9.3 5.4L21.3 7M2.7 12l9.3 5.4L21.3 12M2.7 17l9.3 5.4L21.3 17"/></svg><span class="vm-label">Stack</span></button>
+        </div>
+      </div>
+      <div class="td-pills">
+        <span class="anno-pin" style="top:4px;left:280px;">4<div class="tip"><b>2 akce navíc:</b> Filter i Manage dělají totéž (otevřou provider popover) — kandidát na merge.</div></span>
+        <button class="td-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#e37400;"><path d="M4 4h16v5H4zM4 13h6v7H4zM14 13h6v7h-6z"/></svg>GA4<span class="cnt">12</span></button>
+        <button class="td-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#0866ff;"><circle cx="14" cy="9" r="5"/><path d="M11 13v8l3-2 3 2v-8"/></svg>Meta<span class="cnt">5</span></button>
+        <button class="td-pill off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#eb1000;"><path d="M12 2 2 19h20z"/><path d="M12 9v5m0 3v.01"/></svg>Adobe<span class="cnt">4</span></button>
+        <button class="td-pill off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#00c4cc;"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14 0 18-3-4-3-14.5 0-18z"/></svg>TikTok<span class="cnt">2</span></button>
+        <button class="td-pill">+2</button>
+        <div style="margin-left:auto;display:flex;gap:2px;">
+          <button class="tb-btn" title="Filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg></button>
+          <button class="tb-btn" title="Manage providers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h9M18 8h2M4 16h2M11 16h9"/><circle cx="15.5" cy="8" r="2.5"/><circle cx="8" cy="16" r="2.5"/></svg></button>
+        </div>
+      </div>
+      <div class="list-head"><span>Name</span><span>Provider</span><span>Method</span><span>Status</span><span style="text-align:right;">Time</span></div>
+      <div class="req-list-js">
+        <div class="req-row" data-status="200" data-domain="3p" data-method="POST"><span class="name">google-analytics.com/g/collect?v=2&tid=G-AB12CD</span><span class="prov">GA4</span><span class="meth">POST</span><span class="code ok">200</span><span class="time">14:02:11.204</span></div>
+        <div class="req-row" data-status="200" data-domain="1p" data-method="POST"><span class="name">shop.cz/api/cart/update</span><span class="prov">First-party</span><span class="meth">POST</span><span class="code ok">200</span><span class="time">14:02:10.981</span></div>
+        <div class="req-row" data-status="500" data-domain="3p" data-method="GET"><span class="name">consent.api/verify?site=shopcz</span><span class="prov">Consent</span><span class="meth">GET</span><span class="code err">500</span><span class="time">14:02:10.415</span></div>
+        <div class="req-row" data-status="200" data-domain="3p" data-method="POST"><span class="name">facebook.com/tr/?id=9931&ev=PageView</span><span class="prov">Meta</span><span class="meth">POST</span><span class="code ok">200</span><span class="time">14:02:10.222</span></div>
+        <div class="req-row" data-status="200" data-domain="3p" data-method="GET"><span class="name">assets.adobedtm.com/launch-EN3f2.js</span><span class="prov">Adobe</span><span class="meth">GET</span><span class="code ok">200</span><span class="time">14:02:09.887</span></div>
+        <div class="req-row" data-status="200" data-domain="1p" data-method="GET"><span class="name">shop.cz/product/nova-kolekce</span><span class="prov">Navigation</span><span class="meth">GET</span><span class="code ok">200</span><span class="time">14:02:09.100</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ VARIANT A — OVERFLOW-FIRST ═══════════ -->
+  <section class="variant" id="variant-a">
+    <div class="td-panel">
+      <div class="tb-row" style="border-bottom:1px solid var(--td-border-subtle); justify-content:space-between;">
+        <div class="td-tabs">
+          <button class="td-tab active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9h6l3 6 4-12 3 6h4"/></svg><span class="tab-label">Network</span><span class="tb-badge">24</span></button>
+          <button class="td-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span class="tab-label">DataLayer</span><span class="tb-badge">7</span></button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button class="status-pill" data-status-toggle title="Click to pause (Space)"><span class="dot"></span><svg class="ic-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg><span class="sp-label">Live</span></button>
+          <button class="tb-btn" title="Clear (Backspace)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"/></svg></button>
+          <div class="kebab-wrap">
+            <button class="tb-btn" data-kebab title="More actions"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+            <div class="kebab-menu">
+              <button class="km-item" data-toast="Export → uloží JSON (per-view)"><span>⤓</span> <span>Export as JSON</span><span class="kb">E</span></button>
+              <button class="km-item" data-toast="Adobe Environment → otevře env popover"><span style="color:var(--td-green)">●</span> <span>Environment: <b>PROD</b></span></button>
+              <button class="km-item" data-toast="Cookie Consent → otevře consent panel"><span>🍪</span> <span>Cookie consent</span></button>
+              <div class="km-sep"></div>
+              <button class="km-item" data-toast="Theme → přepne dark/light"><span>☀️</span> <span>Theme</span></button>
+              <button class="km-item" data-toast="Settings → otevře settings drawer"><span>⚙</span> <span>Settings</span><span class="kb">Ctrl+,</span></button>
+              <button class="km-item" data-toast="About TagDragon"><span>ⓘ</span> <span>About</span></button>
+              <div class="km-sep"></div>
+              <button class="km-item" data-toast="Reload page → RELOAD_INSPECTED_TAB"><span>⟳</span> <span>Reload page</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tb-row" style="border-bottom:1px solid var(--td-border-subtle);">
+        <div class="td-filter" style="flex:.8;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input placeholder="Filter… (/)">
+        </div>
+        <div class="chips">
+          <button class="chip" data-chip="err"><span class="cdot" style="background:var(--td-red)"></span>Errors <span class="new">NEW</span></button>
+          <button class="chip" data-chip="onsite"><span class="cdot" style="background:var(--td-blue)"></span>On-site <span class="new">NEW</span></button>
+          <button class="chip" data-chip="post"><span class="cdot" style="background:var(--td-purple)"></span>POST <span class="new">NEW</span></button>
+        </div>
+        <div class="td-vmodes">
+          <button class="td-vmode active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="vm-label">Stream</span></button>
+          <button class="td-vmode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span class="vm-label">Grouped</span></button>
+          <button class="td-vmode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17v5M9 4h6l1 7 3 3H5l3-3z"/></svg><span class="vm-label">Pinned</span><span class="tb-badge">2</span></button>
+          <button class="td-vmode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.3 9 5.2M2.7 7l9.3 5.4L21.3 7M2.7 12l9.3 5.4L21.3 12M2.7 17l9.3 5.4L21.3 17"/></svg><span class="vm-label">Stack</span></button>
+        </div>
+      </div>
+      <div class="td-pills">
+        <button class="td-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#e37400;"><path d="M4 4h16v5H4zM4 13h6v7H4zM14 13h6v7h-6z"/></svg>GA4<span class="cnt">12</span></button>
+        <button class="td-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#0866ff;"><circle cx="14" cy="9" r="5"/><path d="M11 13v8l3-2 3 2v-8"/></svg>Meta<span class="cnt">5</span></button>
+        <button class="td-pill off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#eb1000;"><path d="M12 2 2 19h20z"/><path d="M12 9v5m0 3v.01"/></svg>Adobe<span class="cnt">4</span></button>
+        <button class="td-pill">+2</button>
+        <button class="td-pill" style="margin-left:auto;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg>Filter</button>
+      </div>
+      <div class="paused-banner"><svg viewBox="0 0 24 24" fill="currentColor" style="width:11px;height:11px;"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg> Capture paused — klikni na pill nebo stiskni Space</div>
+      <div class="list-head"><span>Name</span><span>Provider</span><span>Method</span><span>Status</span><span style="text-align:right;">Time</span></div>
+      <div class="req-list-js">
+        <div class="req-row" data-status="200" data-domain="3p" data-method="POST"><span class="name">google-analytics.com/g/collect?v=2&tid=G-AB12CD</span><span class="prov">GA4</span><span class="meth">POST</span><span class="code ok">200</span><span class="time">14:02:11.204</span></div>
+        <div class="req-row" data-status="200" data-domain="1p" data-method="POST"><span class="name">shop.cz/api/cart/update</span><span class="prov">First-party</span><span class="meth">POST</span><span class="code ok">200</span><span class="time">14:02:10.981</span></div>
+        <div class="req-row" data-status="500" data-domain="3p" data-method="GET"><span class="name">consent.api/verify?site=shopcz</span><span class="prov">Consent</span><span class="meth">GET</span><span class="code err">500</span><span class="time">14:02:10.415</span></div>
+        <div class="req-row" data-status="200" data-domain="3p" data-method="POST"><span class="name">facebook.com/tr/?id=9931&ev=PageView</span><span class="prov">Meta</span><span class="meth">POST</span><span class="code ok">200</span><span class="time">14:02:10.222</span></div>
+        <div class="req-row" data-status="200" data-domain="3p" data-method="GET"><span class="name">assets.adobedtm.com/launch-EN3f2.js</span><span class="prov">Adobe</span><span class="meth">GET</span><span class="code ok">200</span><span class="time">14:02:09.887</span></div>
+        <div class="req-row" data-status="200" data-domain="1p" data-method="GET"><span class="name">shop.cz/product/nova-kolekce</span><span class="prov">Navigation</span><span class="meth">GET</span><span class="code ok">200</span><span class="time">14:02:09.100</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ VARIANT B — LABELED ZONES ═══════════ -->
+  <section class="variant" id="variant-b">
+    <div class="td-panel">
+      <div class="tb-row" style="border-bottom:1px solid var(--td-border-subtle); justify-content:space-between;">
+        <div class="td-tabs">
+          <button class="td-tab active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9h6l3 6 4-12 3 6h4"/></svg><span class="tab-label">Network</span><span class="tb-badge">24</span></button>
+          <button class="td-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span class="tab-label">DataLayer</span><span class="tb-badge">7</span></button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="cluster tinted" title="Session">
+            <button class="status-pill" data-status-toggle style="border:none;background:none;height:18px;padding:0 6px;"><span class="dot"></span><svg class="ic-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg><span class="sp-label">Live</span></button>
+            <div class="tb-sep" style="height:14px;"></div>
+            <button class="tb-btn" title="Export (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button>
+            <button class="tb-btn" title="Clear (Backspace)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"/></svg></button>
+          </div>
+          <div class="cluster tinted" title="Site">
+            <button class="td-env" style="border:none;background:none;padding:0 4px;"><span class="dot"></span><b>PROD</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+            <button class="tb-btn" title="Cookie Consent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v.01M9 10v.01M15 10v.01M10 14v.01M14 15v.01"/></svg></button>
+          </div>
+          <div class="cluster tinted" title="Config">
+            <button class="tb-btn" title="Toggle light/dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+            <button class="tb-btn" title="Settings (Ctrl+,)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+            <button class="tb-btn" title="About TagDragon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4"/><path d="M12 17h.01"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="tb-row" style="border-bottom:1px solid var(--td-border-subtle);">
+        <div class="td-filter">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input placeholder="Filter… (/, E, Space for shortcuts)">
+        </div>
+        <div class="td-vmodes">
+          <button class="td-vmode active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="vm-label">Stream</span></button>
+          <button class="td-vmode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span class="vm-label">Grouped</span></button>
+          <button class="td-vmode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17v5M9 4h6l1 7 3 3H5l3-3z"/></svg><span class="vm-label">Pinned</span><span class="tb-badge">2</span></button>
+          <button class="td-vmode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.3 9 5.2M2.7 7l9.3 5.4L21.3 7M2.7 12l9.3 5.4L21.3 12M2.7 17l9.3 5.4L21.3 17"/></svg><span class="vm-label">Stack</span></button>
+        </div>
+      </div>
+      <div class="td-pills">
+        <button class="td-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#e37400;"><path d="M4 4h16v5H4zM4 13h6v7H4zM14 13h6v7h-6z"/></svg>GA4<span class="cnt">12</span></button>
+        <button class="td-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#0866ff;"><circle cx="14" cy="9" r="5"/><path d="M11 13v8l3-2 3 2v-8"/></svg>Meta<span class="cnt">5</span></button>
+        <button class="td-pill off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#eb1000;"><path d="M12 2 2 19h20z"/><path d="M12 9v5m0 3v.01"/></svg>Adobe<span class="cnt">4</span></button>
+        <button class="td-pill">+2</button>
+        <button class="td-pill" style="margin-left:auto;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg>Filter</button>
+      </div>
+      <div class="paused-banner"><svg viewBox="0 0 24 24" fill="currentColor" style="width:11px;height:11px;"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg> Capture paused — klikni na pill nebo stiskni Space</div>
+      <div class="list-head"><span>Name</span><span>Provider</span><span>Method</span><span>Status</span><span style="text-align:right;">Time</span></div>
+      <div class="req-list-js">
+        <div class="req-row" data-status="200" data-domain="3p" data-method="POST"><span class="name">google-analytics.com/g/collect?v=2&tid=G-AB12CD</span><span class="prov">GA4</span><span class="meth">POST</span><span class="code ok">200</span><span class="time">14:02:11.204</span></div>
+        <div class="req-row" data-status="200" data-domain="1p" data-method="POST"><span class="name">shop.cz/api/cart/update</span><span class="prov">First-party</span><span class="meth">POST</span><span class="code ok">200</span><span class="time">14:02:10.981</span></div>
+        <div class="req-row" data-status="500" data-domain="3p" data-method="GET"><span class="name">consent.api/verify?site=shopcz</span><span class="prov">Consent</span><span class="meth">GET</span><span class="code err">500</span><span class="time">14:02:10.415</span></div>
+        <div class="req-row" data-status="200" data-domain="3p" data-method="POST"><span class="name">facebook.com/tr/?id=9931&ev=PageView</span><span class="prov">Meta</span><span class="meth">POST</span><span class="code ok">200</span><span class="time">14:02:10.222</span></div>
+        <div class="req-row" data-status="200" data-domain="3p" data-method="GET"><span class="name">assets.adobedtm.com/launch-EN3f2.js</span><span class="prov">Adobe</span><span class="meth">GET</span><span class="code ok">200</span><span class="time">14:02:09.887</span></div>
+        <div class="req-row" data-status="200" data-domain="1p" data-method="GET"><span class="name">shop.cz/product/nova-kolekce</span><span class="prov">Navigation</span><span class="meth">GET</span><span class="code ok">200</span><span class="time">14:02:09.100</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ VARIANT C — SEMANTIC CLUSTERS (doporučeno) ═══════════ -->
+  <section class="variant" id="variant-c">
+    <div class="td-panel">
+      <div class="tb-row" style="border-bottom:1px solid var(--td-border-subtle); justify-content:space-between;">
+        <div class="td-tabs">
+          <button class="td-tab active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9h6l3 6 4-12 3 6h4"/></svg><span class="tab-label">Network</span><span class="tb-badge">24</span></button>
+          <button class="td-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span class="tab-label">DataLayer</span><span class="tb-badge">7</span></button>
+        </div>
+        <div style="display:flex;align-items:center;gap:7px;">
+          <div class="cluster tinted">
+            <button class="td-env" data-toast="Adobe env popover (DEV/STAGING/PROD)" style="border:none;background:none;padding:0 4px 0 3px;"><span class="dot"></span><b class="env-label">PROD</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+            <button class="tb-btn" data-toast="Cookie consent panel" title="Cookie consent" style="width:20px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v.01M9 10v.01M15 10v.01M10 14v.01M14 15v.01"/></svg></button>
+          </div>
+          <div class="cluster">
+            <button class="status-pill" data-status-toggle title="Click to pause (Space)"><span class="dot"></span><svg class="ic-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg><span class="sp-label">Live</span></button>
+            <button class="tb-btn" data-toast="Export as JSON (per-view)" title="Export (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button>
+            <button class="tb-btn" data-toast="Clear (per-tab)" title="Clear (Backspace)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"/></svg></button>
+          </div>
+          <div class="kebab-wrap">
+            <button class="tb-btn" data-kebab title="Theme, settings & more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg></button>
+            <div class="kebab-menu">
+              <button class="km-item" data-theme-toggle-dark><span>🌙</span><span>Dark theme</span><span class="chk" data-chk-dark>✓</span></button>
+              <button class="km-item" data-theme-toggle-light><span>☀️</span><span>Light theme</span><span class="chk" data-chk-light style="visibility:hidden;">✓</span></button>
+              <div class="km-sep"></div>
+              <button class="km-item" data-toast="Settings drawer (theme + about se stěhují jako taby)"><span>⚙</span><span>Settings</span><span class="kb">Ctrl+,</span></button>
+              <button class="km-item" data-toast="About TagDragon"><span>ⓘ</span><span>About</span></button>
+              <div class="km-sep"></div>
+              <button class="km-item" data-toast="Reload page (RELOAD_INSPECTED_TAB)"><span>⟳</span><span>Reload page</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tb-row" style="border-bottom:1px solid var(--td-border-subtle);">
+        <div class="td-filter" style="flex:.75;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input placeholder="Filter… (/)">
+        </div>
+        <div class="chips">
+          <button class="chip" data-chip="err"><span class="cdot" style="background:var(--td-red)"></span>Errors <span class="new">NEW</span></button>
+          <button class="chip" data-chip="onsite"><span class="cdot" style="background:var(--td-blue)"></span>On-site <span class="new">NEW</span></button>
+          <button class="chip" data-chip="post"><span class="cdot" style="background:var(--td-purple)"></span>POST <span class="new">NEW</span></button>
+        </div>
+        <div class="star-wrap">
+          <button class="tb-btn" data-star title="Filter presets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.9 6.4 20l1.3-6.2L3 9.5l6.3-.7z"/></svg></button>
+          <div class="star-menu">
+            <button class="km-item" data-toast="Preset: po deployi — zobrazí jen chyby 3rd-party"><span>⚠</span> <span>Post-deploy check</span></button>
+            <button class="km-item" data-toast="Preset: e-commerce kroky (view_item→add→purchase)"><span>🛒</span> <span>Ecom funnel</span></button>
+            <div class="km-sep"></div>
+            <button class="km-item" data-toast="Uloží aktuální kombinaci chips + text filtru"><span>＋</span> <span>Save current filters…</span></button>
+          </div>
+        </div>
+        <div class="td-vmodes">
+          <button class="td-vmode active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="vm-label">Stream</span></button>
+          <button class="td-vmode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span class="vm-label">Grouped</span></button>
+          <button class="td-vmode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17v5M9 4h6l1 7 3 3H5l3-3z"/></svg><span class="vm-label">Pinned</span><span class="tb-badge">2</span></button>
+          <button class="td-vmode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.3 9 5.2M2.7 7l9.3 5.4L21.3 7M2.7 12l9.3 5.4L21.3 12M2.7 17l9.3 5.4L21.3 17"/></svg><span class="vm-label">Stack</span></button>
+        </div>
+      </div>
+      <div class="td-pills">
+        <button class="td-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#e37400;"><path d="M4 4h16v5H4zM4 13h6v7H4zM14 13h6v7h-6z"/></svg>GA4<span class="cnt">12</span></button>
+        <button class="td-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#0866ff;"><circle cx="14" cy="9" r="5"/><path d="M11 13v8l3-2 3 2v-8"/></svg>Meta<span class="cnt">5</span></button>
+        <button class="td-pill off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#eb1000;"><path d="M12 2 2 19h20z"/><path d="M12 9v5m0 3v.01"/></svg>Adobe<span class="cnt">4</span></button>
+        <button class="td-pill off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#00c4cc;"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14 0 18-3-4-3-14.5 0-18z"/></svg>TikTok<span class="cnt">2</span></button>
+        <button class="td-pill">+2</button>
+        <button class="td-pill" data-toast="Provider filter popover (merged: Filter + Manage)" style="margin-left:auto;color:var(--td-accent);border-color:var(--td-accent);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg>Filter <span class="cnt" style="color:var(--td-accent);">1</span></button>
+      </div>
+      <div class="paused-banner"><svg viewBox="0 0 24 24" fill="currentColor" style="width:11px;height:11px;"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg> Capture paused — klikni na pill nebo stiskni Space</div>
+      <div class="list-head"><span>Name</span><span>Provider</span><span>Method</span><span>Status</span><span style="text-align:right;">Time</span></div>
+      <div class="req-list-js">
+        <div class="req-row" data-status="200" data-domain="3p" data-method="POST"><span class="name">google-analytics.com/g/collect?v=2&tid=G-AB12CD</span><span class="prov">GA4</span><span class="meth">POST</span><span class="code ok">200</span><span class="time">14:02:11.204</span></div>
+        <div class="req-row" data-status="200" data-domain="1p" data-method="POST"><span class="name">shop.cz/api/cart/update</span><span class="prov">First-party</span><span class="meth">POST</span><span class="code ok">200</span><span class="time">14:02:10.981</span></div>
+        <div class="req-row" data-status="500" data-domain="3p" data-method="GET"><span class="name">consent.api/verify?site=shopcz</span><span class="prov">Consent</span><span class="meth">GET</span><span class="code err">500</span><span class="time">14:02:10.415</span></div>
+        <div class="req-row" data-status="200" data-domain="3p" data-method="POST"><span class="name">facebook.com/tr/?id=9931&ev=PageView</span><span class="prov">Meta</span><span class="meth">POST</span><span class="code ok">200</span><span class="time">14:02:10.222</span></div>
+        <div class="req-row" data-status="200" data-domain="3p" data-method="GET"><span class="name">assets.adobedtm.com/launch-EN3f2.js</span><span class="prov">Adobe</span><span class="meth">GET</span><span class="code ok">200</span><span class="time">14:02:09.887</span></div>
+        <div class="req-row" data-status="200" data-domain="1p" data-method="GET"><span class="name">shop.cz/product/nova-kolekce</span><span class="prov">Navigation</span><span class="meth">GET</span><span class="code ok">200</span><span class="time">14:02:09.100</span></div>
+      </div>
+      <div class="empty-hint" data-empty style="display:none;">Žádné requesty neodpovídají filtru.</div>
+    </div>
+  </section>
+
+</div>
+</main>
+
+<div id="toast"></div>
+
+<script>
+  // ─── Variant switching ───
+  const legends = {
+    current: '<b>0 · Současný stav</b> — věrná reprodukce. 📍 Zapni „Annotace" v hlavičce pro přehled 4 problémů.',
+    a: '<b>A · Overflow-first</b> — vpravo jen status + clear + kebab ⋮ (vše ostatní v menu). DevTools orthodoxy, ale Adobe env skrytý za klikem.',
+    b: '<b>B · Labeled zones</b> — vše viditelné ve 3 vyplněných clusterech (SESSION / SITE / CONFIG). Transparentní, ale Row 1 zůstává plná — při 380px se nevejde.',
+    c: '<b>C · Semantic clusters (doporučeno)</b> — merged status pill [● Live]↔[⏸ Paused] = klikací toggle. Site cluster + kebab. Chips + presety v Row 2. Row 3: merged Filter. Zkus šířku 380!'
+  };
+  const tabs = document.querySelectorAll('.variant-tab');
+  const legend = document.getElementById('variant-legend');
+  const note = document.getElementById('mock-note');
+  function switchVariant(v) {
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.variant === v));
+    document.querySelectorAll('.variant').forEach(s => s.classList.toggle('active', s.id === 'variant-' + v));
+    legend.innerHTML = legends[v];
+    note.innerHTML = v === 'current'
+      ? '<b>Toto je dnešní stav.</b> Porovnej s variantou C →'
+      : '<b>Interakce:</b> klikni na status pill (pause/resume) · chips filtrují seznam · kebab ⋮ otevře menu · ⭐ presety · přepni šířku na 380/500 pro degradaci.';
+  }
+  tabs.forEach(t => t.addEventListener('click', () => switchVariant(t.dataset.variant)));
+  legend.innerHTML = legends.c;
+
+  // ─── Status pill toggle (pause/resume) ───
+  document.querySelectorAll('[data-status-toggle]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const frame = btn.closest('.panel-frame');
+      const paused = frame.classList.toggle('paused');
+      document.querySelectorAll('.status-pill').forEach(p => {
+        p.classList.toggle('paused', paused);
+        const lbl = p.querySelector('.sp-label');
+        if (lbl) lbl.textContent = paused ? 'Paused' : 'Live';
+      });
+      toast(paused ? 'Capture paused (Space)' : 'Live capture resumed (Space)');
+    });
+  });
+
+  // ─── Chips filter (fake rows) ───
+  document.querySelectorAll('[data-chip]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      chip.classList.toggle('on');
+      applyChipFilters(chip.closest('.panel-frame'));
+    });
+  });
+  function applyChipFilters(frame) {
+    const on = [...frame.querySelectorAll('.chip.on')].map(c => c.dataset.chip);
+    const rows = frame.querySelectorAll('.req-row');
+    let visible = 0;
+    rows.forEach(r => {
+      let show = true;
+      if (on.includes('err')) show = show && r.dataset.status !== '200';
+      if (on.includes('onsite')) show = show && r.dataset.domain === '1p';
+      if (on.includes('post')) show = show && r.dataset.method === 'POST';
+      r.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+    const empty = frame.querySelector('[data-empty]');
+    if (empty) empty.style.display = visible === 0 ? '' : 'none';
+  }
+
+  // ─── Kebab / star menus ───
+  function closeAllMenus() {
+    document.querySelectorAll('.kebab-wrap.open').forEach(w => w.classList.remove('open'));
+    document.querySelectorAll('.star-menu').forEach(m => m.style.display = 'none');
+  }
+  document.querySelectorAll('[data-kebab]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const w = btn.closest('.kebab-wrap');
+      const wasOpen = w.classList.contains('open');
+      closeAllMenus();
+      if (!wasOpen) w.classList.add('open');
+    });
+  });
+  document.querySelectorAll('[data-star]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const w = btn.closest('.star-wrap');
+      const m = w.querySelector('.star-menu');
+      const wasOpen = m.style.display === 'block';
+      closeAllMenus();
+      if (!wasOpen) m.style.display = 'block';
+    });
+  });
+  document.addEventListener('click', closeAllMenus);
+
+  // ─── Toast ───
+  let toastTimer;
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+  document.querySelectorAll('[data-toast]').forEach(el => {
+    el.addEventListener('click', e => { e.stopPropagation(); closeAllMenus(); toast(el.dataset.toast); });
+  });
+
+  // ─── Theme ───
+  function setMockTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    document.getElementById('btn-mocktheme').textContent = theme === 'dark' ? '☀️ Light' : '🌙 Dark';
+    const d = document.querySelector('[data-chk-dark]'), l = document.querySelector('[data-chk-light]');
+    if (d) d.style.visibility = theme === 'dark' ? 'visible' : 'hidden';
+    if (l) l.style.visibility = theme === 'light' ? 'visible' : 'hidden';
+  }
+  document.getElementById('btn-mocktheme').addEventListener('click', () =>
+    setMockTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+  document.querySelectorAll('[data-theme-toggle-dark]').forEach(el =>
+    el.addEventListener('click', () => { setMockTheme('dark'); toast('Theme: dark'); }));
+  document.querySelectorAll('[data-theme-toggle-light]').forEach(el =>
+    el.addEventListener('click', () => { setMockTheme('light'); toast('Theme: light'); }));
+
+  // ─── Width presets ───
+  const frame = document.getElementById('panel-frame');
+  document.querySelectorAll('.w-preset').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.w-preset').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      frame.style.setProperty('--frame-w', btn.dataset.w);
+      frame.style.maxWidth = btn.dataset.w;
+    });
+  });
+
+  // ─── Annotace toggle ───
+  document.getElementById('btn-anno').addEventListener('click', function () {
+    this.classList.toggle('on');
+    document.body.classList.toggle('hide-anno');
+  });
+
+  // ─── View modes ───
+  document.querySelectorAll('.td-vmode').forEach(btn => {
+    btn.addEventListener('click', () => {
+      btn.closest('.td-vmodes').querySelectorAll('.td-vmode').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      toast('View mode: ' + (btn.querySelector('.vm-label')?.textContent || btn.title || '?'));
+    });
+  });
+</script>
+</body>
+</html>

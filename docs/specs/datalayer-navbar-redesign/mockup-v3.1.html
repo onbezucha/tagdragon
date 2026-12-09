@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="cs" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TagDragon — DL Navbar v3.1 · Complete Contextual (final)</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --page-bg: #0e0d0c; --page-panel: #17150f; --page-border: #2a251c;
+    --page-text: #e8e0d4; --page-text2: #9a8d7c; --accent: #f59e0b;
+  }
+  html[data-theme="light"] {
+    --page-bg: #f3ece0; --page-panel: #fffbf5; --page-border: #ddd0bc;
+    --page-text: #1f2937; --page-text2: #6b7280; --accent: #92400e;
+  }
+  body { background: var(--page-bg); color: var(--page-text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 13px; line-height: 1.5; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 20px 24px 60px; }
+  header.top { position: sticky; top: 0; z-index: 100; background: var(--page-panel); border-bottom: 1px solid var(--page-border); padding: 12px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  header.top .t { font-weight: 700; font-size: 15px; }
+  header.top .t small { color: var(--page-text2); font-weight: 400; }
+  header.top button { border: 1px solid var(--page-border); background: none; color: var(--page-text); padding: 5px 12px; border-radius: 6px; cursor: pointer; font: inherit; font-size: 12px; }
+  header.top button:hover { border-color: var(--accent); color: var(--accent); }
+  header.top .ro { margin-left: auto; }
+  h2.sec { font-size: 18px; font-weight: 700; margin: 34px 0 4px; padding-top: 18px; border-top: 1px solid var(--page-border); }
+  h2.sec:first-of-type { border-top: none; margin-top: 8px; padding-top: 0; }
+  .lead { color: var(--page-text2); font-size: 13.5px; max-width: 900px; margin-bottom: 18px; }
+  .lead b { color: var(--page-text); }
+  .lead .new { color: var(--td-green, #3ecf8e); font-weight: 700; }
+
+  .tdframe {
+    --td-bg-0: #141210; --td-bg-1: #1a1816; --td-bg-2: #221f1c; --td-bg-3: #2a2622;
+    --td-bg-hover: #2e2925; --td-sel: rgba(245,158,11,.10);
+    --td-border: rgba(251,191,36,.13); --td-border-subtle: rgba(251,191,36,.07); --td-border-strong: rgba(245,158,11,.3);
+    --td-text-0: #f5f0e8; --td-text-1: #b8a89a; --td-text-2: #7a6b5c; --td-text-3: #4d4339;
+    --td-accent: #f59e0b; --td-accent-muted: rgba(245,158,11,.15);
+    --td-green: #3ecf8e; --td-red: #ef5350; --td-yellow: #fbbf24; --td-purple: #ab47bc; --td-blue: #60a5fa;
+    background: var(--td-bg-1); color: var(--td-text-0);
+    border: 1px solid var(--page-border); border-radius: 12px; overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0,0,0,.35); font-size: 12.5px;
+  }
+  html[data-theme="light"] .tdframe {
+    --td-bg-0: #fef7ed; --td-bg-1: #fffbf5; --td-bg-2: #fff8ee; --td-bg-3: #fef3e2;
+    --td-bg-hover: #fdf0d5; --td-sel: rgba(146,64,14,.09);
+    --td-border: rgba(194,65,12,.16); --td-border-subtle: rgba(194,65,12,.08); --td-border-strong: rgba(232,113,10,.3);
+    --td-text-0: #1f2937; --td-text-1: #4b5563; --td-text-2: #6b7280; --td-text-3: #9ca3af;
+    --td-accent: #92400e; --td-accent-muted: rgba(146,64,14,.12);
+    --td-green: #059669; --td-red: #dc2626; --td-yellow: #d97706; --td-purple: #7c3aed; --td-blue: #2563eb;
+  }
+
+  /* Row 1 */
+  .grow { display: flex; align-items: center; height: 34px; padding: 0 10px; gap: 7px; border-bottom: 1px solid var(--td-border-subtle); position: relative; }
+  .tabs { display: flex; gap: 2px; }
+  .tab { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; background: none; border: none; border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0; font: inherit; font-size: 12.5px; font-weight: 500; color: var(--td-text-1); cursor: pointer; white-space: nowrap; }
+  .tab svg { width: 13px; height: 13px; }
+  .tab:hover { background: var(--td-bg-2); color: var(--td-text-0); }
+  .tab.on { color: var(--td-accent); font-weight: 600; border-bottom-color: var(--td-accent); }
+  .bdg { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 16px; padding: 0 5px; border-radius: 8px; font-size: 10px; font-weight: 600; font-family: ui-monospace, monospace; background: var(--td-bg-2); color: var(--td-text-1); border: 1px solid var(--td-border); }
+  .tab.on .bdg { background: var(--td-accent); color: #fff; border-color: var(--td-accent); }
+  .bdg.warn { background: rgba(239,83,80,.14); color: var(--td-red); border-color: rgba(239,83,80,.4); }
+  .spacer { flex: 1; }
+  .gsep { width: 1px; height: 16px; background: var(--td-border); flex-shrink: 0; }
+  .live-pill { display: inline-flex; align-items: center; gap: 6px; height: 23px; padding: 0 10px 0 8px; border-radius: 12px; border: 1px solid var(--td-border); background: var(--td-bg-2); font: inherit; font-size: 11.5px; font-weight: 600; color: var(--td-green); cursor: pointer; white-space: nowrap; transition: all 150ms; }
+  .live-pill:hover { border-color: var(--td-green); }
+  .live-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--td-green); box-shadow: 0 0 6px rgba(62,207,142,.7); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .5; } }
+  .live-pill .ic { display: none; width: 11px; height: 11px; }
+  .live-pill.paused { color: var(--td-yellow); border-color: rgba(251,191,36,.4); background: rgba(251,191,36,.08); }
+  .live-pill.paused .dot { display: none; }
+  .live-pill.paused .ic { display: block; color: var(--td-yellow); }
+  /* READ-ONLY režim pilulky */
+  .live-pill.readonly { color: var(--td-blue); border-color: rgba(96,165,250,.4); background: rgba(96,165,250,.08); }
+  .live-pill.readonly .dot, .live-pill.readonly .ic { display: none; }
+  .live-pill.readonly .ic-book { display: block; color: var(--td-blue); width: 11px; height: 11px; }
+  .live-pill .ic-book { display: none; }
+  .ico-btn { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 6px; border: none; background: none; color: var(--td-text-1); cursor: pointer; }
+  .ico-btn:hover { background: var(--td-bg-2); color: var(--td-accent); }
+  .ico-btn svg { width: 14px; height: 14px; }
+  .env-pill { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 11px; border: 1px solid var(--td-border); background: var(--td-bg-2); font: inherit; font-size: 11px; font-weight: 600; color: var(--td-text-1); cursor: pointer; white-space: nowrap; }
+  .env-pill:hover { background: var(--td-bg-hover); color: var(--td-text-0); }
+  .env-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--td-green); }
+  .env-pill svg { width: 11px; height: 11px; opacity: .6; }
+
+  /* Row 2 */
+  .vhead { display: flex; align-items: center; height: 36px; padding: 0 10px; gap: 8px; border-bottom: 1px solid var(--td-border-subtle); background: var(--td-bg-0); }
+  .fbox { display: flex; align-items: center; gap: 6px; flex: 0 1 240px; min-width: 150px; background: var(--td-bg-1); border: 1px solid var(--td-border); border-radius: 7px; padding: 0 8px; height: 25px; }
+  .fbox:focus-within { border-color: var(--td-accent); }
+  .fbox svg { width: 12px; height: 12px; color: var(--td-text-2); flex-shrink: 0; }
+  .fbox .hist { border: none; background: none; color: var(--td-text-2); cursor: pointer; padding: 2px; border-radius: 3px; display: inline-flex; }
+  .fbox .hist:hover { color: var(--td-accent); background: var(--td-bg-2); }
+  .fbox input { flex: 1; min-width: 0; background: none; border: none; outline: none; color: var(--td-text-0); font: inherit; font-size: 12px; }
+  .fbox input::placeholder { color: var(--td-text-3); }
+  .chips { display: flex; align-items: center; gap: 5px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 11px; background: transparent; border: 1px solid var(--td-border); font: inherit; font-size: 11px; font-weight: 500; color: var(--td-text-1); cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: all 100ms; }
+  .chip:hover { border-color: var(--td-text-3); color: var(--td-text-0); }
+  .chip.on { background: var(--td-accent-muted); border-color: var(--td-accent); color: var(--td-accent); font-weight: 600; }
+  .chip .cdot { width: 6px; height: 6px; border-radius: 50%; }
+  .chip .cnt { font-family: ui-monospace, monospace; font-size: 9.5px; color: var(--td-text-2); }
+  .chip.on .cnt { color: inherit; opacity: .85; }
+  .chip svg { width: 11px; height: 11px; }
+  .vhead .acts { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+  .act-btn { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border: none; border-radius: 6px; background: none; color: var(--td-text-1); font: inherit; font-size: 11.5px; cursor: pointer; white-space: nowrap; position: relative; }
+  .act-btn:hover { background: var(--td-bg-2); color: var(--td-accent); }
+  .act-btn svg { width: 12px; height: 12px; }
+
+  /* Row 3 */
+  .prow3 { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-bottom: 1px solid var(--td-border-subtle); overflow: hidden; }
+  .spill { display: inline-flex; align-items: center; gap: 5px; height: 21px; padding: 0 9px; border-radius: 11px; background: var(--td-bg-2); border: 1px solid var(--td-border); font-size: 10.5px; font-weight: 500; color: var(--td-text-1); cursor: pointer; white-space: nowrap; flex-shrink: 0; font-family: inherit; }
+  .spill:hover { background: var(--td-bg-3); color: var(--td-text-0); }
+  .spill.off { opacity: .4; }
+  .spill .cnt { font-family: ui-monospace, monospace; font-size: 9px; color: var(--td-text-2); }
+  .prow3 .lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--td-text-3); flex-shrink: 0; }
+  .prow3 .hint3 { font-size: 10px; color: var(--td-text-3); }
+
+  /* Body */
+  .body { display: grid; grid-template-columns: minmax(360px, 1fr) 8px minmax(430px, 1.12fr); }
+  .plist { min-height: 300px; }
+  .dlrow { display: flex; border-bottom: 1px solid var(--td-border-subtle); font-size: 12px; cursor: pointer; }
+  .dlrow:hover { background: var(--td-bg-2); }
+  .dlrow.off { display: none; }
+  .dlrow.sel { background: var(--td-sel); box-shadow: inset 2px 0 0 var(--td-accent); }
+  .stripe { width: 3px; flex-shrink: 0; }
+  .dlrow[data-src="gtm"] .stripe { background: var(--td-blue); }
+  .dlrow[data-src="teal"] .stripe { background: var(--td-purple); }
+  .dlrow[data-src="adobe"] .stripe { background: var(--td-red); }
+  .dlrow[data-src="w3c"] .stripe { background: var(--td-text-3); }
+  .dlrow[data-src="custom"] .stripe { background: var(--td-yellow); }
+  .rmain { flex: 1; min-width: 0; padding: 5px 12px 4px 9px; }
+  .rtop { display: flex; align-items: center; gap: 7px; }
+  .sbad { font-size: 9px; font-weight: 700; letter-spacing: .4px; padding: 1px 5px; border-radius: 4px; border: 1px solid currentColor; flex-shrink: 0; opacity: .9; }
+  .dlrow[data-src="gtm"] .sbad { color: var(--td-blue); }
+  .dlrow[data-src="teal"] .sbad { color: var(--td-purple); }
+  .dlrow[data-src="adobe"] .sbad { color: var(--td-red); }
+  .dlrow[data-src="w3c"] .sbad { color: var(--td-text-2); }
+  .dlrow[data-src="custom"] .sbad { color: var(--td-yellow); }
+  .ev { font-family: ui-monospace, monospace; font-weight: 600; font-size: 12px; }
+  .idx { color: var(--td-text-3); font-size: 10px; font-family: ui-monospace, monospace; }
+  .iss { font-size: 9.5px; font-weight: 700; font-family: ui-monospace, monospace; padding: 0.5px 5px; border-radius: 8px; flex-shrink: 0; }
+  .iss.err { color: var(--td-red); background: rgba(239,83,80,.13); }
+  .iss.wr { color: var(--td-yellow); background: rgba(251,191,36,.11); }
+  .eco { font-size: 10px; font-weight: 600; color: var(--td-purple); flex-shrink: 0; }
+  .piib { font-size: 9px; font-weight: 700; color: var(--td-text-2); border: 1px solid var(--td-border); border-radius: 4px; padding: 0.5px 4px; flex-shrink: 0; letter-spacing: .3px; }
+  .pt { margin-left: auto; color: var(--td-text-2); font-size: 10.5px; font-family: ui-monospace, monospace; flex-shrink: 0; }
+  .rm { margin-top: 1.5px; color: var(--td-text-2); font-size: 11px; font-family: ui-monospace, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rm .k { color: var(--td-text-1); }
+  .pempty { padding: 12px; text-align: center; color: var(--td-text-3); font-size: 12px; display: none; }
+  .split { background: var(--td-bg-0); display: flex; align-items: center; justify-content: center; }
+  .split span { display: flex; flex-direction: column; gap: 3px; }
+  .split i { width: 3px; height: 3px; border-radius: 50%; background: var(--td-text-3); }
+
+  /* Detail */
+  .dcol { min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--td-border-subtle); }
+  .dhead { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border-bottom: 1px solid var(--td-border-subtle); flex-shrink: 0; }
+  .dhead .sbad { font-size: 9.5px; padding: 1.5px 6px; }
+  .dhead .dev { font-family: ui-monospace, monospace; font-weight: 700; font-size: 13px; }
+  .dhead .didx, .dhead .dtime { color: var(--td-text-3); font-size: 10.5px; font-family: ui-monospace, monospace; }
+  .dtabs { display: flex; gap: 2px; padding: 0 8px; height: 32px; align-items: stretch; border-bottom: 1px solid var(--td-border-subtle); flex-shrink: 0; }
+  .dtab { display: inline-flex; align-items: center; gap: 5px; padding: 0 12px; background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; font: inherit; font-size: 12px; font-weight: 500; color: var(--td-text-2); cursor: pointer; }
+  .dtab:hover { color: var(--td-text-0); }
+  .dtab.on { color: var(--td-accent); font-weight: 600; border-bottom-color: var(--td-accent); }
+  .dtab .cnt2 { font-family: ui-monospace, monospace; font-size: 9.5px; background: var(--td-bg-2); border: 1px solid var(--td-border); border-radius: 7px; padding: 0 5px; color: var(--td-text-2); }
+  .dbody { overflow-y: auto; max-height: 460px; }
+  .dpane { display: none; } .dpane.on { display: block; }
+  .dsec { padding: 10px 12px; border-bottom: 1px solid var(--td-border-subtle); }
+  .dsec h5 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--td-text-3); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .dsec h5 .r { margin-left: auto; font-weight: 600; letter-spacing: 0; text-transform: none; font-size: 10.5px; }
+  .dsec h5 .r.err { color: var(--td-red); } .dsec h5 .r.ok { color: var(--td-green); }
+  .rule { display: flex; align-items: flex-start; gap: 8px; padding: 5px 8px; border-radius: 6px; font-size: 11.5px; margin-bottom: 3px; line-height: 1.4; }
+  .rule.err { background: rgba(239,83,80,.08); } .rule.wr { background: rgba(251,191,36,.07); }
+  .rule .ic { font-weight: 700; flex-shrink: 0; }
+  .rule.err .ic { color: var(--td-red); } .rule.wr .ic { color: var(--td-yellow); } .rule.ok .ic { color: var(--td-green); }
+  .rule .code { font-family: ui-monospace, monospace; font-weight: 700; font-size: 10px; color: var(--td-text-1); background: var(--td-bg-2); border-radius: 4px; padding: 1px 5px; flex-shrink: 0; margin-top: 1px; }
+  .rule .msg { color: var(--td-text-2); } .rule .msg b { color: var(--td-text-0); }
+  .corr { display: flex; align-items: center; gap: 8px; padding: 6px 9px; border: 1px solid var(--td-border); border-radius: 7px; margin-bottom: 6px; font-size: 11px; cursor: pointer; }
+  .corr:hover { border-color: var(--td-border-strong); background: var(--td-bg-2); }
+  .corr .m { font-weight: 700; font-size: 9.5px; color: var(--td-text-2); background: var(--td-bg-2); border-radius: 4px; padding: 1px 5px; flex-shrink: 0; }
+  .corr .u { font-family: ui-monospace, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--td-text-0); flex: 1; min-width: 0; }
+  .corr .st { color: var(--td-green); font-weight: 700; font-family: ui-monospace, monospace; font-size: 10px; flex-shrink: 0; }
+  .corr .go { color: var(--td-accent); font-weight: 600; white-space: nowrap; font-size: 10.5px; flex-shrink: 0; }
+  .ecochips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .ecochip { display: inline-flex; gap: 5px; align-items: baseline; padding: 3px 10px; border-radius: 9px; background: var(--td-bg-2); border: 1px solid var(--td-border); font-size: 11px; color: var(--td-text-2); }
+  .ecochip b { color: var(--td-text-0); font-family: ui-monospace, monospace; font-weight: 600; }
+  .ecochip.miss b { color: var(--td-red); }
+  .kv { display: grid; grid-template-columns: minmax(170px, 1fr) 1fr; gap: 1px 14px; font-family: ui-monospace, monospace; font-size: 11px; padding: 3px 8px; border-radius: 4px; }
+  .kv:hover { background: var(--td-bg-2); }
+  .kv .k { color: var(--td-text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kv .v { color: var(--td-text-0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kv .v.s { color: var(--td-green); } .kv .v.n { color: var(--td-blue); }
+  .kv .v.miss { color: var(--td-red); font-style: italic; }
+  .kv .v.mask { color: var(--td-text-3); } .kv .v.bool { color: var(--td-yellow); }
+  .cpill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 9px; font-size: 10.5px; font-weight: 600; border: 1px solid; }
+  .cpill.granted { color: var(--td-green); border-color: rgba(62,207,142,.35); background: rgba(62,207,142,.07); }
+  .cpill.denied { color: var(--td-red); border-color: rgba(239,83,80,.35); background: rgba(239,83,80,.07); }
+  .chgrid { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chchip { display: inline-flex; gap: 6px; align-items: baseline; font-family: ui-monospace, monospace; font-size: 10.5px; padding: 2px 8px; border-radius: 6px; background: rgba(96,165,250,.08); border: 1px solid rgba(96,165,250,.3); }
+  .chchip .k { color: var(--td-blue); } .chchip .delta { color: var(--td-text-2); font-size: 9.5px; }
+
+  /* Status bar */
+  .sbar { display: flex; align-items: center; height: 26px; padding: 0 12px; gap: 9px; border-top: 1px solid var(--td-border-subtle); font-size: 11.5px; color: var(--td-text-2); background: var(--td-bg-0); flex-shrink: 0; }
+  .sbar .v { color: var(--td-text-1); font-family: ui-monospace, monospace; }
+  .sbar .sep { color: var(--td-text-3); }
+  .sbar .warn { color: var(--td-red); font-weight: 600; }
+  .sbar .ec { color: var(--td-purple); font-weight: 600; }
+  .sbar .src { color: var(--td-blue); font-weight: 600; }
+  .sbar .ts-btn { border: 1px solid var(--td-border); background: var(--td-bg-2); color: var(--td-text-1); font: inherit; font-size: 10px; font-weight: 600; border-radius: 5px; padding: 1px 7px; cursor: pointer; }
+  .sbar .hint { margin-left: auto; color: var(--td-text-3); font-size: 10.5px; }
+
+  .paused-strip, .ro-strip { display: none; align-items: center; gap: 7px; padding: 4px 12px; font-size: 11.5px; font-weight: 600; }
+  .paused-strip { background: rgba(251,191,36,.09); border-bottom: 1px solid rgba(251,191,36,.3); color: var(--td-yellow); }
+  .ro-strip { background: rgba(96,165,250,.09); border-bottom: 1px solid rgba(96,165,250,.3); color: var(--td-blue); }
+  .tdframe.paused .paused-strip { display: flex; }
+  .tdframe.paused .dlrow { opacity: .5; }
+  .tdframe.readonly .ro-strip { display: flex; }
+  .tdframe.readonly .dlrow { opacity: .75; }
+  .tdframe.readonly .live-pill:not(.readonly) { display: none; }
+
+  /* Export menu (demo) */
+  .exp-wrap { position: relative; }
+  .exp-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 50; min-width: 160px; background: var(--td-bg-3); border: 1px solid var(--td-border-strong); border-radius: 8px; padding: 4px; display: none; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+  .exp-wrap.open .exp-menu { display: block; }
+  .exp-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 9px; background: none; border: none; border-radius: 5px; color: var(--td-text-0); font-size: 12px; cursor: pointer; font-family: inherit; text-align: left; }
+  .exp-item:hover { background: var(--td-bg-hover); }
+  .exp-item .kb { margin-left: auto; font-size: 10px; color: var(--td-text-3); font-family: ui-monospace, monospace; }
+
+  /* Piny + karty */
+  .panelwrap { position: relative; }
+  .pin { position: absolute; z-index: 30; width: 19px; height: 19px; border-radius: 50%; background: var(--td-red); color: #fff; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px var(--td-bg-1); pointer-events: none; }
+  .pin.g { background: var(--td-green); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 10px; margin-top: 16px; }
+  .acard { background: var(--page-panel); border: 1px solid var(--page-border); border-radius: 10px; padding: 11px 13px; display: flex; gap: 10px; align-items: flex-start; }
+  .acard .n { flex-shrink: 0; width: 21px; height: 21px; border-radius: 50%; background: var(--td-red); color: #fff; font-size: 11.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+  .acard.g .n { background: var(--td-green); }
+  .acard h4 { font-size: 12.5px; font-weight: 700; margin-bottom: 2px; }
+  .acard p { font-size: 12px; color: var(--page-text2); line-height: 1.45; }
+  .acard p b { color: var(--page-text); }
+  .acard p code { font-family: ui-monospace, monospace; font-size: 10.5px; background: var(--td-bg-2); padding: 0 4px; border-radius: 3px; }
+
+  /* Úzký panel preview */
+  .narrow-row { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; margin-top: 10px; }
+  .narrow-col { flex: 0 1 480px; }
+  .narrow-col h4 { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .narrow-col .why { font-size: 12px; color: var(--page-text2); margin-top: 9px; line-height: 1.5; }
+  .narrow-col .why b { color: var(--page-text); }
+  .mini { font-size: 11px; max-width: 480px; }
+  .mini .grow { height: 30px; padding: 0 8px; gap: 5px; }
+  .mini .tab { font-size: 11px; padding: 3px 8px; }
+  .mini .vhead { height: 32px; padding: 0 8px; gap: 5px; }
+  .mini .fbox { flex: 0 1 120px; min-width: 90px; height: 22px; }
+  .mini .chip { height: 20px; padding: 0 7px; font-size: 10px; }
+  .mini .chip .clabel { display: none; }
+  .mini .act-btn span.albl { display: none; }
+  .mini .prow3 { height: 26px; }
+  .mini .spill { height: 18px; padding: 0 7px; font-size: 9.5px; }
+  .mini .dlrow { font-size: 10.5px; }
+  .mini .rm { display: none; }
+  .mini .sbar { height: 24px; font-size: 10px; padding: 0 8px; }
+  .mini .dcol { display: none; }
+  .mini .body { grid-template-columns: 1fr; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="t">🐉 TagDragon — DL Navbar v3.1 <small>· final — všechna rozhodnutí zapracována</small></div>
+  <button class="ro" id="roBtn">📖 Simulovat read-only</button>
+  <button id="themeBtn">☀️ Light</button>
+</header>
+
+<div class="wrap">
+
+  <h2 class="sec">v3.1 = v3 + 5 potvrzených doplňků</h2>
+  <p class="lead">
+    Tvé 9 rozhodnutí je zapracované: <span class="new">①</span> Live+Pause pilulka (potvrzeno),
+    <span class="new">②</span> <b>5 chips</b> — přibyl <b>PII</b> (vyžaduje novou detekci <code>pii-detect.ts</code>),
+    <span class="new">③</span> source pilulky = klik toggle,
+    <span class="new">④</span> <b>search-in-history</b> (ikona hodin ve filtru — hledá fulltext ve všech pushích bufferu),
+    <span class="new">⑤</span> badge = errors+warnings,
+    <span class="new">⑥</span> <b>Fired by přesunut pod Validation</b> (QA workflow: „je rozbitý?" → „odkud přišel?"),
+    <span class="new">⑦</span> <b>read-only = pilulka</b> (📖 místo Live, banner zaniká — vyzkoušej tlačítko v hlavičce),
+    <span class="new">⑧</span> Export = menu JSON / CSV v DL kontextu (klikni na Export).
+  </p>
+
+  <div class="panelwrap">
+    <div class="tdframe" id="panel" style="position:relative;">
+      <span class="pin" style="top:8px; right:262px;">1</span>
+      <span class="pin" style="top:45px; left:296px;">2</span>
+      <span class="pin g" style="top:81px; left:230px;">3</span>
+      <span class="pin g" style="top:333px; right:41%;">4</span>
+      <span class="pin" style="bottom:130px; right:36%;">5</span>
+      <span class="pin" style="bottom:8px; left:38%;">6</span>
+
+      <!-- ROW 1 -->
+      <div class="grow">
+        <div class="tabs">
+          <button class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9h6l3 6 4-12 3 6h4"/></svg>Network <span class="bdg">24</span></button>
+          <button class="tab on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>DataLayer <span class="bdg">7</span><span class="bdg warn">⚠2</span></button>
+        </div>
+        <div class="spacer"></div>
+        <button class="live-pill" id="livePill" title="Live capture — klik = pauza (Space)">
+          <span class="dot"></span>
+          <svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+          <svg class="ic-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span id="pillLabel">Live</span>
+        </button>
+        <div class="gsep"></div>
+        <button class="ico-btn" title="Clear (Backspace)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"/></svg></button>
+        <div class="exp-wrap" id="expWrap">
+          <button class="ico-btn" id="expBtn" title="Export — formáty v DL kontextu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button>
+          <div class="exp-menu">
+            <button class="exp-item">⤓ <span>Export as JSON</span><span class="kb">E</span></button>
+            <button class="exp-item">⤓ <span>Export as CSV</span></button>
+          </div>
+        </div>
+        <div class="gsep"></div>
+        <button class="env-pill" title="Adobe environment — klik = env popover"><span class="dot"></span> PROD <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+        <button class="ico-btn" title="Cookie Consent — klik = consent panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v.01M9 10v.01M15 10v.01M10 14v.01M14 15v.01"/></svg></button>
+        <div class="gsep"></div>
+        <button class="ico-btn" title="Toggle light/dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+        <button class="ico-btn" title="Settings (Ctrl+,)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3m-8.4-2.6a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+        <button class="ico-btn" title="About TagDragon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4"/><path d="M12 17h.01"/></svg></button>
+      </div>
+
+      <!-- ROW 2: 5 chips + history search -->
+      <div class="vhead">
+        <div class="fbox">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input placeholder="Filter… (event:, key:, val:)">
+          <button class="hist" id="histBtn" title="Search in history — fulltext přes všechny pushy v bufferu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></button>
+        </div>
+        <div class="chips">
+          <button class="chip" data-f="issues"><span class="cdot" style="background:var(--td-red)"></span>Issues <span class="cnt">3</span></button>
+          <button class="chip" data-f="ecom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="21" r="1.5"/><circle cx="19" cy="21" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.6L23 7H6"/></svg>E-commerce <span class="cnt">2</span></button>
+          <button class="chip" data-f="consent"><span class="cdot" style="background:var(--td-blue)"></span>Consent <span class="cnt">1</span></button>
+          <button class="chip" data-f="changed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 3v6h6"/></svg>Changed <span class="cnt">3</span></button>
+          <button class="chip" data-f="pii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>PII <span class="cnt">1</span></button>
+        </div>
+        <div class="acts">
+          <button class="act-btn" title="DataLayer filters popover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg>Filters</button>
+          <button class="act-btn" title="Save session"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>Save</button>
+        </div>
+      </div>
+
+      <!-- ROW 3 -->
+      <div class="prow3">
+        <span class="lbl">Sources</span>
+        <button class="spill" data-src-pill="gtm" style="color:var(--td-blue);border-color:rgba(96,165,250,.35);">GTM <span class="cnt">3</span></button>
+        <button class="spill" data-src-pill="teal" style="color:var(--td-purple);border-color:rgba(171,71,188,.35);">TEAL <span class="cnt">1</span></button>
+        <button class="spill" data-src-pill="adobe" style="color:var(--td-red);border-color:rgba(239,83,80,.35);">ADOBE <span class="cnt">1</span></button>
+        <button class="spill" data-src-pill="w3c">W3C <span class="cnt">1</span></button>
+        <button class="spill" data-src-pill="custom" style="color:var(--td-yellow);border-color:rgba(251,191,36,.35);">CUSTOM <span class="cnt">1</span></button>
+        <div class="spacer"></div>
+        <span class="hint3">klik = skrýt / zobrazit zdroj</span>
+      </div>
+
+      <div class="paused-strip">⏸ Capture paused — klik na pilulku nebo Space</div>
+      <div class="ro-strip">📖 Read-only — viewing saved session · live capture off · Exit →</div>
+
+      <div class="body">
+        <div class="plist" id="plist">
+          <div class="dlrow" data-src="gtm" data-issues="0" data-ecom="0" data-consent="0" data-changed="0" data-pii="0">
+            <span class="stripe"></span>
+            <div class="rmain">
+              <div class="rtop"><span class="sbad">GTM</span><span class="ev">page_view</span><span class="idx">#12</span><span class="pt">14:02:11.2</span></div>
+              <div class="rm"><span class="k">page_location:</span> /product/nova-kolekce · <span class="k">page_type:</span> product</div>
+            </div>
+          </div>
+          <div class="dlrow" data-src="gtm" data-issues="1" data-ecom="0" data-consent="0" data-changed="1" data-pii="0">
+            <span class="stripe"></span>
+            <div class="rmain">
+              <div class="rtop"><span class="sbad">GTM</span><span class="ev">view_item</span><span class="idx">#13</span><span class="iss wr">⚠1</span><span class="pt">14:02:15.3</span></div>
+              <div class="rm"><span class="k">items[0].item_id:</span> SKU-8841 · ⚠ missing item_list_id</div>
+            </div>
+          </div>
+          <div class="dlrow" data-src="gtm" data-issues="0" data-ecom="1" data-consent="0" data-changed="1" data-pii="0">
+            <span class="stripe"></span>
+            <div class="rmain">
+              <div class="rtop"><span class="sbad">GTM</span><span class="ev">add_to_cart</span><span class="idx">#14</span><span class="eco">🛒</span><span class="pt">14:02:38.9</span></div>
+              <div class="rm"><span class="k">value:</span> 1290 CZK · <span class="k">items:</span> 1</div>
+            </div>
+          </div>
+          <div class="dlrow" data-src="teal" data-issues="1" data-ecom="0" data-consent="0" data-changed="0" data-pii="1">
+            <span class="stripe"></span>
+            <div class="rmain">
+              <div class="rtop"><span class="sbad">TEAL</span><span class="ev">user_data</span><span class="idx">#15</span><span class="iss err">✗2</span><span class="piib">PII</span><span class="pt">14:03:02.1</span></div>
+              <div class="rm">✗ missing email hash · ✗ user_id ≠ GA4 · <span class="k">user.email:</span> masked</div>
+            </div>
+          </div>
+          <div class="dlrow sel" data-src="adobe" data-issues="1" data-ecom="1" data-consent="0" data-changed="1" data-pii="1">
+            <span class="stripe"></span>
+            <div class="rmain">
+              <div class="rtop"><span class="sbad">ADOBE</span><span class="ev">purchase</span><span class="idx">#16</span><span class="iss err">✗1</span><span class="eco">🛒 ecom</span><span class="piib">PII</span><span class="pt">14:03:44.7</span></div>
+              <div class="rm">✗ missing transaction_id · <span class="k">user.email:</span> masked</div>
+            </div>
+          </div>
+          <div class="dlrow" data-src="custom" data-issues="0" data-ecom="0" data-consent="1" data-changed="0" data-pii="0">
+            <span class="stripe"></span>
+            <div class="rmain">
+              <div class="rtop"><span class="sbad">CUSTOM</span><span class="ev">consent_update</span><span class="idx">#17</span><span class="pt">14:03:45.0</span></div>
+              <div class="rm"><span class="k">analytics_storage:</span> granted · <span class="k">ad_storage:</span> denied</div>
+            </div>
+          </div>
+          <div class="dlrow" data-src="w3c" data-issues="0" data-ecom="0" data-consent="0" data-changed="0" data-pii="0">
+            <span class="stripe"></span>
+            <div class="rmain">
+              <div class="rtop"><span class="sbad">W3C</span><span class="ev">page.data</span><span class="idx">#18</span><span class="pt">14:03:46.2</span></div>
+              <div class="rm"><span class="k">page.category.primary</span> = "eshop" · digitalData bridge</div>
+            </div>
+          </div>
+          <div class="pempty">Žádné pushy neodpovídají aktivním filtrům</div>
+        </div>
+
+        <div class="split"><span><i></i><i></i><i></i></span></div>
+
+        <div class="dcol">
+          <div class="dhead">
+            <span class="sbad" style="color:var(--td-red);">ADOBE</span>
+            <span class="dev">purchase</span><span class="didx">#16</span><span class="dtime">14:03:44.7</span>
+            <div class="spacer"></div>
+            <button class="ico-btn" title="Close (Esc)" style="width:22px;height:22px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+          </div>
+          <div class="dtabs">
+            <button class="dtab on" data-dpane="overview">Overview</button>
+            <button class="dtab" data-dpane="network">Network <span class="cnt2">2</span></button>
+          </div>
+          <div class="dbody">
+            <div class="dpane on" id="dpane-overview">
+              <div class="dsec">
+                <h5>Validation <span class="r err">✗ 1 error · ⚠ 1 warning · ✓ 5 passed</span></h5>
+                <div class="rule err"><span class="ic">✗</span><span class="code">ECOM-TX-REQ</span><span class="msg">Purchase requires <b>ecommerce.transaction_id</b> — missing.</span></div>
+                <div class="rule wr"><span class="ic">⚠</span><span class="code">GA4-CUR</span><span class="msg"><b>ecommerce.currency</b> missing — fallback <b>CZK</b>.</span></div>
+                <div class="rule ok" style="color:var(--td-text-3);"><span class="ic">✓</span><span class="msg">value, items[0].item_id, item_name, price, scope — passed</span></div>
+              </div>
+              <div class="dsec">
+                <h5>Fired by · correlated requests <span class="r ok">2</span></h5>
+                <div class="corr"><span class="m">GA4</span><span class="u">google-analytics.com/g/collect?v=2&en=purchase…</span><span class="st">200</span><span class="go">View →</span></div>
+                <div class="corr"><span class="m">1P</span><span class="u">shop.cz/api/order/confirm</span><span class="st">200</span><span class="go">View →</span></div>
+              </div>
+              <div class="dsec">
+                <h5>E-commerce <span style="color:var(--td-purple);">🛒 purchase</span></h5>
+                <div class="ecochips">
+                  <span class="ecochip">value <b>1290 CZK</b></span>
+                  <span class="ecochip">items <b>1</b></span>
+                  <span class="ecochip miss">transaction_id <b>— missing</b></span>
+                  <span class="ecochip">coupon <b>—</b></span>
+                </div>
+              </div>
+              <div class="dsec">
+                <h5>Parameters <span class="r" style="color:var(--td-text-3);">PII masked</span></h5>
+                <div class="kv"><span class="k">event</span><span class="v s">"purchase"</span></div>
+                <div class="kv"><span class="k">ecommerce.currency</span><span class="v miss">undefined</span></div>
+                <div class="kv"><span class="k">ecommerce.transaction_id</span><span class="v miss">undefined</span></div>
+                <div class="kv"><span class="k">ecommerce.value</span><span class="v n">1290</span></div>
+                <div class="kv"><span class="k">ecommerce.items[0].item_id</span><span class="v s">"SKU-8841"</span></div>
+                <div class="kv"><span class="k">user.email</span><span class="v mask">"jan•••@••••.cz" (masked · PII)</span></div>
+                <div class="kv"><span class="k">user.type</span><span class="v s">"returning"</span></div>
+                <div class="kv"><span class="k">consent.ad_storage</span><span class="v bool">"denied"</span></div>
+              </div>
+              <div class="dsec">
+                <h5>Consent state <span class="r" style="color:var(--td-text-3);">CMP: custom</span></h5>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <span class="cpill granted">✓ analytics</span>
+                  <span class="cpill denied">✕ ads</span>
+                  <span class="cpill granted">✓ personalization</span>
+                </div>
+              </div>
+              <div class="dsec" style="border-bottom:none;">
+                <h5>Changed vs previous push <span class="r" style="color:var(--td-text-3);">2 keys</span></h5>
+                <div class="chgrid">
+                  <span class="chchip"><span class="k">ecommerce.value</span><span class="delta">— → 1290</span></span>
+                  <span class="chchip"><span class="k">ecommerce.items[0]</span><span class="delta">added</span></span>
+                </div>
+              </div>
+            </div>
+            <div class="dpane" id="dpane-network">
+              <div class="dsec" style="border-bottom:none;">
+                <h5>Requests correlated to this push <span class="r" style="color:var(--td-text-3);">2</span></h5>
+                <div class="corr"><span class="m">POST</span><span class="u">google-analytics.com/g/collect?v=2&en=purchase…</span><span class="st">200</span><span class="go">14:03:44.9</span></div>
+                <div class="corr"><span class="m">POST</span><span class="u">shop.cz/api/order/confirm</span><span class="st">200</span><span class="go">14:03:44.6</span></div>
+                <p style="font-size:11px;color:var(--td-text-3);margin-top:8px;">Klik = přepne Network tab a vybere request (gotoNetworkRequest). Datový zdroj: <code>correlation.ts:findCorrelatedRequests()</code>.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sbar">
+        <span><span class="v">7</span> pushes</span><span class="sep">·</span>
+        <span class="warn">⚠ 3 issues</span><span class="sep">·</span>
+        <span class="ec">2 e-commerce</span><span class="sep">·</span>
+        <span class="src">5 sources</span>
+        <button class="ts-btn" title="Timestamp format">Abs</button>
+        <span class="hint">Backspace clear · / filter · ↑↓ navigate · Esc close</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="acard"><span class="n">1</span><div><h4>Live/Pause pilulka (potvrzeno)</h4><p>Klik = pauza, stav viditelný. V read-only režimu se pilulka <b>přemění na 📖 session pill</b> — vyzkoušej tlačítko <b>Simulovat read-only</b> v hlavičce. Žlutý banner zaniká.</p></div></div>
+    <div class="acard g"><span class="n">2</span><div><h4>5 chips vč. PII</h4><p><b>Issues · E-commerce · Consent · Changed · PII</b>. PII chip potřebuje novou detekci (<code>pii-detect.ts</code>: klíče email/phone/name/user_id/address → flag na pushu při příjmu). Klikni — filtrují.</p></div></div>
+    <div class="acard g"><span class="n">3</span><div><h4>Source pilulky = toggle</h4><p>Klik na GTM skryje GTM pushy (paralela hide-provider v Network). Nezávislé na textovém filtru — nový <code>hiddenDlSources</code> set, nesahá do <code>dlFilterSource</code>.</p></div></div>
+    <div class="acard g"><span class="n">4</span><div><h4>Fired by pod Validation</h4><p>QA workflow: „je rozbitý?" → „odkud přišel?". Zdroj dat existuje: <code>correlation.ts:findCorrelatedRequests()</code>. Klik = Network tab + výběr requestu.</p></div></div>
+    <div class="acard"><span class="n">5</span><div><h4>Search-in-history (Phase 1)</h4><p>Ikonka hodin ve filtru = fulltext dialog přes <b>všechny pushy v bufferu</b> (vč. odfiltrovaných). Pozor: <b>ne</b> obnova prune-nutých pushů — ty jsou fyzicky smazané z paměti (to by vyžadovalo separátní historii = Phase 2 kandidát).</p></div></div>
+    <div class="acard"><span class="n">6</span><div><h4>Export menu + badge</h4><p>Export ikona v DL kontextu = <b>JSON / CSV</b> menu (CSV: řádek = push). Tab badge <b>⚠2 = errors+warnings</b>, status bar souhlasí. Badge ⚠ viditelný i z Network tabu.</p></div></div>
+  </div>
+
+  <!-- Úzký panel -->
+  <h2 class="sec" style="font-size:15px;">Degradace při úzkém panelu (~500px)</h2>
+  <div class="narrow-row">
+    <div class="narrow-col">
+      <h4>Stejný navbar @ 500px</h4>
+      <div class="tdframe mini">
+        <div class="grow">
+          <div class="tabs">
+            <button class="tab on" style="cursor:default;">Net 24</button>
+            <button class="tab" style="cursor:default;">DL 7 <span class="bdg warn" style="min-width:15px;height:14px;font-size:9px;">2</span></button>
+          </div>
+          <div class="spacer"></div>
+          <span class="live-pill" style="height:20px;font-size:10.5px;padding:0 7px;"><span class="dot" style="width:5px;height:5px;"></span></span>
+          <span style="opacity:.5;">🗑 ⤓ · ●PROD 🍪 ☀ ⚙ ⓘ</span>
+        </div>
+        <div class="vhead">
+          <div class="fbox"><input placeholder="Filter…" style="font-size:10px;"></div>
+          <div class="chips">
+            <button class="chip on"><span class="cdot" style="background:var(--td-red)"></span><span class="cnt">3</span></button>
+            <button class="chip"><span class="clabel" style="display:none;"></span><span class="cnt">2</span></button>
+            <button class="chip"><span class="cdot" style="background:var(--td-blue)"></span><span class="cnt">1</span></button>
+            <button class="chip"><span class="cnt">3</span></button>
+            <button class="chip"><span class="cnt">1</span></button>
+          </div>
+          <button class="act-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg></button>
+        </div>
+        <div class="prow3">
+          <span class="lbl">Src</span>
+          <span class="spill">GTM 3</span><span class="spill">TEAL 1</span><span class="spill off">ADOBE 1</span><span class="spill">+2</span>
+        </div>
+        <div class="dlrow"><span class="stripe" style="background:var(--td-blue)"></span><div class="rmain"><div class="rtop"><span class="sbad">GTM</span><span class="ev">page_view</span><span class="pt">14:02:11</span></div></div></div>
+        <div class="dlrow"><span class="stripe" style="background:var(--td-red)"></span><div class="rmain"><div class="rtop"><span class="sbad">ADOBE</span><span class="ev">purchase</span><span class="iss err">✗1</span><span class="eco">🛒</span><span class="pt">14:03:44</span></div></div></div>
+        <div class="sbar"><span><span class="v">7</span> · <span class="warn">⚠3</span> · <span class="ec">2</span> · <span class="src">5</span></span><span class="hint">Abs</span></div>
+      </div>
+      <div class="why">
+        Pravidla degradace: <b>&lt;620px</b> chips ztrácejí textové labely (zůstává ikona/barva+počet), act-btn labely skryté.
+        <b>&lt;500px</b> Live pill ztrácí text (jen dot), source pilulky se collapse do „+N", meta řádek pushů skrytý.
+        <b>&lt;400px</b> tab labely → ikony. Žádný horizontal scroll.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+document.getElementById('themeBtn').addEventListener('click', function () {
+  const html = document.documentElement;
+  const light = html.dataset.theme === 'light';
+  html.dataset.theme = light ? 'dark' : 'light';
+  this.textContent = light ? '☀️ Light' : '🌙 Dark';
+});
+const pill = document.getElementById('livePill');
+const panel = document.getElementById('panel');
+const pillLabel = document.getElementById('pillLabel');
+pill.addEventListener('click', () => {
+  if (panel.classList.contains('readonly')) return;
+  const paused = pill.classList.toggle('paused');
+  panel.classList.toggle('paused', paused);
+  pillLabel.textContent = paused ? 'Paused' : 'Live';
+});
+const roBtn = document.getElementById('roBtn');
+roBtn.addEventListener('click', () => {
+  const ro = panel.classList.toggle('readonly');
+  pill.classList.toggle('readonly', ro);
+  pillLabel.textContent = ro ? 'Q4 · shop.cz' : 'Live';
+  roBtn.textContent = ro ? '↩ Zpět na Live' : '📖 Simulovat read-only';
+});
+const chips = document.querySelectorAll('.chip[data-f]');
+const rows = document.querySelectorAll('#plist .dlrow');
+chips.forEach(ch => ch.addEventListener('click', () => { ch.classList.toggle('on'); apply(); }));
+function apply() {
+  const active = [...chips].filter(c => c.classList.contains('on')).map(c => c.dataset.f);
+  const srcOff = [...document.querySelectorAll('.spill.off')].map(p => p.dataset.srcPill);
+  let visible = 0;
+  rows.forEach(r => {
+    const okChip = active.length === 0 || active.some(f => r.dataset[f] === '1');
+    const okSrc = srcOff.length === 0 || !srcOff.includes(r.dataset.src);
+    const show = okChip && okSrc;
+    r.classList.toggle('off', !show);
+    if (show) visible++;
+  });
+  document.querySelector('#plist .pempty').style.display = visible === 0 ? 'block' : 'none';
+}
+document.querySelectorAll('.spill').forEach(p => p.addEventListener('click', () => { p.classList.toggle('off'); apply(); }));
+document.querySelectorAll('.dtab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.dtab').forEach(x => x.classList.remove('on'));
+  document.querySelectorAll('.dpane').forEach(x => x.classList.remove('on'));
+  t.classList.add('on');
+  document.getElementById('dpane-' + t.dataset.dpane).classList.add('on');
+}));
+rows.forEach(r => r.addEventListener('click', () => { rows.forEach(x => x.classList.remove('sel')); r.classList.add('sel'); }));
+const expWrap = document.getElementById('expWrap');
+document.getElementById('expBtn').addEventListener('click', (e) => { e.stopPropagation(); expWrap.classList.toggle('open'); });
+document.addEventListener('click', () => expWrap.classList.remove('open'));
+</script>
+</body>
+</html>

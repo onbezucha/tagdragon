@@ -343,7 +343,7 @@ vi.mock('@/panel/components/provider-filter', () => ({
   closeProviderFilter: mockPopoverFns.closeProviderFilter,
 }));
 
-vi.mock('@/panel/components/provider-filter/popover', () => ({
+vi.mock('@/panel/components/provider-filter/drawer', () => ({
   isProviderFilterOpen: mockPopoverFns.isProviderFilterOpen,
   closeProviderFilter: mockPopoverFns.closeProviderFilter,
 }));
@@ -513,7 +513,7 @@ beforeEach(async () => {
     closeProviderFilter: mockPopoverFns.closeProviderFilter,
   }));
 
-  vi.doMock('@/panel/components/provider-filter/popover', () => ({
+  vi.doMock('@/panel/components/provider-filter/drawer', () => ({
     isProviderFilterOpen: mockPopoverFns.isProviderFilterOpen,
     closeProviderFilter: mockPopoverFns.closeProviderFilter,
   }));

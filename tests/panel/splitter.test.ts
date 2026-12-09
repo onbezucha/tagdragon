@@ -297,3 +297,45 @@ describe('initSplitter', () => {
     expect(document.body.style.userSelect).toBe('');
   });
 });
+
+// ─── PROVIDERS DRAWER OFFSET ──────────────────────────────────────────────────
+
+describe('initSplitter — providers drawer gutter', () => {
+  beforeEach(() => {
+    resetMocks();
+    Object.defineProperty(window, 'innerWidth', { writable: true, value: 1200 });
+    mockMain.style.paddingLeft = '250px';
+  });
+
+  afterEach(() => {
+    mockMain.style.paddingLeft = '';
+    simulateMouseup();
+  });
+
+  it('rejects a saved width that would squeeze the detail pane next to the drawer', async () => {
+    mockLoad.mockResolvedValueOnce('900'); // fine for the full window, too wide beside a 250px drawer
+
+    await importSplitter().then((m) => m.initSplitter());
+
+    expect(mockMain.style.gridTemplateColumns).toBe('350px 4px 1fr');
+  });
+
+  it('measures the dragged width from the grid edge, not the window edge', async () => {
+    await importSplitter().then((m) => m.initSplitter());
+
+    simulateMousedown(0);
+    simulateMousemove(650); // 650 - 250px gutter = 400px list
+    simulateMouseup();
+
+    expect(mockMain.style.gridTemplateColumns).toBe('400px 4px 1fr');
+  });
+
+  it('pulls an oversized list back when the window resizes with the drawer open', async () => {
+    await importSplitter().then((m) => m.initSplitter());
+    mockMain.style.gridTemplateColumns = '700px 4px 1fr';
+
+    window.dispatchEvent(new Event('resize'));
+
+    expect(mockMain.style.gridTemplateColumns).toBe('350px 4px 1fr');
+  });
+});

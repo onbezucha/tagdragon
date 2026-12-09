@@ -317,7 +317,6 @@ describe('findTriggeringPush', () => {
       const request = makeRequest('2024-01-01T12:00:01.000Z', 1, undefined, 1000);
       const pushes: DataLayerPush[] = [
         makePush('2024-01-01T12:00:00.000Z', {}, 1, undefined, 'gtm', 0),
-        // @ts-ignore — intentionally test edge case
       ];
       const result = findTriggeringPush(request, pushes);
       expect(result).not.toBeNull();

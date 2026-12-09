@@ -11,7 +11,7 @@ import * as state from './state';
 import * as dlState from './datalayer/state';
 import { isMac } from './utils/platform';
 import { isOpen as isSettingsOpen, closeSettings } from './components/settings-drawer';
-import { isProviderFilterOpen, closeProviderFilter } from './components/provider-filter';
+import { isSessionModalOpen, closeSessionModal } from './session/session-ui';
 import {
   isOpen as isDlFilterPopoverOpen,
   closeDlFilterPopover,
@@ -19,6 +19,7 @@ import {
 import { isOpen as isInfoPopoverOpen, closeInfoPopover } from './components/info-popover';
 import { isConsentOpen, closeConsentPanel } from './components/consent-panel';
 import { isEnvPopoverOpen, closeEnvPopover } from './components/adobe-env-switcher';
+import { isToolbarMenuOpen, closeToolbarMenu } from './components/toolbar-menu';
 
 export interface KeyboardContext {
   getActiveView: () => 'network' | 'datalayer';
@@ -54,12 +55,12 @@ function isInteractiveFocused(): boolean {
  */
 function isAnyPopoverOpen(): boolean {
   return (
-    isProviderFilterOpen() ||
     isDlFilterPopoverOpen() ||
     isInfoPopoverOpen() ||
     isSettingsOpen() ||
     isConsentOpen() ||
-    isEnvPopoverOpen()
+    isEnvPopoverOpen() ||
+    isSessionModalOpen()
   );
 }
 
@@ -115,27 +116,27 @@ export function initKeyboardHandlers(ctx: KeyboardContext): void {
 
     // ── Escape = Close popover → clear search → close detail ──
     if (e.key === 'Escape') {
-      // 1. Close provider filter popover
-      if (isProviderFilterOpen()) {
-        closeProviderFilter();
+      // 0. Close the toolbar overflow menu
+      if (isToolbarMenuOpen()) {
+        closeToolbarMenu();
         return;
       }
-      // 2. Close DL filter popover
+      // 1. Close DL filter popover
       if (isDlFilterPopoverOpen()) {
         closeDlFilterPopover();
         return;
       }
-      // 3. Close info popover
+      // 2. Close info popover
       if (isInfoPopoverOpen()) {
         closeInfoPopover();
         return;
       }
-      // 4. Close consent panel
+      // 3. Close consent panel
       if (isConsentOpen()) {
         closeConsentPanel();
         return;
       }
-      // 5. Close Adobe env popover
+      // 4. Close Adobe env popover
       if (isEnvPopoverOpen()) {
         closeEnvPopover();
         return;
@@ -145,7 +146,12 @@ export function initKeyboardHandlers(ctx: KeyboardContext): void {
         closeSettings();
         return;
       }
-      // 7. Clear network search if focused
+      // 7. Close session modal (Phase 7C)
+      if (isSessionModalOpen()) {
+        closeSessionModal();
+        return;
+      }
+      // 8. Clear network search if focused
       if (document.activeElement === DOM.filterInput) {
         state.setFilterText('');
         if (DOM.filterInput) DOM.filterInput.value = '';

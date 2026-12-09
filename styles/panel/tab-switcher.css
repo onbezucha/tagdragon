@@ -63,7 +63,7 @@
 
 .tab-btn.active .tab-badge {
   background: var(--accent);
-  color: #fff;
+  color: #121110;
   border-color: var(--accent);
 }
 

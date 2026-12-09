@@ -28,19 +28,10 @@ vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
  * Creates: theme-dark, theme-light, btn-theme-toggle buttons
  */
 function setupThemeButtons(): void {
-  // Create theme toggle button
+  // Create theme toggle button (single entry point — navbar-audit/PLAN-2025-11-20)
   const toggleBtn = document.createElement('button');
   toggleBtn.id = 'btn-theme-toggle';
   document.body.appendChild(toggleBtn);
-
-  // Create theme selection buttons
-  const darkBtn = document.createElement('button');
-  darkBtn.id = 'theme-dark';
-  document.body.appendChild(darkBtn);
-
-  const lightBtn = document.createElement('button');
-  lightBtn.id = 'theme-light';
-  document.body.appendChild(lightBtn);
 }
 
 /**
@@ -50,8 +41,6 @@ function setupThemeButtons(): void {
 async function cleanup(): Promise<void> {
   // Remove all theme-related elements
   document.getElementById('btn-theme-toggle')?.remove();
-  document.getElementById('theme-dark')?.remove();
-  document.getElementById('theme-light')?.remove();
 
   // Remove any data-theme attributes
   document.documentElement.removeAttribute('data-theme');
@@ -180,41 +169,9 @@ describe('initTheme / applyTheme', () => {
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
   });
 
-  // ── Active class on theme buttons ────────────────────────────────────────
+  // ── btn-theme-toggle click toggles theme (navbar-audit/PLAN-2025-11-20) ──
 
-  it('updates active class on theme buttons', async () => {
-    mockStorageLocal.get.mockResolvedValueOnce({ rt_theme: 'light' });
-
-    const { initTheme } = await import('@/panel/theme');
-    await initTheme();
-
-    const darkBtn = document.getElementById('theme-dark')!;
-    const lightBtn = document.getElementById('theme-light')!;
-
-    // Light theme → dark button inactive, light button active
-    expect(darkBtn.classList.contains('active')).toBe(false);
-    expect(lightBtn.classList.contains('active')).toBe(true);
-
-    // Reset for dark theme test
-    await vi.resetModules();
-    setupThemeButtons();
-    mockStorageLocal.get.mockClear();
-
-    mockStorageLocal.get.mockResolvedValueOnce({ rt_theme: 'dark' });
-    const { initTheme: initDark } = await import('@/panel/theme');
-    await initDark();
-
-    const darkBtn2 = document.getElementById('theme-dark')!;
-    const lightBtn2 = document.getElementById('theme-light')!;
-
-    // Dark theme → dark button active, light button inactive
-    expect(darkBtn2.classList.contains('active')).toBe(true);
-    expect(lightBtn2.classList.contains('active')).toBe(false);
-  });
-
-  // ── Direct theme button clicks ───────────────────────────────────────────
-
-  it('handles direct theme-dark and theme-light button clicks', async () => {
+  it('btn-theme-toggle click toggles theme', async () => {
     mockStorageLocal.get.mockResolvedValueOnce({});
 
     const { initTheme } = await import('@/panel/theme');
@@ -223,19 +180,69 @@ describe('initTheme / applyTheme', () => {
     // Start with dark (no attribute)
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
 
-    // Click light button directly
-    const lightBtn = document.getElementById('theme-light')!;
-    lightBtn.click();
+    // Click the toolbar toggle
+    const toggleBtn = document.getElementById('btn-theme-toggle')!;
+    toggleBtn.click();
 
     // Should be light
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
 
-    // Click dark button directly
-    const darkBtn = document.getElementById('theme-dark')!;
-    darkBtn.click();
-
-    // Should be dark again
+    // Click again → back to dark
+    toggleBtn.click();
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+  });
+
+  // ── initTheme wires btn-theme-toggle click handler ────────────────────────
+
+  it('initTheme wires btn-theme-toggle click handler', async () => {
+    mockStorageLocal.get.mockResolvedValueOnce({});
+
+    const { initTheme } = await import('@/panel/theme');
+    await initTheme();
+
+    // Before click — dark (no attribute)
+    expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+
+    // After initTheme(), the click handler is bound — simulate it
+    document.getElementById('btn-theme-toggle')?.click();
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+  });
+});
+
+// ─── setTheme() EXPORT (navbar-audit/PLAN-2025-11-20) ──────────────────────
+
+describe('setTheme()', () => {
+  beforeEach(() => {
+    setupThemeButtons();
+  });
+
+  afterEach(async () => {
+    await cleanup();
+  });
+
+  it('setTheme() sets data-theme attribute and persists', async () => {
+    mockStorageLocal.set.mockResolvedValueOnce(undefined);
+
+    const { setTheme } = await import('@/panel/theme');
+    await setTheme('light');
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    expect(mockStorageLocal.set).toHaveBeenCalledWith({ rt_theme: 'light' });
+  });
+
+  it('setTheme("dark") removes data-theme attribute', async () => {
+    mockStorageLocal.set.mockResolvedValueOnce(undefined);
+
+    const { setTheme } = await import('@/panel/theme');
+    // First go to light
+    await setTheme('light');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+
+    // Then back to dark
+    await setTheme('dark');
+    expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+    expect(mockStorageLocal.set).toHaveBeenLastCalledWith({ rt_theme: 'dark' });
   });
 });
 

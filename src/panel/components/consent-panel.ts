@@ -5,6 +5,7 @@ import { DOM } from '../utils/dom';
 import { copyToClipboard, showCopyFeedback } from '../utils/clipboard';
 import { esc } from '../utils/format';
 import { closeAllPopovers, registerPopover } from '../utils/popover-manager';
+import { renderConsentPill } from './status-pills';
 import {
   GET_CONSENT_DATA_SCRIPT,
   ACCEPT_ALL_SCRIPT,
@@ -15,6 +16,8 @@ const STORAGE_KEY = 'rt_consent_override';
 const MAX_APPLY_ATTEMPTS = 6;
 const APPLY_RETRY_MS = 1500; // retry interval between post-navigation attempts
 const FIRST_ATTEMPT_MS = 1000; // delay after navigation before first attempt
+const SUMMARY_POLL_MS = 15000; // keep the status-bar pill fresh while the panel is visible
+const SUMMARY_REFRESH_MS = 2500; // let the CMP initialise before reading the status-bar summary
 
 type ConsentOverride = 'accept_all' | 'reject_all' | null;
 
@@ -89,6 +92,7 @@ function initNavigationListener(): void {
     onNavigated?: { addListener: (cb: () => void) => void };
   };
   (chrome.devtools.network as NetworkWithNavigated).onNavigated?.addListener(() => {
+    setTimeout(refreshConsentSummary, SUMMARY_REFRESH_MS);
     if (!consentOverride) return;
     setTimeout(() => applyOverrideWithRetry(consentOverride), FIRST_ATTEMPT_MS);
   });
@@ -150,6 +154,10 @@ export async function initConsentPanel(): Promise<void> {
 
   // Show current state on init
   renderOverrideBadge();
+  refreshConsentSummary();
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && !isRefreshing) refreshConsentSummary();
+  }, SUMMARY_POLL_MS);
 }
 
 // ─── ACTIONS ──────────────────────────────────────────────────────────────
@@ -320,6 +328,29 @@ function renderOverrideBadge(): void {
 
 // ─── DATA REFRESH ─────────────────────────────────────────────────────────
 
+/** Silently read consent state for the status-bar pill (no popover rendering). */
+function refreshConsentSummary(): void {
+  try {
+    chrome.devtools.inspectedWindow.eval(
+      GET_CONSENT_DATA_SCRIPT,
+      (result: unknown, isException: unknown) => {
+        if (isException || !result) {
+          renderConsentPill(null);
+          return;
+        }
+        try {
+          consentData = JSON.parse(result as string) as ConsentData;
+          renderConsentPill(consentData);
+        } catch {
+          renderConsentPill(null);
+        }
+      }
+    );
+  } catch {
+    renderConsentPill(null);
+  }
+}
+
 function refreshConsentData(): void {
   if (isRefreshing) return;
   isRefreshing = true;
@@ -336,6 +367,7 @@ function refreshConsentData(): void {
       }
       try {
         consentData = JSON.parse(result as string) as ConsentData;
+        renderConsentPill(consentData);
         renderConsentPanel(consentData);
       } catch {
         renderNoData('Cannot process consent data');

@@ -5,6 +5,70 @@ All notable changes to TagDragon will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- Panel redesign: a single 44px toolbar (tabs, search, view modes, Live/pause, Clear, ⋯ menu)
+  replaces the three toolbar rows. Export, Cookie consent, Adobe environment, Delete cookies,
+  Clear all data, theme, Settings and About live in the ⋯ menu (keyboard navigable).
+- Providers moved to a collapsible left drawer with search, HTTP filters and per-provider
+  switches; collapsed it stays as an icon rail with counts and tooltips. State is remembered.
+- Status bar shows live Consent and Adobe environment pills.
+- Compact request detail header; higher-contrast text tokens; readable provider names in the
+  light theme; toolbar collapses to icons on narrow panels.
+
+### Fixed
+- Provider counts were doubled (each request was counted twice).
+- Detail pane Copy URL / cURL / params buttons did nothing.
+- E-commerce reconciliation panel in the DataLayer detail had no styling.
+- Splitter ignored the drawer width and could squeeze the detail pane to a few pixels.
+- Duplicate `id` and broken `aria-controls` on the detail tab panel; dialogs container no
+  longer hidden from assistive tech.
+
+### Removed
+- Legacy Row 3 "systems pills" (module, popover, styles), the unused copy dropdown styles and
+  other dead CSS/DOM getters.
+
+## [1.8.0] - 2026-09-23
+
+Stabilization release — DataLayer tab bug fixes (BUG-1..9), the new Session
+module (Phase 7), and deep-audit polish (docs/specs/stabilization-audit/).
+
+### Added
+- Session module (Phase 7): save the captured dataLayer as a session, browse
+  saved sessions, load them in read-only mode, export JSON / Markdown report /
+  e-commerce CSV / consent audit CSV, delete. E-commerce PII fields are
+  redacted in saved sessions.
+- Save Session button is disabled while there is nothing to save (enables
+  automatically on first captured push).
+- Coverage gate in `npm run test:coverage` + CI step; tests for
+  `escapeHtml`, session CSV exporter, telemetry opt-in, provider priority
+  collisions.
+
+### Fixed
+- DataLayer timeline: O(1) index lookups after prune/clear via a maintained
+  timeline index map (BUG-1).
+- Clear-filters restores the pre-filter state and shows a transient hint (BUG-3).
+- Cached event-name counts evict least-frequent entries instead of random ones
+  when the cache is full (BUG-6).
+- Script tracker polling runs only while Stack View is visible (lazy
+  start/stop lifecycle, BUG-8).
+- Search-as-regex heuristic no longer treats a lone `/` as a regex (requires
+  trailing slash and valid flags, BUG-9).
+- Keyboard shortcuts (`/`, `e`, `t`, `1-5`) no longer fire while the systems
+  overflow ("+N") popover is open.
+- Overlapping session toasts no longer restore a stale message after the
+  sequence ends.
+- Adobe env config reset failures are logged instead of silently swallowed.
+- Network tab CSV export includes the header row again.
+
+### Removed
+- Dead code: `toggleDlSortOrder`, `setCorrelationLookback` (unreachable,
+  test-only), and the unfinished session-compare feature
+  (`compareSessions` + `compare-view.ts`).
+- `src/panel/utils/decoded-copy.ts` renamed to `event-category.ts`
+  (misleading name left over from a removed copy function).
+
 ## [1.7.0] - 2026-07-25
 
 ### Changed

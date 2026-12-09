@@ -20,17 +20,6 @@
   padding: 8px 0;
 }
 
-/* === DL FILTER EVENT SELECT === */
-#dl-filter-event {
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  background: var(--bg-2);
-  color: var(--text-0);
-  font-size: 11px;
-  padding: 2px 4px;
-  cursor: pointer;
-  max-width: 130px;
-}
 
 #dl-filter-input {
   flex: 1;
@@ -47,16 +36,6 @@
   color: var(--text-2);
 }
 
-#dl-filter-source {
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  background: var(--bg-2);
-  color: var(--text-0);
-  font-size: 11px;
-  padding: 2px 4px;
-  cursor: pointer;
-  max-width: 100px;
-}
 
 #dl-clear-filter {
   padding: 2px;
@@ -70,11 +49,4 @@
   background-color: transparent;
 }
 
-/* GTM system events toggle */
-#dl-btn-hide-gtm {
-  opacity: 0.5;
-}
 
-#dl-btn-hide-gtm.active {
-  opacity: 1;
-}

@@ -13,7 +13,6 @@ vi.mock('../../../src/panel/datalayer/state', () => ({
   getValidationErrors: vi.fn().mockReturnValue([]),
   getCorrelationWindow: vi.fn().mockReturnValue(2000),
   setCorrelationWindow: vi.fn(),
-  addWatchedPath: vi.fn().mockReturnValue(true),
 }));
 
 // Mock other dependencies
@@ -44,10 +43,6 @@ vi.mock('../../../src/panel/datalayer/utils/correlation', () => ({
 vi.mock('../../../src/panel/datalayer/components/push-list', () => ({
   getSourceColor: vi.fn().mockReturnValue('#fff'),
   getSourceBadge: vi.fn().mockReturnValue('GTM'),
-}));
-
-vi.mock('../../../src/panel/datalayer/components/live-inspector', () => ({
-  renderLiveInspector: vi.fn(),
 }));
 
 vi.mock('../../../src/panel/utils/format', () => ({
@@ -126,7 +121,8 @@ describe('categorizeData', () => {
 
   it('returns all categories even with empty data', () => {
     const result = categorizeData({});
-    expect(result).toHaveLength(5); // Event, User, Page, E-Commerce, Other
+    // Event, User, Page, E-Commerce, Consent, Other
+    expect(result).toHaveLength(6);
     for (const cat of result) {
       expect(cat.entries).toHaveLength(0);
     }
@@ -269,19 +265,20 @@ describe('tree-renderer utilities', () => {
   });
 
   describe('CATEGORY_ICONS', () => {
-    it('has icons for all 5 categories', () => {
-      expect(Object.keys(CATEGORY_ICONS)).toHaveLength(5);
+    it('has icons for all 6 categories', () => {
+      expect(Object.keys(CATEGORY_ICONS)).toHaveLength(6);
       expect(CATEGORY_ICONS['event']).toContain('<svg');
       expect(CATEGORY_ICONS['user']).toContain('<svg');
       expect(CATEGORY_ICONS['page']).toContain('<svg');
       expect(CATEGORY_ICONS['ecommerce']).toContain('<svg');
+      expect(CATEGORY_ICONS['consent']).toContain('<svg');
       expect(CATEGORY_ICONS['other']).toContain('<svg');
     });
   });
 
   describe('CATEGORY_COLORS', () => {
-    it('has colors for all 5 categories', () => {
-      expect(Object.keys(CATEGORY_COLORS)).toHaveLength(5);
+    it('has colors for all 6 categories', () => {
+      expect(Object.keys(CATEGORY_COLORS)).toHaveLength(6);
       expect(CATEGORY_COLORS['event']).toBe('var(--accent)');
       expect(CATEGORY_COLORS['ecommerce']).toBe('#48bb78');
     });
@@ -306,20 +303,19 @@ describe('renderInlineTree — clipboard', () => {
   });
 });
 
-// ─── renderInlineTree — watch integration ──────────────────────────────────
+// ─── renderInlineTree — watch disabled ─────────────────────────────────────
 
-describe('renderInlineTree — watch integration', () => {
-  it('adds contextmenu handler and calls addWatchedPath on right-click', async () => {
+describe('renderInlineTree — watch disabled', () => {
+  it('does NOT add watch class or contextmenu handler (pushDataTreeOptions.enableWatch: false)', async () => {
     const node = renderInlineTree('data', { a: 1 });
     // Expand to reveal children
     const toggle = node.querySelector('.dl-tree-toggle') as HTMLElement;
     toggle.click();
     const keyEl = node.querySelector('.dl-tree-children .dl-tree-key') as HTMLElement;
     expect(keyEl).not.toBeNull();
-    expect(keyEl.classList.contains('dl-tree-key-watch')).toBe(true);
-    keyEl.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
-    const { addWatchedPath } = await import('../../../src/panel/datalayer/state');
-    expect(addWatchedPath).toHaveBeenCalledWith('data.a');
+    // Watch was removed in Phase 4 (datalayer-simplification plan) — keys no
+    // longer carry the `dl-tree-key-watch` class nor accept contextmenu events.
+    expect(keyEl.classList.contains('dl-tree-key-watch')).toBe(false);
   });
 });
 

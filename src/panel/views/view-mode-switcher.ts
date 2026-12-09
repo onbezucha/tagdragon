@@ -10,7 +10,7 @@ export function initViewModeSwitcher(manager: ViewModeManager): void {
   if (!$bar) return;
 
   // Restore last mode from session storage
-  chrome.storage.session.get(STORAGE_KEY).then((result) => {
+  chrome.storage.local.get(STORAGE_KEY).then((result) => {
     const mode = (result[STORAGE_KEY] as ViewModeId) ?? 'stream';
     setActiveButton(mode);
     manager.switchTo(mode);
@@ -23,7 +23,7 @@ export function initViewModeSwitcher(manager: ViewModeManager): void {
     const mode = btn.dataset.mode as ViewModeId;
     setActiveButton(mode);
     manager.switchTo(mode);
-    chrome.storage.session.set({ [STORAGE_KEY]: mode });
+    chrome.storage.local.set({ [STORAGE_KEY]: mode });
   });
 }
 

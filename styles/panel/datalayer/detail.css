@@ -142,6 +142,51 @@ body.wrap-values .dl-kv-value {
   background: rgba(239, 68, 68, 0.08);
 }
 
+/* Phase 1.3: warning variant for invalid keys (e.g. missing recommended fields) */
+.dl-kv-key-warning {
+  color: var(--yellow);
+  border-left: 2px solid var(--yellow);
+  padding-left: 6px;
+  background: rgba(251, 191, 36, 0.06);
+}
+
+/* Phase 4.3: denied consent value (red border-left on the row) */
+.dl-kv-row.dl-kv-denied .dl-kv-key {
+  color: var(--red);
+  border-left: 2px solid var(--red);
+  padding-left: 6px;
+}
+.dl-kv-row.dl-kv-denied .dl-kv-value {
+  color: var(--red);
+  font-weight: 600;
+}
+.dl-kv-row.dl-kv-denied::before {
+  content: '❌';
+  margin-right: 4px;
+  font-size: 11px;
+}
+
+/* Phase D.1: granted consent value (green check + green text) */
+.dl-kv-row.dl-kv-granted .dl-kv-key {
+  color: var(--green);
+}
+.dl-kv-row.dl-kv-granted .dl-kv-value {
+  color: var(--green);
+}
+.dl-kv-row.dl-kv-granted::before {
+  content: '✅';
+  margin-right: 4px;
+  font-size: 11px;
+}
+
+/* Phase D.1: CONSENT card-level accent (orange border + header tint) */
+.dl-category-card[data-category="consent"] {
+  border-left: 3px solid var(--orange);
+}
+.dl-category-card[data-category="consent"] .dl-category-header {
+  background: rgba(232, 113, 10, 0.08);
+}
+
 /* === LIVE TAB NOTIFICATION BADGE === */
 .dl-tab-notification {
   font-size: 9px;
@@ -241,4 +286,58 @@ body.wrap-values .dl-kv-value {
   font-size: 10px;
   color: var(--text-3);
   white-space: nowrap;
+}
+
+/* === VALIDATION SUMMARY (Phase 1.3) — moved from intelligence-strip.css === */
+.dl-validation-summary {
+  background: var(--bg-2);
+  border-radius: var(--radius, 6px);
+  border: 1px solid rgba(239, 83, 80, 0.25);
+  padding: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.dl-validation-summary-header {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--red);
+  margin-bottom: 6px;
+  letter-spacing: 0.2px;
+}
+
+.dl-validation-summary-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.dl-validation-summary-item {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 3px 0;
+  font-size: 11px;
+  line-height: 1.45;
+  font-family: var(--font-sans, system-ui);
+}
+
+.dl-validation-summary-icon {
+  flex-shrink: 0;
+  width: 14px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.dl-validation-summary-item.dl-validation-error .dl-validation-summary-icon {
+  color: var(--red);
+}
+
+.dl-validation-summary-item.dl-validation-warning .dl-validation-summary-icon {
+  color: var(--yellow);
+}
+
+.dl-validation-summary-text {
+  flex: 1;
+  color: var(--text-1);
+  word-break: break-word;
 }

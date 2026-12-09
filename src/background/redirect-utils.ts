@@ -1,6 +1,75 @@
 // ─── ADOBE REDIRECT UTILITIES ──────────────────────────────────────────────
 // Pure validation and helper functions extracted for testability.
 
+// ─── COOKIE DELETION ORIGIN VALIDATION ────────────────────────────────────
+// Pure functions for the security-critical CLEAR_COOKIES message path.
+// Extracted from background/index.ts so the origin check is unit-testable
+// independently of the chrome.runtime.onMessage listener.
+
+/**
+ * Subset of chrome.runtime.MessageSender we need for cookie deletion validation.
+ */
+export interface CookieDeletionSender {
+  tab?: { url?: string };
+}
+
+/**
+ * Subset of the CLEAR_COOKIES message payload we need to validate.
+ */
+export interface CookieDeletionRequest {
+  url: string;
+  source?: string;
+  tabId?: number;
+}
+
+/**
+ * Determine whether a CLEAR_COOKIES message should be allowed to proceed.
+ * Returns true only when the sender's origin matches the target URL's origin.
+ *
+ * Three trusted sender paths exist:
+ *  1. Direct tab sender (`sender.tab.url` set) — origin must match target.
+ *  2. DevTools panel sender with a numeric tabId — caller must additionally
+ *     fetch the inspected tab URL and re-check origin (see implementation).
+ *  3. Anything else — REJECTED.
+ *
+ * The function is purely synchronous and never throws — all parse errors
+ * are coerced to `false` (safe-by-default).
+ */
+export function shouldAllowCookieDeletion(
+  message: CookieDeletionRequest,
+  sender: CookieDeletionSender
+): boolean {
+  let targetOrigin: string;
+  try {
+    targetOrigin = new URL(message.url).origin;
+  } catch {
+    return false;
+  }
+
+  // Path 1: Direct tab sender — validate origin synchronously.
+  if (sender.tab?.url) {
+    try {
+      const senderOrigin = new URL(sender.tab.url).origin;
+      return senderOrigin === targetOrigin;
+    } catch {
+      return false;
+    }
+  }
+
+  // Path 2: DevTools panel sender — caller must additionally verify the
+  // inspected tab URL against targetOrigin via chrome.tabs.get(). We
+  // return true here so the caller proceeds with the async lookup.
+  // Mirrors the original inline check: `typeof message.tabId === 'number'`.
+  // Non-integer / negative / NaN values pass through here but will fail
+  // at `chrome.tabs.get()` time (caller catches that and responds deleted: 0).
+  if (message.source === 'devtools' && typeof message.tabId === 'number') {
+    return true;
+  }
+
+  // Path 3: Unknown sender — not allowed.
+  return false;
+}
+
 const ALLOWED_REDIRECT_HOSTNAMES = ['assets.adobedtm.com', 'assets.adobedtm.com.ostrk.org'];
 
 /**

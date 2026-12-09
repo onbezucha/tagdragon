@@ -331,13 +331,10 @@ function buildDOM(): void {
         <button class="dtab" data-tab="response">Response</button>
       </div>
       <div id="detail-content"></div>
-      <div id="copy-dropdown" class="copy-dropdown">
-        <button id="btn-copy-main" class="copy-action-btn">Copy</button>
-        <div id="copy-dropdown-menu" class="copy-dropdown-menu">
-          <button class="copy-dropdown-option" data-copy-action="url">Copy URL</button>
-          <button class="copy-dropdown-option" data-copy-action="curl">Copy as cURL</button>
-          <button class="copy-dropdown-option" data-copy-action="params">Copy Params</button>
-        </div>
+      <div class="summary-row-4">
+        <button id="btn-copy-url" class="copy-action-btn">Copy URL</button>
+        <button id="btn-copy-curl" class="copy-action-btn">Copy cURL</button>
+        <button id="btn-copy-params" class="copy-action-btn">Copy params</button>
       </div>
     </div>
     <div id="triggered-by-banner"></div>
@@ -1188,21 +1185,10 @@ describe('detail-pane', () => {
       detailPane.initDetailCopyHandlers();
     });
 
-    // Helper: open the Copy dropdown so subsequent option clicks fire the menu listener.
-    function openCopyDropdown(): HTMLElement {
-      const mainBtn = document.getElementById('btn-copy-main')!;
-      const menu = document.getElementById('copy-dropdown-menu')!;
-      menu.classList.add('visible');
-      return mainBtn;
-    }
-
     function clickCopyOption(action: 'url' | 'curl' | 'params'): HTMLElement {
-      const mainBtn = openCopyDropdown();
-      const option = document.querySelector<HTMLElement>(
-        `.copy-dropdown-option[data-copy-action="${action}"]`
-      )!;
-      option.click();
-      return mainBtn;
+      const btn = document.getElementById(`btn-copy-${action}`)!;
+      btn.click();
+      return btn;
     }
 
     it('Copy URL zavolá copyToClipboard s request URL', async () => {
@@ -1217,13 +1203,13 @@ describe('detail-pane', () => {
 
       detailPane.selectRequest(req, row);
 
-      const mainBtn = clickCopyOption('url');
+      const copyBtn = clickCopyOption('url');
 
       // Wait for async handler
       await new Promise((resolve) => setTimeout(resolve, 0));
 
       expect(mockCopyToClipboard).toHaveBeenCalledWith('https://example.com/collect');
-      expect(mockShowCopyFeedback).toHaveBeenCalledWith(mainBtn, true);
+      expect(mockShowCopyFeedback).toHaveBeenCalledWith(copyBtn, true);
     });
 
     it('Copy cURL vygeneruje správný curl příkaz pro GET', async () => {

@@ -9,19 +9,19 @@
 <body class="no-transition">
 
   <!-- ═══════════════════════════════════════════════════════════════════
-       UNIFIED TOOLBAR (88px = 3 × 28px + 4px collapse handle)
-       Wraps all top toolbar rows in a single container with unified background.
+       UNIFIED TOOLBAR (single 44px row)
+       Wraps the toolbar row in one container with unified background.
        ═══════════════════════════════════════════════════════════════════ -->
   <div id="unified-toolbar">
 
   <!-- ═══════════════════════════════════════════════════════════════════
-       ROW 1: GLOBAL TAB BAR (28px)
-       Network ↔ DataLayer tabs + global actions
+       TOOLBAR (44px, single row)
+       logo · tabs · search · view modes / DL actions · live · clear · menu
        ═══════════════════════════════════════════════════════════════════ -->
   <div id="global-tab-bar">
-    <!-- S1 — Tab switcher (beze změny) -->
-    <div class="gtb-section">
-      <div id="tab-switcher">
+    <img src="icons/icon48.png" class="gtb-logo" alt="TagDragon" width="22" height="22">
+
+    <div id="tab-switcher">
         <button class="tab-btn active" data-view="network" data-tooltip="Network requests">
           <i data-lucide="cable"></i>
           <span>Network</span>
@@ -33,88 +33,18 @@
           <span id="tab-badge-datalayer" class="tab-badge">0</span>
         </button>
       </div>
-    </div>
-
-    <!-- S2 — Per-tab akce (Pause + Clear + Export — ICON-ONLY) -->
-    <div class="gtb-section">
-      <div class="gtb-actions">
-        <!-- Pause (icon-only) -->
-        <button id="btn-pause" class="gtb-action-btn pause-btn pause-btn--compact" data-tooltip="Pause capture (Space)" aria-label="Pause capture">
-          <span class="pause-icon"><i data-lucide="pause"></i></span>
-          <span class="play-icon"><i data-lucide="play"></i></span>
-        </button>
-        <!-- Clear (per-tab) -->
-        <button id="btn-clear" class="gtb-action-btn" data-tooltip="Clear requests (Backspace)" aria-label="Clear requests">
-          <i data-lucide="trash-2"></i>
-        </button>
-        <!-- Export (per-tab) -->
-        <button id="btn-export" class="gtb-action-btn" data-tooltip="Export (E)" aria-label="Export captured data">
-          <i data-lucide="download"></i>
-        </button>
-      </div>
-    </div>
-
-    <!-- S3 — Adobe env switcher (VELKÁ MEZERA — margin-left: auto) -->
-    <div class="gtb-section gtb-section--center">
-      <div id="adobe-env-badge" class="env-badge" data-tooltip="Adobe environment">
-        <span class="env-badge-dot"></span>
-        <span class="env-badge-label">PROD</span>
-        <i data-lucide="chevron-down"></i>
-      </div>
-    </div>
-
-    <!-- S4 — Cookies / Consent / Clear-all -->
-    <div class="gtb-section">
-      <div class="gtb-cookies">
-        <button id="btn-clear-cookies" data-tooltip="Delete all cookies on this site" aria-label="Delete all cookies on this site">
-          <i data-lucide="eraser"></i>
-        </button>
-        <button id="btn-consent" data-tooltip="Cookie Consent" aria-label="Cookie Consent">
-          <i data-lucide="cookie"></i>
-        </button>
-        <button id="btn-clear-all" data-tooltip="Clear all data" aria-label="Clear all data">
-          <i data-lucide="trash-2"></i>
-        </button>
-      </div>
-    </div>
-
-    <!-- Divider between S4 (Cookies) and S5 (Settings) -->
-    <div class="toolbar-separator"></div>
-
-    <!-- S5 — Theme + Settings + Help + Live -->
-    <div class="gtb-right">
-      <button id="btn-theme-toggle" data-tooltip="Toggle light/dark mode" aria-label="Toggle light/dark mode">
-        <span class="theme-icon-sun"><i data-lucide="sun"></i></span>
-        <span class="theme-icon-moon"><i data-lucide="moon"></i></span>
-      </button>
-      <button id="btn-settings" data-tooltip="Settings (Ctrl+,)" aria-label="Settings">
-        <i data-lucide="settings"></i>
-      </button>
-      <button id="btn-info" data-tooltip="About TagDragon" aria-label="About TagDragon">
-        <i data-lucide="circle-help"></i>
-      </button>
-      <div class="capture-status" id="capture-status" data-tooltip="Live capture active">
-        <span class="capture-status-dot"></span>
-        <span class="capture-status-label">Live</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═══════════════════════════════════════════════════════════════════
-       ROW 2: CONTEXT TOOLBARS (34px) — mutually exclusive
-       ═══════════════════════════════════════════════════════════════════ -->
 
   <!-- Network toolbar -->
   <div id="network-context" class="context-toolbar">
     <div class="ctx-left">
       <div class="filter-wrap">
         <i data-lucide="search"></i>
-        <input type="text" id="filter-input" placeholder="Filter… (/, E, Space for shortcuts)">
+        <input type="text" id="filter-input" placeholder="Filter…  ( / )" aria-label="Filter requests">
         <button id="btn-clear-filter" data-tooltip="Clear filter" aria-label="Clear filter">
           <i data-lucide="x"></i>
         </button>
       </div>
-      <div id="filter-hint" class="filter-hint">Use /pattern/flags for regex search</div>
+      <div class="filter-hint">Use /pattern/flags for regex search</div>
     </div>
     <div class="ctx-right">
       <!-- View mode sub-tabs (Network only) -->
@@ -139,13 +69,12 @@
       </div>
     </div>
   </div>
-
   <!-- DataLayer toolbar (hidden by default) -->
   <div id="datalayer-context" class="context-toolbar" style="display:none;">
     <div class="ctx-left">
       <div class="filter-wrap">
         <i data-lucide="search"></i>
-        <input type="text" id="dl-filter-input" placeholder="Filter… (event:, key:, val:, -exclude)">
+        <input type="text" id="dl-filter-input" placeholder="Filter… (event:, key:, val:)" aria-label="Filter pushes">
         <button id="dl-clear-filter" data-tooltip="Clear filter">
           <i data-lucide="x"></i>
         </button>
@@ -156,51 +85,78 @@
       <button id="dl-btn-filter" class="quick-btn" data-tooltip="DataLayer filters" aria-label="DataLayer filters">
         <i data-lucide="filter"></i>
       </button>
-      <div class="toolbar-separator"></div>
-      <!-- DL view mode switcher (Stream / Tree / Stack) -->
-      <div id="dl-view-mode-switcher" class="view-mode-bar">
-        <button class="view-mode-item active" data-mode="stream" data-tooltip="DL chronological stream" aria-label="Stream view">
-          <i data-lucide="list"></i>
-          <span>Stream</span>
-        </button>
-        <button class="view-mode-item" data-mode="tree" data-tooltip="DL tree view" aria-label="Tree view">
-          <i data-lucide="git-fork"></i>
-          <span>Tree</span>
-        </button>
-        <button class="view-mode-item" data-mode="stack" data-tooltip="DL stack view" aria-label="Stack view">
-          <i data-lucide="boxes"></i>
-          <span>Stack</span>
-        </button>
-      </div>
+      <!-- Save Session button (opens session modal) -->
+      <button id="btn-save-session" class="quick-btn" data-tooltip="Save session" aria-label="Save session">
+        <i data-lucide="save"></i>
+      </button>
     </div>
   </div>
 
-  <!-- ═══════════════════════════════════════════════════════════════════
-       ROW 3: SYSTEMS PILLS (Phase 6) — collapsible bar of provider pills
-       ═══════════════════════════════════════════════════════════════════ -->
-  <div class="toolbar-row-systems" id="toolbar-row-systems">
-    <div class="systems-pills-row" id="systems-pills-container">
-      <!-- Systems pills are rendered dynamically by systems-pills.ts -->
-    </div>
-    <div class="systems-pills-actions">
-      <button id="btn-providers-row3" data-tooltip="Filters" aria-label="Filter providers" style="position:relative;">
-        <i data-lucide="filter"></i>
-        <span class="provider-hidden-badge" id="provider-hidden-badge"></span>
+    <div class="gtb-right">
+      <!-- Live capture status + pause toggle (one pill) -->
+      <div class="gtb-live">
+        <div class="capture-status" id="capture-status" data-tooltip="Live capture active">
+          <span class="capture-status-dot"></span>
+          <span class="capture-status-label">Live</span>
+        </div>
+        <button id="btn-pause" class="gtb-action-btn pause-btn pause-btn--compact" data-tooltip="Pause capture (Space)" aria-label="Pause capture">
+          <span class="pause-icon"><i data-lucide="pause"></i></span>
+          <span class="play-icon"><i data-lucide="play"></i></span>
+        </button>
+      </div>
+
+      <button id="btn-clear" class="gtb-action-btn" data-tooltip="Clear (Backspace)" aria-label="Clear">
+        <i data-lucide="trash-2"></i>
       </button>
-      <button id="btn-manage-systems" data-tooltip="Manage providers" aria-label="Manage providers">
-        <i data-lucide="settings-2"></i>
-      </button>
+
+      <!-- Overflow menu: export, theme, consent, Adobe env, settings, about -->
+      <div class="gtb-menu-wrap">
+        <button id="btn-menu" class="gtb-action-btn" data-tooltip="More" aria-label="More" aria-haspopup="menu" aria-expanded="false">
+          <i data-lucide="ellipsis"></i>
+        </button>
+        <div id="toolbar-menu" role="menu" aria-label="More actions">
+          <button id="btn-export" class="menu-item" role="menuitem" data-tooltip="Export as JSON (E)">
+            <i data-lucide="download"></i><span class="menu-item-label">Export JSON</span><span class="menu-item-hint">E</span>
+          </button>
+          <div class="menu-sep"></div>
+          <button id="btn-consent" class="menu-item" role="menuitem" data-tooltip="Cookie Consent">
+            <i data-lucide="cookie"></i><span class="menu-item-label">Cookie consent</span>
+          </button>
+          <div id="adobe-env-badge" class="env-badge menu-item" role="menuitem" tabindex="0" data-tooltip="Adobe environment">
+            <span class="env-badge-dot"></span>
+            <span class="menu-item-label">Adobe environment</span>
+            <span class="env-badge-label">PROD</span>
+          </div>
+          <button id="btn-clear-cookies" class="menu-item" role="menuitem" data-tooltip="Delete all cookies on this site">
+            <i data-lucide="eraser"></i><span class="menu-item-label">Delete cookies</span>
+          </button>
+          <div class="menu-sep"></div>
+          <button id="btn-clear-all" class="menu-item menu-item--danger" role="menuitem" data-tooltip="Clear Network and DataLayer data">
+            <i data-lucide="trash-2"></i><span class="menu-item-label">Clear all data</span>
+          </button>
+          <div class="menu-sep"></div>
+          <button id="btn-theme-toggle" class="menu-item" role="menuitem" data-tooltip="Toggle light/dark mode" aria-label="Toggle light/dark mode">
+            <span class="theme-icon-sun"><i data-lucide="sun"></i></span>
+            <span class="theme-icon-moon"><i data-lucide="moon"></i></span>
+            <span class="menu-item-label">Toggle theme</span><span class="menu-item-hint">T</span>
+          </button>
+          <button id="btn-settings" class="menu-item" role="menuitem" data-tooltip="Settings (Ctrl+,)" aria-label="Settings">
+            <i data-lucide="settings"></i><span class="menu-item-label">Settings</span><span class="menu-item-hint">Ctrl+,</span>
+          </button>
+          <button id="btn-info" class="menu-item" role="menuitem" data-tooltip="About TagDragon" aria-label="About TagDragon">
+            <i data-lucide="circle-help"></i><span class="menu-item-label">About &amp; shortcuts</span>
+          </button>
+        </div>
+      </div>
     </div>
   </div>
-  <!-- Collapse handle for Row 3 — clean 4px bar with CSS grip -->
-  <div class="toolbar-collapse-handle" id="toolbar-collapse-handle" data-tooltip="Toggle systems row"></div>
 
   </div><!-- /#unified-toolbar -->
 
   <!-- ═══════════════════════════════════════════════════════════════════
        POPOVERS — absolutely positioned, toggled via .visible class
        ═══════════════════════════════════════════════════════════════════ -->
-  <section id="popovers" aria-hidden="true">
+  <section id="popovers">
     <!-- DL source status (populated dynamically, shown in empty state) -->
     <div id="dl-source-status" style="display:none;"></div>
 
@@ -244,7 +200,6 @@
       </div>
       <div class="popover-footer">
         <div id="import-error" class="import-error" style="display:none;"></div>
-        <button id="btn-popover-reset-filters">Reset filters</button>
         <button id="btn-popover-reset-all">Reset to defaults</button>
         <button id="btn-popover-export-config" data-tooltip="Export settings" title="Export settings as JSON">
           <i data-lucide="download" style="width:14px;height:14px;"></i>
@@ -252,50 +207,6 @@
         <button id="btn-popover-import-config" data-tooltip="Import settings" title="Import settings from JSON">
           <i data-lucide="upload" style="width:14px;height:14px;"></i>
         </button>
-      </div>
-    </div>
-
-    <!-- PROVIDER FILTER POPOVER -->
-    <div id="provider-filter-popover" role="dialog" aria-label="Provider Filters">
-      <div class="popover-header">
-        <span class="popover-title">Filters</span>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <div id="provider-search-wrap">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-            </svg>
-            <input type="text" id="provider-search-input" placeholder="Search providers…">
-          </div>
-          <button id="btn-provider-popover-close" data-tooltip="Close (Esc)" aria-label="Close">
-            <i data-lucide="x"></i>
-          </button>
-        </div>
-      </div>
-      <div class="popover-body" id="provider-popover-body">
-        <div id="http-filter-sections">
-          <div class="http-filter-group">
-            <div class="http-filter-header">
-              <span class="http-filter-label">HTTP Status</span>
-            </div>
-            <div class="http-filter-pills" id="http-status-pills"></div>
-          </div>
-          <div class="http-filter-group">
-            <div class="http-filter-header">
-              <span class="http-filter-label">HTTP Method</span>
-            </div>
-            <div class="http-filter-pills" id="http-method-pills"></div>
-          </div>
-        </div>
-        <div id="provider-group-list"></div>
-      </div>
-      <div class="popover-footer">
-        <span id="provider-footer-count">0</span>
-        <span>of</span>
-        <span id="provider-footer-total">0</span>
-        <span>visible</span>
-        <div style="flex:1;"></div>
-        <button id="btn-show-all-providers">Show all</button>
-        <button id="btn-hide-all-providers">Hide all</button>
       </div>
     </div>
 
@@ -321,7 +232,7 @@
 
       <div id="consent-categories" class="consent-categories"></div>
 
-      <div class="consent-section" id="consent-tcf-section">
+      <div class="consent-section">
         <div id="consent-tcf"></div>
       </div>
 
@@ -339,7 +250,7 @@
     <div id="env-popover" role="dialog" aria-label="Adobe Environment Switcher">
       <div class="settings-section">
         <span class="settings-label">Adobe – Environment switcher</span>
-        <div id="env-detected-info" class="env-detected">
+        <div class="env-detected">
           <span class="env-detected-label">Detected:</span>
           <span id="env-detected-url" class="env-detected-url">—</span>
           <span id="env-detected-type" class="env-detected-type"></span>
@@ -390,28 +301,15 @@
         <span class="info-version" id="info-version"></span>
       </div>
 
-      <div class="info-description" id="info-description">
+      <div class="info-description">
         Marketing &amp; Analytics Tracker —
         <strong><span id="info-provider-count">59</span> providers</strong> in
         <span id="info-category-count">9</span> categories, decoded in real time.
       </div>
 
-      <div id="info-session-stats" class="info-session-stats">
-        <div class="info-stats-cards">
-          <div class="info-stat-card">
-            <span class="info-stat-value" id="info-stat-requests">0</span>
-            <span class="info-stat-label">Requests</span>
-          </div>
-          <div class="info-stat-card">
-            <span class="info-stat-value" id="info-stat-providers">0</span>
-            <span class="info-stat-label">Providers</span>
-          </div>
-          <div class="info-stat-card">
-            <span class="info-stat-value" id="info-stat-dl">0</span>
-            <span class="info-stat-label">DL pushes</span>
-          </div>
-        </div>
-        <div class="info-stats-top" id="info-stats-top"></div>
+      <div class="info-trust-banner">
+        <i data-lucide="shield-check" class="info-trust-icon"></i>
+        <span>All data stays in your browser — nothing is sent to any server.</span>
       </div>
 
       <div class="info-section">
@@ -465,6 +363,18 @@
           <svg class="info-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="m6 9 6 6 6-6"/>
           </svg>
+          <span>👁️ View modes</span>
+        </button>
+        <div class="info-section-content">
+          <div id="info-view-modes" class="info-view-modes"></div>
+        </div>
+      </div>
+
+      <div class="info-section">
+        <button class="info-section-header" aria-expanded="false">
+          <svg class="info-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
           <span>📡 DataLayer sources</span>
         </button>
         <div class="info-section-content">
@@ -493,6 +403,34 @@
         </div>
       </div>
     </div>
+
+    <!-- SESSION MODAL (Phase 7C — saved sessions) -->
+    <div id="session-modal" class="session-modal" role="dialog" aria-label="Saved sessions" hidden>
+      <div class="session-modal-content">
+        <div class="session-modal-header">
+          <span class="session-modal-title">Saved Sessions</span>
+          <button id="btn-session-close" data-tooltip="Close (Esc)" aria-label="Close">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div id="session-list" class="session-list">
+          <!-- Session rows rendered dynamically -->
+        </div>
+        <div class="session-modal-footer">
+          <span id="session-storage-info" class="session-storage-info"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- READ-ONLY BANNER (Phase 7D) -->
+    <div id="dl-readonly-banner" class="dl-readonly-banner" hidden>
+      <span class="dl-readonly-icon">📖</span>
+      <span class="dl-readonly-text">Viewing saved session: <strong id="dl-readonly-title"></strong> · Live capture paused</span>
+      <button id="btn-exit-readonly" class="dl-readonly-exit" data-tooltip="Exit read-only mode">
+        <i data-lucide="log-out"></i>
+        <span>Exit</span>
+      </button>
+    </div>
   </section>
 
   <!-- ═══════════════════════════════════════════════════════════════════
@@ -509,6 +447,48 @@
 
   <!-- Network view (3-column grid: list | splitter | detail) -->
   <div id="main">
+    <!-- PROVIDERS DRAWER (collapsible rail; .visible = expanded) -->
+    <aside id="providers-drawer" aria-label="Providers">
+      <div class="drawer-head">
+        <button id="btn-providers-toggle" class="drawer-toggle" data-tooltip="Providers" aria-label="Toggle providers panel" aria-expanded="false">
+          <i data-lucide="panel-left-open" class="drawer-icon-open"></i>
+          <i data-lucide="panel-left-close" class="drawer-icon-close"></i>
+          <span class="provider-hidden-badge" id="provider-hidden-badge"></span>
+        </button>
+        <span class="popover-title">Providers</span>
+        <span class="drawer-count"><span id="provider-footer-count">0</span> of <span id="provider-footer-total">0</span></span>
+      </div>
+      <div class="drawer-search">
+        <div id="provider-search-wrap">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input type="text" id="provider-search-input" placeholder="Search providers…" aria-label="Search providers">
+        </div>
+        <div class="drawer-bulk">
+          <button id="btn-show-all-providers">Show all</button>
+          <button id="btn-hide-all-providers">Hide all</button>
+        </div>
+      </div>
+      <div class="popover-body" id="provider-popover-body">
+        <div id="http-filter-sections">
+          <div class="http-filter-group">
+            <div class="http-filter-header">
+              <span class="http-filter-label">HTTP Status</span>
+            </div>
+            <div class="http-filter-pills" id="http-status-pills"></div>
+          </div>
+          <div class="http-filter-group">
+            <div class="http-filter-header">
+              <span class="http-filter-label">HTTP Method</span>
+            </div>
+            <div class="http-filter-pills" id="http-method-pills"></div>
+          </div>
+        </div>
+        <div id="provider-group-list"></div>
+      </div>
+    </aside>
+
     <!-- REQUEST LIST PANE -->
     <div id="list-pane">
       <div id="memory-bar-top"><div id="memory-bar-top-fill"></div></div>
@@ -631,14 +611,14 @@
       </div>
 
       <div id="detail-tabs" role="tablist">
-        <button class="dtab active" role="tab" aria-selected="true" aria-controls="panel-decoded" data-tab="decoded">Decoded</button>
-        <button class="dtab" role="tab" aria-selected="false" aria-controls="panel-query" data-tab="query">Query</button>
-        <button class="dtab" role="tab" aria-selected="false" aria-controls="panel-post" data-tab="post">POST</button>
-        <button class="dtab" role="tab" aria-selected="false" aria-controls="panel-headers" data-tab="headers">Headers</button>
-        <button class="dtab" role="tab" aria-selected="false" aria-controls="panel-response" data-tab="response">Response</button>
+        <button class="dtab active" role="tab" aria-selected="true" aria-controls="detail-content" data-tab="decoded">Decoded</button>
+        <button class="dtab" role="tab" aria-selected="false" aria-controls="detail-content" data-tab="query">Query</button>
+        <button class="dtab" role="tab" aria-selected="false" aria-controls="detail-content" data-tab="post">POST</button>
+        <button class="dtab" role="tab" aria-selected="false" aria-controls="detail-content" data-tab="headers">Headers</button>
+        <button class="dtab" role="tab" aria-selected="false" aria-controls="detail-content" data-tab="response">Response</button>
       </div>
 
-      <div id="detail-content" role="tabpanel" id="panel-decoded">
+      <div id="detail-content" role="tabpanel" aria-label="Request details">
         <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:40px 20px;text-align:center">
           <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.3;margin-bottom:12px">
             <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
@@ -665,6 +645,32 @@
 
             <!-- Source Detection -->
             <div id="dl-source-detection" class="es-source-detection"></div>
+
+            <!-- Phase 4.1: "Co je dataLayer?" collapsible explainer -->
+            <details class="es-explainer">
+              <summary>Co je dataLayer?</summary>
+              <div class="es-explainer-body">
+                <p>
+                  DataLayer je „přepážka" mezi tvým webem a tracking nástroji (GA4, Meta…).
+                  Když se něco stane (nákup, registrace), web pošle data do dataLayeru
+                  a tag manager je odtud distribuuje.
+                </p>
+                <p>
+                  TagDragon ti ukáže, jaká data se posílají, jestli jsou správná,
+                  a jaké requesty spustily.
+                </p>
+              </div>
+            </details>
+
+            <!-- Phase 4.1: Tips -->
+            <div class="es-tips">
+              <strong>💡 Tipy:</strong>
+              <ul>
+                <li>Otevři web s GTM a TagDragon ukáže pushy</li>
+                <li>Nevidíš nic? Možná web nemá GTM — přepni do Network tab</li>
+                <li>Kliknutím na push otevřeš Overview s validací</li>
+              </ul>
+            </div>
 
             <!-- Feature Cards -->
             <div class="es-features">
@@ -722,11 +728,8 @@
           </button>
         </div>
         <div id="dl-detail-tabs" role="tablist">
-          <button class="dl-dtab active" role="tab" aria-selected="true" data-tab="push-data">Push Data</button>
-          <button class="dl-dtab" role="tab" aria-selected="false" data-tab="diff">Diff</button>
-          <button class="dl-dtab" role="tab" aria-selected="false" data-tab="current-state">Current State</button>
-          <button class="dl-dtab" role="tab" aria-selected="false" data-tab="correlation">Correlation</button>
-          <button class="dl-dtab" role="tab" aria-selected="false" data-tab="live">Live</button>
+          <button class="dl-dtab active" role="tab" aria-selected="true" data-tab="overview">Overview</button>
+          <button class="dl-dtab" role="tab" aria-selected="false" data-tab="network">Network</button>
         </div>
         <div id="dl-detail-content" role="tabpanel"></div>
       </div>
@@ -748,8 +751,17 @@
         <span id="timestamp-format-label">Abs</span>
       </button>
     </div>
-    <span class="status-hint">Backspace to clear</span>
-    <div id="provider-breakdown" class="provider-breakdown"></div>
+    <div class="status-right">
+      <button id="status-consent" class="status-pill" hidden data-tooltip="Cookie consent">
+        <span class="status-pill-label">Consent</span>
+        <span id="status-consent-value" class="status-pill-value"></span>
+      </button>
+      <button id="status-adobe" class="status-pill" hidden data-tooltip="Adobe environment">
+        <span class="status-pill-label">Adobe</span>
+        <span id="status-adobe-value" class="status-pill-value"></span>
+      </button>
+      <span class="status-hint">Backspace to clear</span>
+    </div>
   </div>
 
   <div id="memory-bar">

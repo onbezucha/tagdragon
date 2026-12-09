@@ -43,10 +43,6 @@ const mocks = vi.hoisted(() => {
   const isSettingsOpen = vi.fn(() => false);
   const closeSettings = vi.fn();
 
-  // ── provider-filter mocks ────────────────────────────────────────────────
-  const isProviderFilterOpen = vi.fn(() => false);
-  const closeProviderFilter = vi.fn();
-
   // ── dl-filter-popover mocks ─────────────────────────────────────────────
   const isDlFilterPopoverOpen = vi.fn(() => false);
   const closeDlFilterPopover = vi.fn();
@@ -118,8 +114,6 @@ const mocks = vi.hoisted(() => {
     closeDlDetail,
     isSettingsOpen,
     closeSettings,
-    isProviderFilterOpen,
-    closeProviderFilter,
     isDlFilterPopoverOpen,
     closeDlFilterPopover,
     isInfoPopoverOpen,
@@ -189,11 +183,6 @@ vi.mock('@/panel/utils/platform', () => ({
 vi.mock('@/panel/components/settings-drawer', () => ({
   isOpen: mocks.isSettingsOpen,
   closeSettings: mocks.closeSettings,
-}));
-
-vi.mock('@/panel/components/provider-filter/popover', () => ({
-  isProviderFilterOpen: mocks.isProviderFilterOpen,
-  closeProviderFilter: mocks.closeProviderFilter,
 }));
 
 vi.mock('@/panel/components/dl-filter-popover', () => ({
@@ -286,11 +275,6 @@ beforeEach(async () => {
     closeSettings: mocks.closeSettings,
   }));
 
-  vi.doMock('@/panel/components/provider-filter/popover', () => ({
-    isProviderFilterOpen: mocks.isProviderFilterOpen,
-    closeProviderFilter: mocks.closeProviderFilter,
-  }));
-
   vi.doMock('@/panel/components/dl-filter-popover', () => ({
     isOpen: mocks.isDlFilterPopoverOpen,
     closeDlFilterPopover: mocks.closeDlFilterPopover,
@@ -342,7 +326,6 @@ describe('Keyboard Shortcuts', () => {
     mocks.navigateDlToEdge.mockClear();
     mocks.toggleSettingsDrawer.mockClear();
     mocks.closeSettings.mockClear();
-    mocks.closeProviderFilter.mockClear();
     mocks.closeDlFilterPopover.mockClear();
     mocks.closeInfoPopover.mockClear();
     mocks.closeConsentPanel.mockClear();
@@ -356,7 +339,6 @@ describe('Keyboard Shortcuts', () => {
     // Reset mock return values
     mocks.getActiveView.mockReturnValue('network');
     mocks.isSettingsOpen.mockReturnValue(false);
-    mocks.isProviderFilterOpen.mockReturnValue(false);
     mocks.isDlFilterPopoverOpen.mockReturnValue(false);
     mocks.isInfoPopoverOpen.mockReturnValue(false);
     mocks.isConsentOpen.mockReturnValue(false);
@@ -431,14 +413,6 @@ describe('Keyboard Shortcuts', () => {
 
       // Should not crash and should not change active element
       expect(document.activeElement).toBe(input);
-    });
-
-    it('does nothing when provider filter popover is open', () => {
-      mocks.isProviderFilterOpen.mockReturnValue(true);
-
-      dispatchKey('/');
-
-      // Should not crash
     });
 
     it('does nothing when settings drawer is open', () => {
@@ -564,18 +538,6 @@ describe('Keyboard Shortcuts', () => {
       expect(clickSpy).toHaveBeenCalled();
     });
 
-    it('does nothing when provider filter is open', () => {
-      mocks.isProviderFilterOpen.mockReturnValue(true);
-      const btn = document.createElement('button');
-      btn.id = 'btn-export';
-      const clickSpy = vi.spyOn(btn, 'click');
-      document.body.appendChild(btn);
-
-      dispatchKey('e');
-
-      expect(clickSpy).not.toHaveBeenCalled();
-    });
-
     it('does nothing when input is focused', () => {
       const input = document.createElement('input');
       document.body.appendChild(input);
@@ -637,14 +599,6 @@ describe('Keyboard Shortcuts', () => {
   // ── ESCAPE ───────────────────────────────────────────────────────────────
 
   describe('Escape closes popovers and clears search', () => {
-    it('closes provider filter popover when open', () => {
-      mocks.isProviderFilterOpen.mockReturnValue(true);
-
-      dispatchKey('Escape');
-
-      expect(mocks.closeProviderFilter).toHaveBeenCalled();
-    });
-
     it('closes DL filter popover when open', () => {
       mocks.isDlFilterPopoverOpen.mockReturnValue(true);
 
@@ -1048,25 +1002,6 @@ describe('Keyboard Shortcuts', () => {
 
       expect(clickSpy).toHaveBeenCalled();
     });
-
-    it('does nothing when provider filter popover is open', () => {
-      mocks.getActiveView.mockReturnValue('network');
-      mocks.isProviderFilterOpen.mockReturnValue(true);
-      const detail = document.createElement('div');
-      detail.id = 'detail-pane';
-      detail.classList.remove('hidden');
-      document.body.appendChild(detail);
-      mocks.mockDetail = detail;
-
-      const tab1 = document.createElement('div');
-      tab1.className = 'dtab';
-      document.body.appendChild(tab1);
-      const clickSpy = vi.spyOn(tab1, 'click');
-
-      dispatchKey('1');
-
-      expect(clickSpy).not.toHaveBeenCalled();
-    });
   });
 
   // ── CTRL+, ──────────────────────────────────────────────────────────────
@@ -1090,18 +1025,17 @@ describe('Keyboard Shortcuts', () => {
 
   describe('Edge cases', () => {
     it('All popovers are checked in isAnyPopoverOpen', () => {
-      // Test that all popover flags are checked
-      mocks.isProviderFilterOpen.mockReturnValue(true);
+      // Test that all popover flags are checked (the providers drawer is persistent, not a popover)
       mocks.isDlFilterPopoverOpen.mockReturnValue(true);
       mocks.isInfoPopoverOpen.mockReturnValue(true);
       mocks.isSettingsOpen.mockReturnValue(true);
       mocks.isConsentOpen.mockReturnValue(true);
       mocks.isEnvPopoverOpen.mockReturnValue(true);
 
-      // Escape should close provider filter first (it's first in the if chain)
+      // Escape should close the DL filter popover first (it's first in the if chain)
       dispatchKey('Escape');
 
-      expect(mocks.closeProviderFilter).toHaveBeenCalled();
+      expect(mocks.closeDlFilterPopover).toHaveBeenCalled();
     });
   });
 });

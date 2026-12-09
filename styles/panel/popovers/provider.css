@@ -1,31 +1,11 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   PROVIDER POPOVER — #provider-filter-popover, .ppill, .pgroup, .hpill
+   PROVIDER POPOVER — #providers-drawer, .ppill, .pgroup, .hpill
    Provider filter popover and HTTP status/method filter pills
    Extracted from public/panel.html inline <style>
    ═══════════════════════════════════════════════════════════════════════════ */
 
-#provider-filter-popover {
-  position: absolute;
-  top: 66px;
-  right: 8px;
-  background-color: var(--bg-1);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.2);
-  z-index: 1000;
-  min-width: 340px;
-  max-width: 420px;
-  max-height: calc(100vh - 80px);
-  display: none;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-#provider-filter-popover.visible {
-  display: flex;
-  pointer-events: auto;
-}
-
+/* Providers drawer: persistent left panel inside #main. Collapsed = icon rail,
+   `.visible` = expanded. Layout/skin lives in shell.css. */
 /* === PROVIDER POPOVER === */
 #btn-providers {
   color: var(--text-0);
@@ -285,7 +265,7 @@
   padding: 0 3px;
   border-radius: 7px;
   background: var(--accent);
-  color: #fff;
+  color: #121110;
   font-size: 9px;
   font-weight: 600;
   font-family: var(--font-mono);

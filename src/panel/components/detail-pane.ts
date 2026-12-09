@@ -1,7 +1,7 @@
 // ─── DETAIL PANE COMPONENT ────────────────────────────────────────────────────
 
 import type { ParsedRequest, TabName } from '@/types/request';
-import { DOM, qsa, flashCopyFeedback } from '../utils/dom';
+import { DOM, qsa } from '../utils/dom';
 import { copyToClipboard, showCopyFeedback } from '../utils/clipboard';
 import { setupTruncationTooltips } from '../utils/truncation';
 import { categorizeParams } from '../utils/categorize';
@@ -445,58 +445,25 @@ export function closeDetailPane(): void {
 }
 
 /**
- * Initialize copy action handlers for the detail pane.
- * Uses a unified Copy dropdown with URL / cURL / params options.
+ * Initialize copy action handlers for the detail pane header
+ * (Copy URL / Copy cURL / Copy params buttons).
  */
 export function initDetailCopyHandlers(): void {
-  const dropdown = document.getElementById('copy-dropdown');
-  const menu = document.getElementById('copy-dropdown-menu');
-  const mainBtn = document.getElementById('btn-copy-main');
+  const actions: Array<{ id: string; build: (req: ParsedRequest) => string }> = [
+    { id: 'btn-copy-url', build: (req) => req.url },
+    { id: 'btn-copy-curl', build: (req) => buildCurl(req) },
+    { id: 'btn-copy-params', build: (req) => JSON.stringify({ ...(req.decoded || {}) }, null, 2) },
+  ];
 
-  if (!dropdown || !menu || !mainBtn) return;
-
-  // Toggle dropdown on main button click
-  mainBtn.addEventListener('click', (e: Event) => {
-    e.stopPropagation();
-    menu.classList.toggle('visible');
-  });
-
-  // Close dropdown when clicking outside
-  document.addEventListener('click', (e: Event) => {
-    const target = e.target as HTMLElement;
-    if (!dropdown.contains(target)) {
-      menu.classList.remove('visible');
-    }
-  });
-
-  // Handle dropdown option clicks
-  menu.addEventListener('click', async (e: Event) => {
-    const option = (e.target as HTMLElement).closest('.copy-dropdown-option') as HTMLElement | null;
-    if (!option || !_currentRequest) return;
-
-    const action = option.dataset.copyAction;
-    menu.classList.remove('visible');
-
-    let textToCopy = '';
-    switch (action) {
-      case 'url':
-        textToCopy = _currentRequest.url;
-        break;
-      case 'curl':
-        textToCopy = buildCurl(_currentRequest);
-        break;
-      case 'params': {
-        const params = { ...(_currentRequest.decoded || {}) };
-        textToCopy = JSON.stringify(params, null, 2);
-        break;
-      }
-      default:
-        return;
-    }
-
-    const success = await copyToClipboard(textToCopy);
-    if (success) showCopyFeedback(mainBtn, true);
-  });
+  for (const { id, build } of actions) {
+    const btn = document.getElementById(id);
+    btn?.addEventListener('click', async (e: Event) => {
+      e.stopPropagation();
+      if (!_currentRequest) return;
+      const success = await copyToClipboard(build(_currentRequest));
+      showCopyFeedback(btn, success);
+    });
+  }
 }
 
 function buildCurl(data: ParsedRequest): string {

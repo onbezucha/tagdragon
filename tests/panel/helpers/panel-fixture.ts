@@ -35,38 +35,31 @@ export function setupPanelFixture(): () => void {
   const globalTabBar = document.createElement('div');
   globalTabBar.id = 'global-tab-bar';
   globalTabBar.innerHTML = `
-    <div class="gtb-section">
-      <div id="tab-switcher">
-        <button class="tab-btn active" data-view="network">
-          <span id="tab-badge-network" class="tab-badge">0</span>
-        </button>
-        <button class="tab-btn" data-view="datalayer">
-          <span id="tab-badge-datalayer" class="tab-badge">0</span>
-        </button>
-      </div>
-    </div>
-    <div class="gtb-section">
-      <div class="gtb-actions">
-        <button id="btn-pause"></button>
-        <button id="btn-clear"></button>
-        <button id="btn-export"></button>
-      </div>
-    </div>
-    <div class="gtb-section gtb-section--center">
-      <div id="adobe-env-badge" class="env-badge hidden"></div>
-    </div>
-    <div class="gtb-section">
-      <div class="gtb-cookies">
-        <button id="btn-clear-cookies"></button>
-        <button id="btn-consent"></button>
-        <button id="btn-clear-all"></button>
-      </div>
+    <div id="tab-switcher">
+      <button class="tab-btn active" data-view="network">
+        <span id="tab-badge-network" class="tab-badge">0</span>
+      </button>
+      <button class="tab-btn" data-view="datalayer">
+        <span id="tab-badge-datalayer" class="tab-badge">0</span>
+      </button>
     </div>
     <div class="gtb-right">
-      <button id="btn-theme-toggle"></button>
-      <button id="btn-settings"></button>
-      <button id="btn-info"></button>
       <div id="capture-status"></div>
+      <button id="btn-pause"></button>
+      <button id="btn-clear"></button>
+      <div class="gtb-menu-wrap">
+        <button id="btn-menu" aria-expanded="false"></button>
+        <div id="toolbar-menu" role="menu">
+          <button id="btn-export" role="menuitem"></button>
+          <button id="btn-consent" role="menuitem"></button>
+          <div id="adobe-env-badge" class="env-badge hidden" role="menuitem"></div>
+          <button id="btn-clear-cookies" role="menuitem"></button>
+          <button id="btn-clear-all" role="menuitem"></button>
+          <button id="btn-theme-toggle" role="menuitem"></button>
+          <button id="btn-settings" role="menuitem"></button>
+          <button id="btn-info" role="menuitem"></button>
+        </div>
+      </div>
     </div>
   `;
   document.body.appendChild(globalTabBar);
@@ -194,7 +187,6 @@ export function setupPanelFixture(): () => void {
     <span class="status-separator" id="timestamp-separator">·</span>
     <button id="btn-timestamp-format"><span id="timestamp-format-label">Abs</span></button>
     <span class="status-hint">Backspace to clear</span>
-    <div id="provider-breakdown"></div>
   `;
   document.body.appendChild(statusBar);
 
@@ -219,11 +211,11 @@ export function setupPanelFixture(): () => void {
   popovers.appendChild(settingsPopover);
 
   // Provider filter popover
-  const providerFilterPopover = document.createElement('div');
-  providerFilterPopover.id = 'provider-filter-popover';
-  providerFilterPopover.innerHTML = `
+  const providersDrawer = document.createElement('div');
+  providersDrawer.id = 'providers-drawer';
+  providersDrawer.innerHTML = `
+    <button id="btn-providers-toggle"></button>
     <input type="text" id="provider-search-input" />
-    <button id="btn-provider-popover-close"></button>
     <div id="provider-group-list"></div>
     <span id="provider-footer-count">0</span>
     <span id="provider-footer-total">0</span>
@@ -232,7 +224,7 @@ export function setupPanelFixture(): () => void {
     <div id="http-status-pills"></div>
     <div id="http-method-pills"></div>
   `;
-  popovers.appendChild(providerFilterPopover);
+  popovers.appendChild(providersDrawer);
 
   // Consent popover
   const consentPopover = document.createElement('div');

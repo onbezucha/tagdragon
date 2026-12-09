@@ -8,6 +8,7 @@ import type { ParsedRequest } from '@/types/request';
 import { buildStack } from './stack-builder';
 import { exportMarkdown, exportMermaid, exportJson } from './stack-export';
 import { DOM } from '../utils/dom';
+import { restoreStreamVisibility } from './view-mode';
 import * as state from '../state';
 import { getExportHostname } from '../controllers/network-controller';
 import { getScriptNodes } from './script-node-store';
@@ -76,9 +77,9 @@ export class StackView implements ViewMode {
   deactivate(): void {
     // Restore stream-view list display (empty string clears inline override)
     if (DOM.list) DOM.list.style.display = '';
-    // Restore empty state visibility — mirrors PinnedView.deactivate() so the
-    // empty-state message reappears when switching back to Stream with zero requests.
-    if (DOM.empty) DOM.empty.style.display = '';
+    // BUG 1 (2025-07-09): decide empty-state visibility based on real
+    // request count. See visibility-helper.ts.
+    restoreStreamVisibility();
     if (this.container) this.container.style.display = 'none';
     document.removeEventListener('click', this.closeOpenMenus);
     this.rendered = false;

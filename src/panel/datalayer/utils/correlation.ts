@@ -4,6 +4,7 @@
 import type { ParsedRequest } from '@/types/request';
 import type { DataLayerPush } from '@/types/datalayer';
 import { getCorrelationWindow, getCorrelationLookback } from '../state';
+import { getConfidence, CONFIDENCE_COLORS } from './reverse-correlation';
 
 export interface CorrelatedRequest {
   request: ParsedRequest;
@@ -82,6 +83,13 @@ export function renderCorrelation(
     delay.className = 'dl-correlation-delay';
     delay.textContent = delayMs >= 0 ? `+${delayMs}ms` : `${delayMs}ms`;
 
+    // Phase 4.2: per-request confidence dot (sjednocení s reverse korelací)
+    const confidence = getConfidence(delayMs);
+    const confDot = document.createElement('span');
+    confDot.className = `dl-correlation-confidence dl-correlation-confidence-${confidence}`;
+    confDot.style.cssText = `display:inline-block;width:8px;height:8px;border-radius:50%;background:${CONFIDENCE_COLORS[confidence]};flex-shrink:0;`;
+    confDot.title = `Confidence: ${confidence} (${delayMs}ms)`;
+
     const badge = document.createElement('span');
     badge.className = 'dl-correlation-badge';
     badge.textContent = request.provider;
@@ -113,6 +121,7 @@ export function renderCorrelation(
       onGotoRequest(request.id);
     });
 
+    item.appendChild(confDot);
     item.appendChild(delay);
     item.appendChild(badge);
     if (request._eventName) item.appendChild(event);

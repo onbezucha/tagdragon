@@ -2,6 +2,7 @@
 // Rule-based validation for DataLayer pushes.
 
 import { getNestedValue } from './nested-value';
+import { GA4_SCHEMA_RULES } from './ga4-schema';
 
 import type { DataLayerPush } from '@/types/datalayer';
 import type { ValidationRule, ValidationResult, ValidationCheck } from '@/types/datalayer';
@@ -15,6 +16,7 @@ const STORAGE_KEY = 'rt_dl_validation_rules';
 // ─── PRESET RULES ──────────────────────────────────────────────────────────
 
 export const PRESET_RULES: ValidationRule[] = [
+  // === LEGACY PRESETS (kept for backward compatibility — IDs persistované v chrome.storage) ===
   {
     id: 'preset-purchase-txid',
     name: 'Purchase requires transaction_id',
@@ -72,6 +74,13 @@ export const PRESET_RULES: ValidationRule[] = [
     scope: {},
     checks: [{ type: 'custom', message: 'Contains undefined values' }],
   },
+
+  // === GA4 E-COMMERCE SCHEMA (Phase 1.2 — PLAN-2025-07-21.md) ===
+  // Note: Rules with severity='error' duplicate the legacy presets above
+  // (per-eventName scope vs per-ecommerceType scope). We keep both so
+  // backward-compatible tests pass, but GA4 rules are richer (currency regex,
+  // sum checks, recommended/warning tiers).
+  ...GA4_SCHEMA_RULES,
 ];
 
 // ─── VALIDATE ──────────────────────────────────────────────────────────────
@@ -95,6 +104,7 @@ export function validatePush(push: DataLayerPush, rules: ValidationRule[]): Vali
           ruleName: rule.name,
           checkMessage: result.message,
           failedKey: result.key,
+          severity: check.severity ?? 'error',
         });
       }
     }
@@ -217,6 +227,43 @@ function runCheck(
         return { message: check.message };
       }
       return null;
+    }
+
+    case 'regex_match': {
+      if (!check.key || !check.pattern) return null;
+      const val = check.key.includes('.') ? getNestedValue(data, check.key) : data[check.key];
+      if (val === undefined || val === null) return null; // Skip missing keys
+      if (typeof val !== 'string') return null; // Only strings can match regex
+      try {
+        const re = new RegExp(check.pattern);
+        return re.test(val) ? null : { message: check.message, key: check.key };
+      } catch {
+        // Invalid regex pattern — fail silently rather than breaking validation
+        return null;
+      }
+    }
+
+    case 'sum_check': {
+      if (!check.sumKeys || !check.sumTargetKey) return null;
+      // Get target value (the expected sum)
+      const targetVal = check.sumTargetKey.includes('.')
+        ? getNestedValue(data, check.sumTargetKey)
+        : data[check.sumTargetKey];
+      if (typeof targetVal !== 'number') return null;
+      // Sum all the sumKeys values (only valid numbers contribute; rest are skipped)
+      let sum = 0;
+      let validCount = 0;
+      for (const k of check.sumKeys) {
+        const v = k.includes('.') ? getNestedValue(data, k) : data[k];
+        if (typeof v === 'number') {
+          sum += v;
+          validCount++;
+        }
+      }
+      if (validCount === 0) return null;
+      const tolerance = check.tolerance ?? 0.01;
+      const diff = Math.abs(sum - targetVal);
+      return diff <= tolerance ? null : { message: check.message, key: check.sumTargetKey };
     }
 
     default:

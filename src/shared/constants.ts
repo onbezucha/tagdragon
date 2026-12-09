@@ -72,3 +72,18 @@ export const SLOW_REQUEST_THRESHOLD_MS = 1000;
 
 /** Parameter keys that indicate a user ID is present in a request */
 export const USER_ID_PARAM_KEYS = ['client_id', 'Client ID', 'cid', 'uid', 'user_id'] as const;
+
+/** Session schema version — increment when DataLayerSession shape changes */
+export const SESSION_SCHEMA_VERSION = 1;
+
+/** E-commerce fields to redact from session exports (DECISIONS.md #7) */
+export const PII_ECOMMERCE_FIELDS = new Set([
+  'email',
+  'user_email',
+  'billing_email',
+  'customer_email',
+  'phone',
+  'customer_phone',
+  'telephone',
+  'customer_id',
+]);

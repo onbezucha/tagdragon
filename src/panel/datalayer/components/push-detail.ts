@@ -1,5 +1,5 @@
 // ─── PUSH DETAIL COMPONENT ───────────────────────────────────────────────────
-// Detail pane with 4 sub-tabs: Push Data, Diff, Current State, Correlation.
+// Detail pane with 2 sub-tabs: Overview and Network.
 
 import type { DataLayerPush } from '@/types/datalayer';
 import type { ParsedRequest } from '@/types/request';
@@ -14,10 +14,9 @@ import {
   getValidationErrors,
   getCorrelationWindow,
   setCorrelationWindow,
-  addWatchedPath,
   getDlTimelineIndex,
 } from '../state';
-import { deepDiff, renderDiff } from '../utils/diff-renderer';
+import { deepDiff } from '../utils/diff-renderer';
 import { renderEcommerceTable, detectEcommerceType } from '../utils/ecommerce-formatter';
 import {
   createTreeNode,
@@ -27,59 +26,24 @@ import {
   type TreeRendererOptions,
 } from '../utils/tree-renderer';
 import { findCorrelatedRequests, renderCorrelation } from '../utils/correlation';
+import { matchConsentToPush } from '../utils/consent-matcher';
+import {
+  reconcileEcommerce,
+  type EcommerceReconciliation,
+} from '../utils/ecommerce-reconciliation';
 import { getSourceColor, getSourceBadge } from './push-list';
-import { renderLiveInspector } from './live-inspector';
 
 // ─── DETAIL RENDERING ────────────────────────────────────────────────────────
 
-let activeTab: string = 'push-data';
+let activeTab: string = 'overview';
 
 /** Remembers which categories the user has manually collapsed (persists across push selections) */
 const collapsedCategories = new Set<string>();
 
-/** Count of pushes that arrived since the user last viewed the Live tab */
-let _liveTabNewPushCount = 0;
-
-/**
- * Called when a new push arrives. Increments the Live tab notification badge
- * if the Live tab is not currently active.
- */
-export function incrementLiveTabBadge(): void {
-  if (activeTab === 'live') return; // Live tab is visible, no badge needed
-  _liveTabNewPushCount++;
-  updateLiveTabBadge();
-}
-
-function updateLiveTabBadge(): void {
-  const liveTab = document.querySelector('.dl-dtab[data-tab="live"]');
-  if (!liveTab) return;
-
-  // Remove existing badge
-  const existing = liveTab.querySelector('.dl-tab-notification');
-  if (existing) existing.remove();
-
-  if (_liveTabNewPushCount > 0) {
-    const badge = document.createElement('span');
-    badge.className = 'dl-tab-notification';
-    badge.textContent = `${_liveTabNewPushCount} new`;
-    liveTab.appendChild(badge);
-  }
-}
-
-/**
- * Reset the Live tab notification badge (call on clear).
- */
-export function resetLiveTabBadge(): void {
-  _liveTabNewPushCount = 0;
-  updateLiveTabBadge();
-}
-
 const TAB_DESCRIPTIONS: Record<string, string> = {
-  'push-data': 'Categorized key-value pairs from this push. Click a value to copy.',
-  diff: 'Changes from the cumulative state before this push.',
-  'current-state': 'Full merged DataLayer state after applying this push.',
-  correlation: 'Network requests sent within the time window after this push.',
-  live: 'Reactive tree view of current DataLayer state. Right-click a key to watch it.',
+  overview:
+    'Categorized key-value pairs from this push. Toggle "Show changes" to see diff vs. previous state. Toggle "Show state" to see the cumulative DataLayer snapshot.',
+  network: 'Network requests sent within the time window after this push.',
 };
 
 function showTabDescription(tabName: string): void {
@@ -172,12 +136,6 @@ export function initDlDetailTabHandlers(
     if (!tab) return;
     activeTab = tab;
 
-    // Reset Live tab notification when Live tab is selected
-    if (tab === 'live') {
-      _liveTabNewPushCount = 0;
-      updateLiveTabBadge();
-    }
-
     // Update active tab button
     $tabs.querySelectorAll('.dl-dtab').forEach((btn) => btn.classList.remove('active'));
     target.classList.add('active');
@@ -198,23 +156,14 @@ function renderActiveTab(push: DataLayerPush, onGotoNetwork: (requestId: number)
   $content.innerHTML = '';
 
   switch (activeTab) {
-    case 'push-data':
-      renderPushDataTab($content, push);
+    case 'overview':
+      renderOverviewTab($content, push);
       break;
-    case 'diff':
-      renderDiffTab($content, push);
-      break;
-    case 'current-state':
-      renderCurrentStateTab($content, push);
-      break;
-    case 'correlation':
-      renderCorrelationTab($content, push, onGotoNetwork);
-      break;
-    case 'live':
-      renderLiveTab($content, push);
+    case 'network':
+      renderNetworkTab($content, push, onGotoNetwork);
       break;
     default:
-      renderPushDataTab($content, push);
+      renderOverviewTab($content, push);
   }
 }
 
@@ -273,6 +222,17 @@ const DATA_CATEGORIES: { label: string; keys: string[] }[] = [
       'products',
     ],
   },
+  {
+    label: 'Consent',
+    keys: [
+      'ad_storage',
+      'analytics_storage',
+      'ad_user_data',
+      'ad_personalization',
+      'consent',
+      'cmp',
+    ],
+  },
 ];
 
 /** Map category label to CATEGORY_ICONS/CATEGORY_COLORS key */
@@ -281,22 +241,26 @@ const CATEGORY_KEY_MAP: Record<string, string> = {
   User: 'user',
   Page: 'page',
   'E-Commerce': 'ecommerce',
+  Consent: 'consent',
   Other: 'other',
 };
 
-/** Tree renderer options for Push Data tab — watch enabled, no highlights, start expanded */
+/** Tree renderer options for Push Data tab — no watch, no highlights, start expanded */
 const pushDataTreeOptions: TreeRendererOptions = {
-  enableWatch: true,
+  enableWatch: false,
   enableHighlights: false,
   startExpanded: true,
-  onWatch: (path: string) => {
-    addWatchedPath(path);
-  },
 };
 
 /**
  * Render a category card with icon, label, count badge, collapse toggle,
  * and a body containing key-value rows and/or inline trees.
+ *
+ * Phase 4.3: `deniedKeys` highlights rows whose key is in the set (e.g.
+ * denied Google Consent Mode categories) with red styling.
+ *
+ * Phase D.1: `grantedKeys` highlights rows whose key is in the set with green
+ * styling (e.g. granted Google Consent Mode categories).
  */
 export function renderCategoryCard(
   label: string,
@@ -304,7 +268,9 @@ export function renderCategoryCard(
   errorMap: Map<string, string>,
   pushData: Record<string, unknown>,
   changedKeys?: Set<string>,
-  defaultExpanded: boolean = true
+  defaultExpanded: boolean = true,
+  deniedKeys?: Set<string>,
+  grantedKeys?: Set<string>
 ): HTMLElement | null {
   if (entries.length === 0) return null;
 
@@ -376,7 +342,9 @@ export function renderCategoryCard(
     } else {
       // Simple value → key-value row
       const isChanged = changedKeys?.has(key) ?? false;
-      renderKvRow(body, key, value, errorMap, isChanged);
+      const isDenied = deniedKeys?.has(key) ?? false;
+      const isGranted = grantedKeys?.has(key) ?? false;
+      renderKvRow(body, key, value, errorMap, isChanged, isDenied, isGranted);
     }
   }
 
@@ -404,7 +372,15 @@ export function renderInlineTree(key: string, value: unknown): HTMLElement {
   return createTreeNode(nodeData, pushDataTreeOptions);
 }
 
-function renderPushDataTab(container: HTMLElement, push: DataLayerPush): void {
+/**
+ * Render the Overview tab (Phase 3.1 — was `renderPushDataTab`).
+ * Includes:
+ *  - inline search bar
+ *  - Diff toggle (Phase 3.1 — toggles changed-key badges on key rows)
+ *  - validation summary (Phase 1.3)
+ *  - category cards (Event/User/Page/E-Commerce/Consent/Other)
+ */
+function renderOverviewTab(container: HTMLElement, push: DataLayerPush): void {
   // Inline search bar
   const searchWrap = document.createElement('div');
   searchWrap.className = 'dl-push-search';
@@ -420,7 +396,46 @@ function renderPushDataTab(container: HTMLElement, push: DataLayerPush): void {
   searchCount.style.display = 'none';
   searchWrap.appendChild(searchCount);
 
+  // Phase 3.1: Diff toggle — when ON, changed keys render with ● changed badge
+  // Phase E.1: Toggle moved into .dl-push-search row (right-aligned) for compactness
+  const diffToggleWrap = document.createElement('label');
+  diffToggleWrap.className = 'dl-diff-toggle-wrap';
+  diffToggleWrap.style.cssText =
+    'display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-2);cursor:pointer;margin-left:auto;';
+  const diffToggle = document.createElement('input');
+  diffToggle.type = 'checkbox';
+  diffToggle.id = 'dl-diff-toggle';
+  diffToggle.style.marginRight = '4px';
+  diffToggleWrap.appendChild(diffToggle);
+  const toggleLabel = document.createElement('span');
+  toggleLabel.textContent = 'Show changes';
+  diffToggleWrap.appendChild(toggleLabel);
+
+  searchWrap.appendChild(diffToggleWrap);
+
+  // Show-state toggle — when ON, renders the cumulative DataLayer snapshot
+  // (previously the Live tab's "Current State" sub-view).
+  const stateToggleWrap = document.createElement('label');
+  stateToggleWrap.className = 'dl-state-toggle-wrap';
+  stateToggleWrap.style.cssText =
+    'display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-2);cursor:pointer;';
+  const stateToggle = document.createElement('input');
+  stateToggle.type = 'checkbox';
+  stateToggle.id = 'dl-state-toggle';
+  stateToggle.style.marginRight = '4px';
+  stateToggleWrap.appendChild(stateToggle);
+  const stateToggleLabel = document.createElement('span');
+  stateToggleLabel.textContent = 'Show state';
+  stateToggleWrap.appendChild(stateToggleLabel);
+
+  searchWrap.appendChild(stateToggleWrap);
   container.appendChild(searchWrap);
+
+  // Phase 3: E-commerce reconciliation panel (if applicable)
+  const reconciliation = reconcileEcommerce(push);
+  if (reconciliation) {
+    container.appendChild(buildReconciliationPanel(reconciliation));
+  }
 
   // Container for category cards (separate so search can control visibility)
   const cardsContainer = document.createElement('div');
@@ -451,13 +466,132 @@ function renderPushDataTab(container: HTMLElement, push: DataLayerPush): void {
     }
   }
 
+  // Phase 1.3: Render validation summary at top (errors/warnings list)
+  if (errors.length > 0) {
+    const summary = document.createElement('div');
+    summary.className = 'dl-validation-summary';
+    const errCount = errors.filter((e) => e.severity === 'error').length;
+    const warnCount = errors.filter((e) => e.severity === 'warning').length;
+    const headerEl = document.createElement('div');
+    headerEl.className = 'dl-validation-summary-header';
+    if (errCount > 0 && warnCount > 0) {
+      headerEl.textContent = `${errCount} error${errCount !== 1 ? 's' : ''}, ${warnCount} warning${warnCount !== 1 ? 's' : ''}`;
+    } else if (errCount > 0) {
+      headerEl.textContent = `${errCount} validation error${errCount !== 1 ? 's' : ''}`;
+    } else {
+      headerEl.textContent = `${warnCount} validation warning${warnCount !== 1 ? 's' : ''}`;
+    }
+    summary.appendChild(headerEl);
+    const list = document.createElement('ul');
+    list.className = 'dl-validation-summary-list';
+    for (const err of errors) {
+      const li = document.createElement('li');
+      li.className = `dl-validation-summary-item dl-validation-${err.severity}`;
+      const icon = document.createElement('span');
+      icon.className = 'dl-validation-summary-icon';
+      icon.textContent = err.severity === 'warning' ? '⚠' : '✗';
+      li.appendChild(icon);
+      const text = document.createElement('span');
+      text.className = 'dl-validation-summary-text';
+      text.textContent = `${err.ruleName}: ${err.checkMessage}`;
+      li.appendChild(text);
+      list.appendChild(li);
+    }
+    summary.appendChild(list);
+    cardsContainer.appendChild(summary);
+  }
+
   // Render each category as a card
   for (const { label, entries } of categorized) {
-    const card = renderCategoryCard(label, entries, errorMap, push.data, changedKeys);
+    // Phase 2.2: Override Consent card entries with snapshot data (not push.data)
+    let cardEntries = entries;
+    let deniedKeys: Set<string> | null = null;
+    let grantedKeys: Set<string> | null = null;
+    if (label === 'Consent') {
+      const consent = matchConsentToPush(push);
+      cardEntries = [];
+      deniedKeys = new Set();
+      if (consent.googleConsentMode) {
+        const gcm = consent.googleConsentMode;
+        if (gcm.ad_storage) {
+          cardEntries.push(['ad_storage', gcm.ad_storage]);
+          if (gcm.ad_storage === 'denied') {
+            deniedKeys.add('ad_storage');
+          } else if (gcm.ad_storage === 'granted') {
+            grantedKeys ??= new Set();
+            grantedKeys.add('ad_storage');
+          }
+        }
+        if (gcm.analytics_storage) {
+          cardEntries.push(['analytics_storage', gcm.analytics_storage]);
+          if (gcm.analytics_storage === 'denied') {
+            deniedKeys.add('analytics_storage');
+          } else if (gcm.analytics_storage === 'granted') {
+            grantedKeys ??= new Set();
+            grantedKeys.add('analytics_storage');
+          }
+        }
+        if (gcm.ad_user_data) {
+          cardEntries.push(['ad_user_data', gcm.ad_user_data]);
+          if (gcm.ad_user_data === 'denied') {
+            deniedKeys.add('ad_user_data');
+          } else if (gcm.ad_user_data === 'granted') {
+            grantedKeys ??= new Set();
+            grantedKeys.add('ad_user_data');
+          }
+        }
+        if (gcm.ad_personalization) {
+          cardEntries.push(['ad_personalization', gcm.ad_personalization]);
+          if (gcm.ad_personalization === 'denied') {
+            deniedKeys.add('ad_personalization');
+          } else if (gcm.ad_personalization === 'granted') {
+            grantedKeys ??= new Set();
+            grantedKeys.add('ad_personalization');
+          }
+        }
+      }
+      if (consent.cmpName) cardEntries.push(['cmp', consent.cmpName]);
+      if (consent.snapshotTimestamp) cardEntries.push(['captured_at', consent.snapshotTimestamp]);
+    }
+
+    const card = renderCategoryCard(
+      label,
+      cardEntries,
+      errorMap,
+      push.data,
+      changedKeys,
+      true,
+      deniedKeys ?? undefined,
+      grantedKeys ?? undefined
+    );
     if (card) cardsContainer.appendChild(card);
   }
 
   container.appendChild(cardsContainer);
+
+  // Container for the cumulative DataLayer snapshot — populated on toggle
+  const stateContainer = document.createElement('div');
+  stateContainer.className = 'dl-state-container';
+  stateContainer.style.display = 'none';
+  container.appendChild(stateContainer);
+
+  // Show-state toggle behavior: render the cumulative snapshot in-place.
+  // State is ephemeral (re-evaluated on each push selection) — no persistence.
+  stateToggle.addEventListener('change', () => {
+    if (stateToggle.checked) {
+      const pushArrayIndex = getDlTimelineIndex(push.id);
+      if (pushArrayIndex < 0) {
+        stateContainer.textContent = 'Push not found in timeline';
+        stateContainer.style.display = '';
+        return;
+      }
+      stateContainer.innerHTML = '';
+      renderCumulativeStatePanel(stateContainer, push);
+      stateContainer.style.display = '';
+    } else {
+      stateContainer.style.display = 'none';
+    }
+  });
 
   // Copy button
   const copyBtn = document.createElement('button');
@@ -580,10 +714,15 @@ function renderKvRow(
   key: string,
   value: unknown,
   errorMap?: Map<string, string>,
-  isChanged?: boolean
+  isChanged?: boolean,
+  isDenied?: boolean,
+  isGranted?: boolean
 ): void {
   const row = document.createElement('div');
   row.className = 'dl-kv-row';
+  if (isDenied) row.classList.add('dl-kv-denied');
+  if (isGranted) row.classList.add('dl-kv-granted');
+  if (isChanged) row.classList.add('dl-kv-changed');
 
   const keyEl = document.createElement('span');
   keyEl.className = 'dl-kv-key';
@@ -634,89 +773,15 @@ function renderKvRow(
   container.appendChild(row);
 }
 
-// ─── DIFF TAB ────────────────────────────────────────────────────────────────
+// ─── PHASE 3.1 (REMOVED) ────────────────────────────────────────────────────
+// `renderDiffTab` was merged into `renderOverviewTab` as a toggle (see Phase 3.1
+// diff toggle behavior in `renderOverviewTab`).
+// `renderCurrentStateTab` was merged into the Overview tab as the "Show state"
+// toggle (was the Live tab's "Current State" sub-view, see `renderCumulativeStatePanel`).
 
-function renderDiffTab(container: HTMLElement, push: DataLayerPush): void {
-  const pushArrayIndex = getDlTimelineIndex(push.id);
+// ─── NETWORK TAB (formerly Correlation) ──────────────────────────────────────
 
-  if (pushArrayIndex <= 0) {
-    container.innerHTML =
-      '<div class="dl-diff-empty">This is the first push — no previous state to diff against.</div>';
-    return;
-  }
-
-  const prevState = computeCumulativeState(pushArrayIndex - 1);
-  const currState = computeCumulativeState(pushArrayIndex);
-  const entries = deepDiff(prevState, currState);
-
-  renderDiff(container, entries, entries.length);
-}
-
-// ─── CURRENT STATE TAB ───────────────────────────────────────────────────────
-
-function renderCurrentStateTab(container: HTMLElement, push: DataLayerPush): void {
-  const pushArrayIndex = getDlTimelineIndex(push.id);
-  if (pushArrayIndex < 0) return;
-  const state = computeCumulativeState(pushArrayIndex);
-  const header = document.createElement('div');
-  header.className = 'dl-state-header';
-  header.textContent = `Cumulative state after push #${push.pushIndex} (${Object.keys(state).length} keys)`;
-  container.appendChild(header);
-
-  const keys = Object.keys(state).sort();
-  if (keys.length === 0) {
-    container.innerHTML = '<div class="dl-state-empty">No state accumulated yet</div>';
-    return;
-  }
-
-  // Search input
-  const searchWrap = document.createElement('div');
-  searchWrap.className = 'dl-state-search';
-
-  const searchInput = document.createElement('input');
-  searchInput.type = 'text';
-  searchInput.className = 'dl-state-search-input';
-  searchInput.placeholder = 'Filter keys…';
-  searchWrap.appendChild(searchInput);
-
-  const searchCount = document.createElement('span');
-  searchCount.className = 'dl-state-search-count';
-  searchCount.textContent = `${keys.length} keys`;
-  searchWrap.appendChild(searchCount);
-
-  container.appendChild(searchWrap);
-
-  // Key-value rows container
-  const rowsContainer = document.createElement('div');
-  rowsContainer.className = 'dl-state-rows';
-
-  for (const key of keys) {
-    renderKvRow(rowsContainer, key, state[key]);
-  }
-  container.appendChild(rowsContainer);
-
-  // Search filter
-  searchInput.addEventListener(
-    'input',
-    debounce(() => {
-      const query = searchInput.value.toLowerCase().trim();
-      const rows = rowsContainer.querySelectorAll('.dl-kv-row');
-      let visible = 0;
-      rows.forEach((row) => {
-        const keyText = row.querySelector('.dl-kv-key')?.textContent?.toLowerCase() ?? '';
-        const valText = row.querySelector('.dl-kv-value')?.textContent?.toLowerCase() ?? '';
-        const matches = !query || keyText.includes(query) || valText.includes(query);
-        (row as HTMLElement).style.display = matches ? '' : 'none';
-        if (matches) visible++;
-      });
-      searchCount.textContent = query ? `${visible} / ${keys.length} keys` : `${keys.length} keys`;
-    }, 300)
-  );
-}
-
-// ─── CORRELATION TAB ─────────────────────────────────────────────────────────
-
-function renderCorrelationTab(
+function renderNetworkTab(
   container: HTMLElement,
   push: DataLayerPush,
   onGotoNetwork: (requestId: number) => void
@@ -828,11 +893,217 @@ function renderCorrelationTab(
   updateCustomIndicator(initialValue);
 }
 
-// ─── LIVE TAB ──────────────────────────────────────────────────────────────
+// ─── CUMULATIVE STATE PANEL ───────────────────────────────────────────────
 
-function renderLiveTab(container: HTMLElement, push: DataLayerPush): void {
+/**
+ * Render the cumulative DataLayer snapshot panel — the merged state of all keys
+ * up to and including this push. Populated by the Overview tab's "Show state"
+ * toggle. Provides a filter input so users can quickly locate specific keys.
+ *
+ * Behavior matches the old Live tab's "Current State" sub-view (renderLiveTab →
+ * which === 'state' branch) but lives in Overview so users don't have to
+ * switch tabs to inspect the current state GTM sees.
+ */
+export function renderCumulativeStatePanel(container: HTMLElement, push: DataLayerPush): void {
   const pushArrayIndex = getDlTimelineIndex(push.id);
-  if (pushArrayIndex < 0) return;
+  if (pushArrayIndex < 0) {
+    container.textContent = 'Push not found in timeline';
+    return;
+  }
+
   const state = computeCumulativeState(pushArrayIndex);
-  renderLiveInspector(container, state);
+  const header = document.createElement('div');
+  header.className = 'dl-state-header';
+  header.textContent = `Cumulative state after push #${push.pushIndex} (${Object.keys(state).length} keys)`;
+  container.appendChild(header);
+
+  const keys = Object.keys(state).sort();
+  const searchWrap = document.createElement('div');
+  searchWrap.className = 'dl-state-search';
+  const searchInput = document.createElement('input');
+  searchInput.type = 'text';
+  searchInput.className = 'dl-state-search-input';
+  searchInput.placeholder = 'Filter keys…';
+  searchWrap.appendChild(searchInput);
+  const searchCount = document.createElement('span');
+  searchCount.className = 'dl-state-search-count';
+  searchCount.textContent = `${keys.length} keys`;
+  searchWrap.appendChild(searchCount);
+  container.appendChild(searchWrap);
+
+  const rowsContainer = document.createElement('div');
+  rowsContainer.className = 'dl-state-rows';
+  for (const key of keys) {
+    renderKvRow(rowsContainer, key, state[key]);
+  }
+  container.appendChild(rowsContainer);
+
+  searchInput.addEventListener(
+    'input',
+    debounce(() => {
+      const query = searchInput.value.toLowerCase().trim();
+      const rows = rowsContainer.querySelectorAll('.dl-kv-row');
+      let visible = 0;
+      rows.forEach((row) => {
+        const keyText = row.querySelector('.dl-kv-key')?.textContent?.toLowerCase() ?? '';
+        const valText = row.querySelector('.dl-kv-value')?.textContent?.toLowerCase() ?? '';
+        const matches = !query || keyText.includes(query) || valText.includes(query);
+        (row as HTMLElement).style.display = matches ? '' : 'none';
+        if (matches) visible++;
+      });
+      searchCount.textContent = query ? `${visible} / ${keys.length} keys` : `${keys.length} keys`;
+    }, 300)
+  );
+}
+
+// ─── E-COMMERCE RECONCILIATION PANEL (Phase 3) ──────────────────────────────
+
+/** Build a labeled row with a value (textContent-safe — no innerHTML interpolation). */
+function buildReconciliationRow(
+  label: string,
+  valueText: string,
+  badge?: { text: string; className: string }
+): HTMLElement {
+  const row = document.createElement('div');
+  row.className = 'dl-reconciliation-row';
+  const labelSpan = document.createElement('span');
+  labelSpan.className = 'dl-reconciliation-label';
+  labelSpan.textContent = label;
+  const valueSpan = document.createElement('span');
+  valueSpan.className = 'dl-reconciliation-value';
+  valueSpan.textContent = valueText;
+  row.appendChild(labelSpan);
+  row.appendChild(valueSpan);
+  if (badge) {
+    const badgeSpan = document.createElement('span');
+    badgeSpan.className = `dl-reconciliation-badge ${badge.className}`;
+    badgeSpan.textContent = badge.text;
+    row.appendChild(badgeSpan);
+  }
+  return row;
+}
+
+function buildReconciliationPanel(r: EcommerceReconciliation): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.className = 'dl-reconciliation-panel';
+
+  // Status badge
+  const hasIssues =
+    r.mismatch || r.missingRequired.length > 0 || r.items.some((i) => i.issues.length > 0);
+  const statusText = hasIssues ? '⚠️ Warning' : '✅ OK';
+  const statusColor = hasIssues ? 'var(--yellow)' : 'var(--green)';
+
+  const header = document.createElement('div');
+  header.className = 'dl-reconciliation-header';
+  const icon = document.createElement('span');
+  icon.className = 'dl-reconciliation-icon';
+  icon.textContent = '💰';
+  const title = document.createElement('span');
+  title.className = 'dl-reconciliation-title';
+  title.textContent = 'E-COMMERCE RECONCILIATION';
+  const statusSpan = document.createElement('span');
+  statusSpan.className = 'dl-reconciliation-status';
+  statusSpan.style.color = statusColor;
+  statusSpan.textContent = statusText;
+  header.appendChild(icon);
+  header.appendChild(title);
+  header.appendChild(statusSpan);
+  wrap.appendChild(header);
+
+  // Body
+  const body = document.createElement('div');
+  body.className = 'dl-reconciliation-body';
+
+  // Declared value
+  const declaredText =
+    r.declaredValue !== null ? `${r.declaredValue.toFixed(2)} ${r.currency ?? ''}` : '—';
+  body.appendChild(buildReconciliationRow('Declared value:', declaredText));
+
+  // Items sum (with optional mismatch badge)
+  const itemsText = r.itemsTotal !== null ? `${r.itemsTotal.toFixed(2)} ${r.currency ?? ''}` : '—';
+  const mismatchBadge = r.mismatch
+    ? {
+        text: `⚠️ mismatch ${r.mismatchAmount !== null ? `(${r.mismatchAmount > 0 ? '+' : ''}${r.mismatchAmount.toFixed(2)})` : ''}`,
+        className: 'dl-recon-warn',
+      }
+    : undefined;
+  body.appendChild(buildReconciliationRow('Items sum:', itemsText, mismatchBadge));
+
+  // Transaction ID
+  if (r.transactionId) {
+    body.appendChild(buildReconciliationRow('Transaction ID:', r.transactionId));
+  }
+
+  // Currency
+  if (r.currency) {
+    const curBadge = r.currencyValid
+      ? { text: '✅ ISO 4217', className: 'dl-recon-ok' }
+      : { text: '❌ Not ISO 4217', className: 'dl-recon-err' };
+    body.appendChild(buildReconciliationRow('Currency:', r.currency, curBadge));
+  }
+
+  // Missing required
+  if (r.missingRequired.length > 0) {
+    const missRow = buildReconciliationRow('Missing required:', r.missingRequired.join(', '));
+    missRow.classList.add('dl-recon-issues');
+    body.appendChild(missRow);
+  }
+
+  // Items table (per-item issues)
+  if (r.items.length > 0) {
+    const itemsHeader = document.createElement('div');
+    itemsHeader.className = 'dl-reconciliation-section-header';
+    itemsHeader.textContent = `Items (${r.items.length}):`;
+    body.appendChild(itemsHeader);
+
+    const table = document.createElement('table');
+    table.className = 'dl-reconciliation-items';
+
+    const thead = document.createElement('thead');
+    const headerRow = document.createElement('tr');
+    for (const h of ['ID', 'Name', 'Qty', 'Price', 'Status']) {
+      const th = document.createElement('th');
+      th.textContent = h;
+      headerRow.appendChild(th);
+    }
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    for (const item of r.items) {
+      const tr = document.createElement('tr');
+      const statusEmoji = item.issues.length === 0 ? '✅' : item.issues.length === 1 ? '⚠️' : '❌';
+      const statusText = item.issues.length === 0 ? '' : item.issues.join('; ');
+
+      const tdId = document.createElement('td');
+      tdId.className = 'mono';
+      tdId.textContent = item.id || '(none)';
+      tr.appendChild(tdId);
+
+      const tdName = document.createElement('td');
+      tdName.textContent = item.name || '(none)';
+      tr.appendChild(tdName);
+
+      const tdQty = document.createElement('td');
+      tdQty.textContent = String(item.quantity);
+      tr.appendChild(tdQty);
+
+      const tdPrice = document.createElement('td');
+      tdPrice.className = 'mono';
+      tdPrice.textContent = `${item.price.toFixed(2)} ${r.currency ?? ''}`;
+      tr.appendChild(tdPrice);
+
+      const tdStatus = document.createElement('td');
+      tdStatus.title = statusText;
+      tdStatus.textContent = statusText ? `${statusEmoji} ${statusText.slice(0, 30)}` : statusEmoji;
+      tr.appendChild(tdStatus);
+
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    body.appendChild(table);
+  }
+
+  wrap.appendChild(body);
+  return wrap;
 }

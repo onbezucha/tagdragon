@@ -1,5 +1,10 @@
 # Optimization Plan — Dead Code & Export Cleanup
 
+> **Status (2026-09-23):** Implemented as part of the 1.8.0 stabilization
+> release. Note: `decoded-copy.ts` was repurposed (holds `getEventTypeCategory`)
+> and has since been renamed to `event-category.ts` — see
+> `docs/specs/stabilization-audit/`.
+
 > **Goal:** Remove unreachable code and redundant `export` keywords that bloat
 > the public API surface, plus consolidate the remaining duplicate
 > implementations (HTML escape, collapse toggles, provider-count dual cache).

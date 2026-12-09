@@ -28,8 +28,8 @@ body {
 body {
   display: grid;
   grid-template-columns: 1fr;
-  /* Unified toolbar (88px = 3 × 28px rows + 4px collapse handle) replaces rows 1-4 */
-  grid-template-rows: 88px auto 1fr 24px 2px;
+  /* Rows: toolbar (44px), filter bar (auto, collapsed when empty), main, status bar, memory bar. */
+  grid-template-rows: auto auto 1fr 24px 2px;
   gap: 0;
   overflow: hidden;
 }

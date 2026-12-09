@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TagDragon — Network Tab Visual Revamp · Mockup v4.1 (real data model)</title>
+<style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   MOCKUP v4.1 — verdict-first detail pane NA REÁLNÉM obsahovém modelu
+   (categorizeParams + PROVIDER_CATEGORIES + validateValue + special renderers)
+
+   Co je 1:1 z produkce (src/panel/utils/categorize.ts, detail-tabs/decoded.ts,
+   src/shared/categories/{google/ga4,meta/pixel,adobe/analytics-client}.ts):
+   - GA4 9 kategorií (Hit Info → Device & Browser, ikony, order, defaultExpanded:
+     Consent & Privacy + Device & Browser = collapsed)
+   - Meta Pixel 7 kategorií (Event → Technical, Technical + Device collapsed)
+   - Adobe Client 10 kategorií: Events (bullets Counter/Numeric/Conversion),
+     Products (tabulka #/SKU/Qty/Price/Events), eVars, Props, List Vars collapsed
+   - validateValue: ⚠️ (missing) / ❌ (required) per requiredParams
+   - type-indicator PAGE/INTERACT/IDENTITY badge u en klíče (decoded.ts:202)
+   - Taby mimo rozsah = .disabled (NE hidden) — detail-pane.ts:318
+   - Collapse per kategorie (category-header click, collapsedGroups persistence)
+
+   v4 NOVO (verdict-first vrstva, stavěná NA existujících konceptech):
+   - L0 key facts chipy v summary (hodnoty z decoded: transaction_id, value, user_id)
+   - L1 callout = agregace chybějících requiredParams kategorie (⚠️/❌ už existují
+     v řádcích; callout je vytáhne nahoru) — ticho = OK
+   - L2 klíčové řádky (requiredParams + event/value) zvýrazněné v rámci kategorií
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --bg-page: #0c0b0a;
+  --bg-0: #141210; --bg-1: #1a1816; --bg-2: #221f1c; --bg-3: #2a2622;
+  --bg-hover: #2e2925; --bg-active: #3d2a1a;
+  --border: rgba(251, 191, 36, 0.12);
+  --border-subtle: rgba(251, 191, 36, 0.06);
+  --border-strong: rgba(245, 158, 11, 0.25);
+  --text-0: #f5f0e8; --text-1: #b8a89a; --text-2: #7a6b5c; --text-3: #4d4339;
+  --accent: #f59e0b; --accent-muted: rgba(245, 158, 11, 0.15);
+  --dragon-gold: #fbbf24; --green: #3ecf8e; --red: #ef5350; --yellow: #fbbf24;
+  --blue: #60a5fa; --purple: #ab47bc;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Consolas, monospace;
+  --font-sans: 'IBM Plex Sans', -apple-system, system-ui, sans-serif;
+  --radius: 6px; --radius-sm: 3px;
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+}
+[data-theme='light'] {
+  --bg-page: #e8e0d4;
+  --bg-0: #fef7ed; --bg-1: #fffbf5; --bg-2: #fff8ee; --bg-3: #fef3e2;
+  --bg-hover: #fdf0d5; --bg-active: #feeac2;
+  --border: rgba(194, 65, 12, 0.15);
+  --border-subtle: rgba(194, 65, 12, 0.08);
+  --border-strong: rgba(232, 113, 10, 0.25);
+  --text-0: #1f2937; --text-1: #4b5563; --text-2: #6b7280; --text-3: #9ca3af;
+  --accent: #92400e; --accent-muted: rgba(146, 64, 14, 0.12);
+  --dragon-gold: #92400e; --green: #059669; --red: #dc2626; --yellow: #d97706;
+  --blue: #2563eb; --purple: #7c3aed;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  background: var(--bg-page); color: var(--text-0);
+  font-family: var(--font-sans); font-size: 13px;
+  padding: 16px; display: flex; flex-direction: column; gap: 14px; align-items: center;
+}
+
+/* ─── MOCK CHROME + LEGEND ──────────────────────────────────────────────── */
+#mock-chrome {
+  width: 100%; max-width: 1280px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  background: var(--bg-1); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 12px 16px;
+}
+#mock-chrome .chrome-left { display: flex; align-items: center; gap: 12px; }
+#mock-chrome img { width: 32px; height: 32px; border-radius: 6px; }
+#mock-chrome h1 { font-size: 15px; font-weight: 600; }
+#mock-chrome .chrome-sub { font-size: 11px; color: var(--text-2); margin-top: 2px; }
+#btn-theme {
+  background: var(--bg-2); color: var(--text-1);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 5px 10px; cursor: pointer; font-size: 12px; font-family: inherit;
+}
+#btn-theme:hover { background: var(--bg-hover); color: var(--text-0); }
+
+#legend {
+  width: 100%; max-width: 1280px;
+  display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
+  background: var(--bg-1); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 8px 16px; font-size: 11px; color: var(--text-1);
+}
+#legend .lg-title { font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.5px; font-size: 10px; }
+.lg-new {
+  background: var(--accent-muted); color: var(--accent);
+  border: 1px solid var(--border-strong); border-radius: 8px;
+  font-size: 9px; font-weight: 700; letter-spacing: 0.5px; padding: 1px 6px;
+}
+.lg-shared {
+  color: var(--green); border: 1px dashed rgba(62, 207, 142, 0.4);
+  border-radius: 8px; padding: 2px 8px; font-size: 10px;
+}
+.lg-kbd { color: var(--text-1); border: 1px dashed var(--border-strong); border-radius: 8px; padding: 2px 8px; font-size: 10px; }
+.lg-kbd kbd { font-family: var(--font-mono); font-size: 9px; color: var(--accent); background: var(--bg-2); border: 1px solid var(--border); border-radius: 3px; padding: 0 4px; }
+
+.etype-page     { --type-color: var(--blue); }
+.etype-interact { --type-color: var(--purple); }
+.etype-identity { --type-color: var(--green); }
+.etype-ecom     { --type-color: var(--dragon-gold); }
+
+/* ─── PANEL ─────────────────────────────────────────────────────────────── */
+#panel-frame {
+  width: 100%; max-width: 1280px; height: 660px;
+  display: flex; flex-direction: column;
+  background: var(--bg-0); border: 1px solid var(--border-strong);
+  border-radius: var(--radius); overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+.oos-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 5px 12px; background: var(--bg-1);
+  border-bottom: 1px solid var(--border-subtle);
+  opacity: 0.55; font-size: 11px; color: var(--text-2);
+}
+.oos-tag { font-size: 9px; font-weight: 700; letter-spacing: 0.5px; color: var(--text-3); border: 1px solid var(--border-subtle); border-radius: 4px; padding: 1px 5px; white-space: nowrap; }
+.oos-fake { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-2); border: 1px solid var(--border-subtle); border-radius: 4px; padding: 2px 8px; }
+.oos-spacer { flex: 1; }
+
+#row2 {
+  display: flex; align-items: center; gap: 10px;
+  padding: 5px 12px; background: var(--bg-1);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.filter-wrap {
+  display: flex; align-items: center; gap: 6px; flex: 1;
+  background: var(--bg-2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 3px 8px;
+}
+.filter-wrap svg { width: 12px; height: 12px; color: var(--text-2); flex-shrink: 0; }
+.filter-wrap input { background: none; border: none; outline: none; color: var(--text-0); font-size: 12px; font-family: inherit; width: 100%; }
+.filter-wrap input::placeholder { color: var(--text-3); }
+
+#density-switcher {
+  display: flex; align-items: stretch;
+  border: 1px solid var(--border); border-radius: 11px;
+  overflow: hidden; flex-shrink: 0; height: 22px;
+}
+#density-switcher button {
+  display: flex; align-items: center; gap: 5px;
+  background: none; border: none; cursor: pointer;
+  color: var(--text-1); font-size: 11px; font-weight: 500; font-family: inherit;
+  padding: 0 10px; transition: all 100ms var(--ease); white-space: nowrap;
+}
+#density-switcher button + button { border-left: 1px solid var(--border-subtle); }
+#density-switcher button svg { width: 11px; height: 11px; opacity: .7; }
+#density-switcher button:hover { color: var(--text-0); background: var(--bg-hover); }
+#density-switcher button.active { background: var(--accent-muted); color: var(--accent); font-weight: 600; }
+
+#main { flex: 1; display: flex; min-height: 0; }
+#list-pane {
+  flex: 1.15; min-width: 0; display: flex; flex-direction: column;
+  background: var(--bg-0); border-right: 1px solid var(--border);
+}
+#request-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+#splitter { width: 5px; background: var(--bg-1); cursor: col-resize; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+#splitter .handle { width: 1px; height: 24px; background: var(--text-3); border-radius: 1px; }
+
+/* ─── REQUEST ROW (list) — beze změny od v2 ─────────────────────────────── */
+.req-row {
+  position: relative;
+  display: flex; flex-direction: column; gap: 3px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  border-left: 3px solid transparent;
+  cursor: pointer;
+  transition: background 100ms var(--ease), border-left-color 100ms var(--ease);
+}
+.req-row::before {
+  content: ''; position: absolute; left: 0; top: 22%; bottom: 22%;
+  width: 2px; border-radius: 2px;
+  background: var(--type-color, transparent); opacity: 0.75;
+}
+.req-row.etype-none::before { display: none; }
+.req-row:hover { background: var(--bg-hover); border-left-color: var(--accent-muted); }
+.req-row.active { background: var(--bg-active); border-left-color: var(--accent); box-shadow: inset 1px 0 0 var(--accent); }
+.req-row.active::before { display: none; }
+.req-row.error-row { background-color: rgba(239, 83, 80, 0.04); }
+.req-row.error-row.active { background-color: rgba(239, 83, 80, 0.1); }
+
+.req-primary { display: flex; align-items: center; gap: 8px; font-size: 12px; min-width: 0; }
+.req-type-icon {
+  flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 9px;
+  background: color-mix(in srgb, var(--type-color, var(--text-3)) 14%, transparent);
+  color: var(--type-color, var(--text-2));
+}
+.req-type-icon svg { width: 11px; height: 11px; }
+.req-event {
+  color: var(--text-0); font-family: var(--font-mono); font-weight: 500;
+  font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  flex: 1; min-width: 0;
+}
+.req-time { font-family: var(--font-mono); font-size: 10px; color: var(--text-2); flex-shrink: 0; margin-left: auto; }
+.req-secondary { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-2); margin-top: 3px; padding-left: 28px; min-width: 0; }
+.req-provider-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--provider-color, var(--text-3)); box-shadow: 0 0 0 2px var(--bg-0), 0 0 8px var(--provider-glow, transparent); }
+.req-provider-name { font-weight: 600; font-size: 11px; color: var(--text-1); flex-shrink: 0; }
+.req-method { font-family: var(--font-mono); font-weight: 500; flex-shrink: 0; }
+.method-get { color: var(--green); }
+.method-post { color: var(--accent); }
+.req-status { font-family: var(--font-mono); font-weight: 600; font-size: 10px; padding: 0 5px; border-radius: 3px; flex-shrink: 0; }
+.status-2 { color: var(--green); background: rgba(62, 207, 142, 0.12); }
+.status-3 { color: var(--accent); background: rgba(245, 158, 11, 0.12); }
+.status-4 { color: #e8710a; background: rgba(232, 113, 10, 0.12); }
+.status-5 { color: var(--red); background: rgba(239, 83, 80, 0.12); }
+.req-endpoint { font-family: var(--font-mono); font-size: 10px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+.req-duration, .req-size { font-family: var(--font-mono); font-size: 10px; color: var(--text-2); flex-shrink: 0; }
+.req-row.slow-row .req-duration { color: var(--yellow); font-weight: 600; }
+.amount-chip {
+  display: inline-flex; align-items: baseline; gap: 4px; flex-shrink: 0;
+  font-family: var(--font-mono); font-size: 10px; color: var(--dragon-gold);
+  background: var(--bg-2); border: 1px solid var(--border);
+  border-radius: 9px; padding: 2px 9px;
+}
+.amount-chip b { font-weight: 600; }
+.req-tertiary {
+  display: none; font-family: var(--font-mono); font-size: 10px; color: var(--text-2);
+  padding-left: 28px; margin-top: 2px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+}
+.req-tertiary .tp-k { color: var(--text-3); }
+.req-tertiary .tp-v { color: var(--text-1); }
+.pin-btn {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  opacity: 0; background: transparent; border: none; cursor: pointer;
+  padding: 2px; color: var(--text-2); transition: opacity 0.15s;
+  display: flex; align-items: center;
+}
+.req-row:hover .pin-btn { opacity: 0.6; }
+.pin-btn:hover { opacity: 1 !important; color: var(--accent); }
+.req-row.is-pinned .pin-btn { opacity: 1; color: var(--accent); transform: translateY(-50%) rotate(-45deg); }
+.pin-btn svg { width: 12px; height: 12px; }
+
+.page-divider {
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 10px; background: var(--bg-2);
+  border-bottom: 1px solid var(--border);
+  font-size: 11px; color: var(--text-1); user-select: none;
+}
+.page-divider svg { width: 12px; height: 12px; color: var(--accent); flex-shrink: 0; }
+.page-divider .pd-url { font-family: var(--font-mono); font-size: 10px; color: var(--text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+.page-divider .pd-time { font-family: var(--font-mono); font-size: 10px; color: var(--text-3); flex-shrink: 0; }
+
+/* ─── TIERS ─────────────────────────────────────────────────────────────── */
+.ts-compact .req-row { flex-direction: row; align-items: center; gap: 7px; padding: 3px 10px; min-height: 26px; }
+.ts-compact .req-primary, .ts-compact .req-secondary { display: contents; }
+.ts-compact .req-event { order: 2; }
+.ts-compact .req-provider-dot { order: 3; }
+.ts-compact .req-provider-name { order: 4; }
+.ts-compact .req-method { order: 5; }
+.ts-compact .req-status { order: 6; }
+.ts-compact .req-duration { order: 7; }
+.ts-compact .req-size { order: 8; }
+.ts-compact .req-time { order: 90; margin-left: auto; }
+.ts-compact .req-endpoint, .ts-compact .req-tertiary, .ts-compact .amount-chip, .ts-compact .req-type-icon { display: none; }
+.ts-cozy .req-tertiary { display: none; }
+.ts-rich .req-tertiary { display: block; }
+
+/* ─── DETAIL PANE (v4.1 — verdict-first na reálném modelu) ──────────────── */
+#detail-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg-0); overflow: hidden; }
+#detail-summary {
+  padding: 10px 12px 8px; background: var(--bg-1);
+  border-bottom: 1px solid var(--border);
+  border-left: 3px solid var(--provider-color, transparent);
+}
+.summary-row-1 { display: flex; align-items: center; gap: 8px; font-size: 12px; min-width: 0; }
+#sum-provider-icon { display: none; flex-shrink: 0; }
+#sum-provider-icon svg { width: 16px; height: 16px; }
+.summary-provider-name { font-weight: 600; color: var(--text-0); flex-shrink: 0; }
+.summary-separator { color: var(--text-3); }
+.summary-event-name { font-family: var(--font-mono); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stype {
+  display: none; align-items: center; gap: 4px; flex-shrink: 0;
+  padding: 1px 7px; border-radius: 9px;
+  font-size: 9px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
+  color: var(--type-color, var(--text-2));
+  background: color-mix(in srgb, var(--type-color, transparent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--type-color, transparent) 30%, transparent);
+}
+.stype::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--type-color); }
+.summary-row-2 { display: flex; align-items: center; gap: 10px; margin-top: 5px; font-size: 11px; flex-wrap: wrap; }
+.summary-meta { display: inline-flex; align-items: center; gap: 4px; color: var(--text-2); }
+.summary-meta .v { font-family: var(--font-mono); font-size: 10px; color: var(--text-1); }
+
+/* L0: key facts (ecochip rodina r9) */
+.key-facts { display: none; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.fact-chip {
+  display: inline-flex; align-items: baseline; gap: 5px;
+  padding: 2px 8px; border-radius: 9px;
+  background: var(--bg-2); border: 1px solid var(--border);
+  font-size: 10.5px; color: var(--text-2);
+}
+.fact-chip b { font-family: var(--font-mono); font-size: 10px; font-weight: 600; color: var(--text-0); }
+.fact-chip.miss { border-color: rgba(239, 83, 80, 0.35); }
+.fact-chip.miss b { color: var(--red); }
+
+/* L1: callout — agregace chybějících requiredParams (ticho = OK) */
+.callout {
+  display: none; align-items: flex-start; gap: 7px;
+  margin-top: 8px; padding: 6px 9px;
+  background: rgba(239, 83, 80, 0.07);
+  border: 1px solid rgba(239, 83, 80, 0.35);
+  border-radius: var(--radius-sm);
+  font-size: 10.5px; line-height: 1.45; color: var(--text-1);
+}
+.callout .ci { color: var(--red); font-weight: 700; flex-shrink: 0; }
+.callout b { color: var(--red); font-weight: 600; }
+
+.summary-row-3 { margin-top: 6px; }
+.summary-url { font-family: var(--font-mono); font-size: 10px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.summary-row-4 { display: flex; gap: 6px; margin-top: 8px; }
+.copy-action-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: var(--bg-2); color: var(--text-1);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-size: 10px; font-family: inherit; padding: 3px 8px; cursor: pointer;
+  transition: all 120ms var(--ease);
+}
+.copy-action-btn:hover { background: var(--bg-hover); color: var(--text-0); }
+.copy-action-btn.copied { color: var(--green); border-color: rgba(62, 207, 142, 0.4); }
+
+#triggered-by-banner {
+  display: flex; align-items: center; gap: 7px;
+  margin: 8px 12px 0; padding: 5px 8px;
+  background: var(--accent-muted); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm); font-size: 10px; color: var(--text-1);
+}
+#triggered-by-banner svg { width: 11px; height: 11px; color: var(--accent); flex-shrink: 0; }
+.trigger-event-name { font-family: var(--font-mono); color: var(--accent); }
+.trigger-goto-btn { margin-left: auto; background: none; border: none; cursor: pointer; color: var(--accent); font-size: 10px; font-family: inherit; white-space: nowrap; }
+.trigger-goto-btn:hover { text-decoration: underline; }
+
+#detail-tabs { display: flex; gap: 2px; padding: 8px 12px 0; border-bottom: 1px solid var(--border); }
+.dtab {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: none; border: none; border-bottom: 2px solid transparent;
+  color: var(--text-2); font-size: 11px; font-family: inherit;
+  padding: 5px 9px; cursor: pointer;
+}
+.dtab:hover:not(.disabled) { color: var(--text-0); }
+.dtab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+/* Reality: taby mimo rozsah = .disabled (detail-pane.ts:318), NE hidden */
+.dtab.disabled { opacity: 0.35; cursor: default; }
+.dbadge {
+  font-family: var(--font-mono); font-size: 9px; font-weight: 600;
+  color: var(--accent); background: var(--accent-muted);
+  border-radius: 7px; padding: 0 5px; line-height: 14px;
+}
+.dbadge.zero { color: var(--text-3); background: var(--bg-2); }
+
+#detail-content { flex: 1; overflow-y: auto; padding: 10px 12px; }
+
+#detail-empty {
+  display: none; flex: 1; flex-direction: column;
+  align-items: center; justify-content: center; gap: 10px;
+  padding: 40px 20px; text-align: center;
+}
+#detail-pane.closed #detail-empty { display: flex; }
+#detail-pane.closed #detail-summary,
+#detail-pane.closed #triggered-by-banner,
+#detail-pane.closed #detail-tabs,
+#detail-pane.closed #detail-content { display: none; }
+#detail-empty svg { width: 36px; height: 36px; opacity: 0.3; color: var(--text-2); }
+#detail-empty .msg { font-size: 12px; color: var(--text-2); font-style: italic; }
+#detail-empty .msg kbd { font-family: var(--font-mono); font-size: 10px; color: var(--accent); font-style: normal; }
+
+/* Kategorie — realita: ikona+label+count+toggle, collapse, provider border */
+.category-section {
+  border-radius: var(--radius); margin-bottom: 10px; overflow: hidden;
+  background: var(--bg-1); border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--provider-color, var(--text-3));
+}
+.category-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 10px; background: var(--bg-2);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 12px; font-weight: 600; color: var(--text-0);
+  cursor: pointer; user-select: none;
+}
+.category-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.category-icon { font-size: 13px; line-height: 1; }
+.category-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.category-count { font-size: 11px; color: var(--text-2); font-family: var(--font-mono); font-weight: 400; }
+.category-toggle { font-size: 11px; color: var(--text-2); transition: transform 150ms var(--ease); }
+.category-header.collapsed .category-toggle { transform: rotate(-90deg); }
+.category-content { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 200ms ease; }
+.category-content.collapsed { grid-template-rows: 0fr; }
+.category-content > * { overflow: hidden; }
+
+.param-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 10px; border-bottom: 1px solid var(--border-subtle);
+  font-size: 12px; position: relative;
+}
+.param-row:last-child { border-bottom: none; }
+.param-key { font-family: var(--font-mono); color: var(--text-1); width: 150px; flex-shrink: 0; font-size: 11px; word-break: break-all; }
+.param-value {
+  font-family: var(--font-mono); color: var(--text-0); flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px;
+  padding-right: 22px;
+}
+.param-value.decoded { color: var(--accent); }
+/* Realita validateValue: ⚠️ (missing) / ❌ (required) */
+.param-value.missing { color: var(--yellow); }
+.param-value.missing .warning-icon { font-style: normal; margin-right: 2px; }
+.param-value.required-miss { color: var(--red); }
+
+/* v4 L2: zvýraznění klíčových řádků (requiredParams + value/transaction_id) */
+.param-row.is-key .param-key { color: var(--accent); font-weight: 600; }
+
+/* type-indicator u en klíče — realita decoded.ts:202 */
+.type-indicator {
+  display: inline-block; margin-left: 6px; padding: 0 5px;
+  border-radius: 6px; font-size: 8px; font-weight: 700; letter-spacing: 0.4px;
+  vertical-align: 1px;
+}
+.type-indicator.type-page { color: var(--blue); background: rgba(96, 165, 250, 0.12); }
+.type-indicator.type-interact { color: var(--purple); background: rgba(171, 71, 188, 0.12); }
+.type-indicator.type-identity { color: var(--green); background: rgba(62, 207, 142, 0.12); }
+.type-indicator.type-ecom { color: var(--dragon-gold); background: rgba(251, 191, 36, 0.12); }
+
+/* Adobe special renderer: events bullets */
+.param-value.adobe-events-list { display: flex; flex-direction: column; gap: 4px; overflow: visible; white-space: normal; }
+.event-bullet { font-family: var(--font-mono); font-size: 11px; line-height: 1.5; color: var(--text-0); white-space: normal; }
+.event-bullet strong { color: var(--accent); font-weight: 600; }
+.event-bullet .ev-type { color: var(--text-2); font-size: 10px; }
+
+/* Adobe special renderer: products table */
+.param-value.adobe-products-table { overflow: visible; padding-right: 0; }
+.products-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 10.5px; }
+.products-table thead { background: var(--bg-3); }
+.products-table th { padding: 4px 8px; text-align: left; font-size: 9.5px; font-weight: 600; color: var(--text-1); border-bottom: 1px solid var(--border); }
+.products-table td { padding: 4px 8px; color: var(--text-0); border-bottom: 1px solid var(--border-subtle); }
+.products-table tbody tr:hover { background: var(--bg-hover); }
+.products-table .prod-idx { color: var(--text-2); width: 22px; }
+
+/* Copy per-param */
+.param-copy-btn {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  opacity: 0; background: none; border: none; cursor: pointer;
+  color: var(--text-2); padding: 3px; border-radius: 4px; font-size: 11px;
+  transition: opacity 100ms var(--ease);
+}
+.param-row:hover .param-copy-btn { opacity: 1; }
+.param-copy-btn:hover { color: var(--accent); background: var(--bg-3); }
+.param-copy-btn.copied { opacity: 1; color: var(--green); }
+
+pre.json {
+  font-family: var(--font-mono); font-size: 11px; color: var(--text-0);
+  background: var(--bg-2); border: 1px solid var(--border-subtle);
+  border-radius: var(--radius); padding: 10px;
+  overflow-x: auto; white-space: pre;
+}
+pre.json .jk { color: var(--accent); }
+pre.json .js { color: var(--green); }
+pre.json .jn { color: var(--blue); }
+pre.json .jb { color: var(--yellow); }
+
+.empty-tab { color: var(--text-2); font-size: 11px; font-style: italic; text-align: center; padding: 28px 12px; }
+.empty-tab .st { display: block; font-family: var(--font-mono); font-size: 10px; color: var(--text-3); margin-top: 5px; font-style: normal; }
+
+#status-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 12px; background: var(--bg-1);
+  border-top: 1px solid var(--border);
+  font-size: 10px; color: var(--text-2);
+}
+#status-bar .v { font-family: var(--font-mono); color: var(--text-1); }
+#status-bar .status-hint { margin-left: auto; color: var(--text-3); font-style: italic; }
+#status-bar .status-hint kbd { font-family: var(--font-mono); font-style: normal; color: var(--text-2); background: var(--bg-2); border: 1px solid var(--border-subtle); border-radius: 3px; padding: 0 3px; }
+
+#toast {
+  position: fixed; bottom: 24px; left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  background: var(--bg-3); color: var(--text-0);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px; padding: 6px 14px;
+  font-size: 12px; opacity: 0; pointer-events: none;
+  transition: all 180ms var(--ease); z-index: 999;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+#compare-wrap { width: 100%; max-width: 1280px; }
+#compare-wrap details { background: var(--bg-1); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+#compare-wrap summary { padding: 10px 16px; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--text-1); user-select: none; }
+#compare-wrap summary:hover { color: var(--text-0); }
+#compare { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1px; background: var(--border-subtle); border-top: 1px solid var(--border); }
+.compare-col { background: var(--bg-0); min-width: 0; }
+.compare-col h4 { padding: 8px 12px 6px; font-size: 11px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px; }
+.compare-list { border-top: 1px solid var(--border-subtle); }
+
+#mock-footer { width: 100%; max-width: 1280px; font-size: 10px; color: var(--text-3); text-align: center; padding: 4px 0 8px; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--bg-3); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+</style>
+</head>
+<body class="ts-cozy">
+
+<header id="mock-chrome">
+  <div class="chrome-left">
+    <img src="../../public/icons/icon48.png" alt="TagDragon" onerror="this.style.display='none'">
+    <div>
+      <h1>Network Tab — Visual Revamp <span class="lg-new">MOCKUP v4.1</span></h1>
+      <div class="chrome-sub">Detail pane na reálném obsahovém modelu: PROVIDER_CATEGORIES (GA4 9 / Meta 7 / Adobe 10 kategorií), ⚠️/❌ validace, Adobe special renderery, disabled taby · + verdict-first vrstva (facts · callout)</div>
+    </div>
+  </div>
+  <div class="chrome-controls">
+    <button id="btn-theme" title="Přepnout light/dark">☀ Light</button>
+  </div>
+</header>
+
+<div id="legend">
+  <span class="lg-title">Testovací eventy</span>
+  <span style="color:var(--text-2)"><b>purchase GA4</b> = 9 kategorií + facts</span>
+  <span style="color:var(--text-2)"><b>Purchase Meta</b> = ⚠ callout (eid missing)</span>
+  <span style="color:var(--text-2)"><b>Adobe Order</b> = Events bullets + Products tabulka</span>
+  <span style="color:var(--text-2)"><b>page_view GA4</b> = Consent/Device sbalené</span>
+  <span style="flex:1"></span>
+  <span class="lg-kbd"><kbd>↑</kbd><kbd>↓</kbd> navigate · <kbd>Esc</kbd> close · klik na kategorii = collapse</span>
+  <span class="lg-shared">≡ Shared grammar s DL v3.2 · Quiet Pass: callout jen při chybě</span>
+</div>
+
+<div id="panel-frame">
+  <div class="oos-row">
+    <span class="oos-tag">ROW 1 · OUT OF SCOPE</span>
+    <span class="oos-fake">⛓ Network <b style="color:var(--accent)">13</b></span>
+    <span class="oos-fake">🗄 DataLayer <b>34</b></span>
+    <span class="oos-spacer"></span>
+    <span class="oos-fake">● Live</span><span class="oos-fake">🗑</span><span class="oos-fake">⤓</span>
+    <span class="oos-fake">PROD ▾</span><span class="oos-fake">🍪</span><span class="oos-fake">☀ ⚙ ⓘ</span>
+  </div>
+
+  <div id="row2">
+    <div class="filter-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="text" placeholder="Filter… (/, E, Space for shortcuts)">
+    </div>
+    <div id="density-switcher">
+      <button data-tier="compact" title="Compact — max. hustota (rail bez ikony)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        Compact
+      </button>
+      <button data-tier="cozy" class="active" title="Cozy — dnešní 2řádková karta">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="5" rx="1"/><rect x="4" y="14" width="16" height="5" rx="1"/></svg>
+        Cozy
+      </button>
+      <button data-tier="rich" title="Rich — param preview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="4" rx="1"/><rect x="4" y="10" width="16" height="4" rx="1"/><rect x="4" y="16" width="16" height="4" rx="1"/></svg>
+        Rich
+      </button>
+    </div>
+    <span class="oos-fake" style="opacity:.55">☰ Grouped · 📌 Pinned · 📦 Stack</span>
+  </div>
+
+  <div class="oos-row" style="padding:3px 12px">
+    <span class="oos-tag">ROW 3 · OUT OF SCOPE</span>
+    <span class="oos-fake" style="opacity:.7">GA4 · Meta · Adobe · Tealium · Clarity · +4</span>
+  </div>
+
+  <div id="main">
+    <div id="list-pane"><div id="request-list"></div></div>
+    <div id="splitter"><div class="handle"></div></div>
+
+    <div id="detail-pane">
+      <div id="detail-summary">
+        <div class="summary-row-1">
+          <span id="sum-provider-icon"></span>
+          <span class="summary-provider-name" id="sum-provider">GA4</span>
+          <span class="summary-separator">·</span>
+          <span class="summary-event-name" id="sum-event">purchase</span>
+          <span class="stype" id="stype"></span>
+        </div>
+        <div class="summary-row-2">
+          <span class="summary-meta">Method <span class="v" id="sum-method">POST</span></span>
+          <span class="summary-meta">Status <span class="v" id="sum-status">204</span></span>
+          <span class="summary-meta">Duration <span class="v" id="sum-dur">96 ms</span></span>
+          <span class="summary-meta">Size <span class="v" id="sum-size">1.8 kB</span></span>
+          <span class="summary-meta">Time <span class="v" id="sum-time">14:32:09</span></span>
+        </div>
+        <div class="key-facts" id="key-facts"></div>
+        <div class="callout" id="callout">
+          <span class="ci">⚠</span>
+          <span class="callout-text" id="callout-text"></span>
+        </div>
+        <div class="summary-row-3"><span class="summary-url" id="sum-url">https://…</span></div>
+        <div class="summary-row-4">
+          <button class="copy-action-btn" data-action="copy-url">⧉ Copy URL</button>
+          <button class="copy-action-btn" data-action="copy-curl">⧉ Copy cURL</button>
+          <button class="copy-action-btn" data-action="copy-params">⧉ Copy params</button>
+        </div>
+      </div>
+
+      <div id="triggered-by-banner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span>Fired by DL push</span>
+        <span class="trigger-event-name" id="tb-event">purchase</span>
+        <span id="tb-meta">· #42 · 12 ms</span>
+        <button class="trigger-goto-btn" id="tb-goto">View in DL →</button>
+      </div>
+
+      <div id="detail-tabs">
+        <button class="dtab active" data-tab="decoded">Decoded <span class="dbadge" id="bd-decoded">18</span></button>
+        <button class="dtab" data-tab="query">Query <span class="dbadge" id="bd-query">11</span></button>
+        <button class="dtab" data-tab="post">POST <span class="dbadge" id="bd-post">6</span></button>
+        <button class="dtab" data-tab="headers">Headers</button>
+        <button class="dtab" data-tab="response">Response</button>
+      </div>
+
+      <div id="detail-content"></div>
+
+      <div id="detail-empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <div class="msg">Select a request to view details<br><kbd>↑</kbd> <kbd>↓</kbd> navigate · <kbd>Esc</kbd> closed this pane</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="status-bar">
+    <span><span class="v">13 / 13</span> requests</span><span>·</span>
+    <span>Size: <span class="v">21.2 kB</span></span><span>·</span>
+    <span>Avg: <span class="v">197 ms</span></span>
+    <span class="status-hint"><kbd>↑</kbd><kbd>↓</kbd> navigate · <kbd>Esc</kbd> close · Backspace to clear</span>
+  </div>
+</div>
+
+<div id="compare-wrap">
+  <details>
+    <summary>⚖ Srovnání tierů — tytéž 3 eventy (page_view / purchase / click)</summary>
+    <div id="compare">
+      <div class="compare-col"><h4>Compact <span class="lg-new">~26px</span></h4><div class="compare-list ts-compact" id="cmp-compact"></div></div>
+      <div class="compare-col"><h4>Cozy <span class="lg-new">~44px</span></h4><div class="compare-list ts-cozy" id="cmp-cozy"></div></div>
+      <div class="compare-col"><h4>Rich <span class="lg-new">~60px</span></h4><div class="compare-list ts-rich" id="cmp-rich"></div></div>
+    </div>
+  </details>
+</div>
+
+<div id="mock-footer">
+  TagDragon · Mockup v4.1 · detail pane = reálný model (PROVIDER_CATEGORIES, validateValue ⚠️/❌, adobeEvents/adobeProducts, disabled taby, collapse persistence pattern) + verdict-first (facts/callout) · Gate: approach + tier volba
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ═══════════════ DATA ═══════════════
+const PROVIDERS = {
+  'GA4':      { color: '#f9ab00', glow: 'rgba(249,171,0,.4)',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><rect x="7" y="12" width="3" height="6" rx="1"/><rect x="12" y="8" width="3" height="10" rx="1"/><rect x="17" y="4" width="3" height="14" rx="1"/></svg>' },
+  'Meta':     { color: '#0866ff', glow: 'rgba(8,102,255,.4)',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 12a8 8 0 1 0-16 0"/><path d="M22 12a8 8 0 1 0-16 0"/><path d="M10 12v5"/><path d="M14 12v5"/></svg>' },
+  'Adobe AA': { color: '#fa0f00', glow: 'rgba(250,15,0,.35)',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h7v18H3z" opacity=".4"/><path d="M14 3h7v18h-7z"/><path d="M10.5 3 13 21"/></svg>' },
+  'Tealium':  { color: '#69b764', glow: 'rgba(105,183,100,.4)' },
+  'Clarity':  { color: '#0078d4', glow: 'rgba(0,120,212,.4)' },
+};
+
+// ═══ REÁLNÉ PROVIDER_CATEGORIES (src/shared/categories/*) — jen patterny nutné pro fixture ═══
+// Zjednodušení: fixture má parametry již přiřazené do kategorií (produkce to řeší patternami).
+const GA4_CATS = [
+  { key:'hit',        label:'Hit Info',          icon:'📊', order:1, open:true },
+  { key:'measurement',label:'Measurement',       icon:'🔑', order:2, open:true },
+  { key:'page',       label:'Page & Content',    icon:'📄', order:3, open:true },
+  { key:'eventData',  label:'Event Parameters',  icon:'⚡', order:4, open:true },
+  { key:'user',       label:'User & Session',    icon:'👤', order:5, open:true, required:['cid','client_id','Client ID','User ID'] },
+  { key:'campaign',   label:'Campaign',          icon:'🎯', order:6, open:true },
+  { key:'ecommerce',  label:'Ecommerce',         icon:'🛒', order:7, open:true },
+  { key:'consent',    label:'Consent & Privacy', icon:'🔒', order:8, open:false },
+  { key:'device',     label:'Device & Browser',  icon:'💻', order:9, open:false },
+];
+const META_CATS = [
+  { key:'event',    label:'Event',     icon:'⚡', order:1, open:true },
+  { key:'pixel',    label:'Pixel Info',icon:'🔑', order:2, open:true },
+  { key:'page',     label:'Page',      icon:'📄', order:3, open:true },
+  { key:'ecommerce',label:'Ecommerce', icon:'🛒', order:4, open:true },
+  { key:'tracking', label:'Tracking',  icon:'🍪', order:5, open:true },
+  { key:'device',   label:'Device',    icon:'💻', order:6, open:false },
+  { key:'technical',label:'Technical', icon:'⚙️', order:7, open:false },
+];
+const ADOBE_CATS = [
+  { key:'hit',         label:'Hit Info',               icon:'📊', order:1, open:true },
+  { key:'tracking',    label:'Report Suite & Tracking',icon:'🔑', order:2, open:true },
+  { key:'events',      label:'Events',                 icon:'⚡', order:3, open:true, special:'adobeEvents' },
+  { key:'eVars',       label:'eVars',                  icon:'🔢', order:4, open:true },
+  { key:'props',       label:'Props',                  icon:'📌', order:5, open:true },
+  { key:'products',    label:'Products',               icon:'🛍️', order:6, open:true, special:'adobeProducts' },
+  { key:'listVars',    label:'List Variables',         icon:'📋', order:7, open:false },
+  { key:'contextData', label:'Context Data',           icon:'🏷️', order:8, open:true },
+  { key:'identity',    label:'Identity',               icon:'👤', order:9, open:true },
+  { key:'campaignAttrib', label:'Campaign & Attribution', icon:'🎯', order:10, open:true },
+];
+const CAT_SETS = { GA4: GA4_CATS, Meta: META_CATS, 'Adobe AA': ADOBE_CATS };
+
+// Klíčové parametry pro L2 zvýraznění (návrh — subset requiredParams + hodnoty)
+const KEY_PARAMS = new Set(['en','ev','Event','cid','client_id','user_id','uid','transaction_id','value','Value','currency','Currency','event_id','eid','items','Contents','events','Events','products','Products','label']);
+
+// ═══ FIXTURES — decoded = Record<string, string|undefined> JAKO V PRODUKCI,
+// kategorie přiřazeny ručně dle reálných pattern matchů ═══
+const EVENTS = [
+  { id: 9, provider: 'GA4', event: 'purchase', type: 'ecom', amount: '1 290 Kč',
+    firedBy: { push: 42, evName: 'purchase', delay: 12 },
+    method: 'POST', status: 204, dur: 96, size: '1.8 kB', time: '14:32:09',
+    statusNote: '204 No Content — response body empty',
+    url: 'https://www.google-analytics.com/g/collect?v=2&tid=G-2WXKLP9Q3&en=purchase&cu=CZK&tid=G-2WXKLP9Q3&_p=743102983&sr=1920x1080&ul=cs-cz&gcs=G101&sid=1759&_fv=1',
+    decoded: {
+      hit:        { en: 'purchase' },
+      measurement:{ tid: 'G-2WXKLP9Q3', v: '2', _p: '743102983', gtm: '457e52n0' },
+      page:       { dl: 'https://www.example.cz/checkout', dt: 'Dokončení objednávky', dr: 'https://www.example.cz/cart' },
+      eventData:  { 'ep.transaction_id': 'T-9841', 'epn.value': '1290', 'ep.items': '3', 'ep.coupon': 'JARO10' },
+      user:       { cid: '1739984712.1758368041', 'up.method': 'card' },   // requiredParams OK
+      campaign:   { srsltid: '180482911' },
+      ecommerce:  { transaction_id: 'T-9841', value: '1290', currency: 'CZK', shipping: undefined, tcc: 'JARO10' },
+      consent:    { gcs: 'G101', gcd: '13s1s1s1' },
+      device:     { sr: '1920x1080', ul: 'cs-cz', _fv: '1' },
+    },
+    facts: [{ k: 'transaction_id', v: 'T-9841' }, { k: 'value', v: '1 290 CZK' }, { k: 'coupon', v: 'JARO10' }],
+  },
+  { id: 10, provider: 'Meta', event: 'Purchase', type: 'ecom', amount: '1 290 Kč',
+    firedBy: { push: 43, evName: 'Purchase', delay: 9 },
+    method: 'POST', status: 200, dur: 74, size: '0.9 kB', time: '14:32:10',
+    resBody: '1', resType: 'image/gif', resPlain: true,
+    url: 'https://www.facebook.com/tr/',
+    decoded: {
+      event:    { ev: 'Purchase', eid: undefined, o: '31', ler: 'w' },  // eid MISSING → callout
+      pixel:    { id: '884221441', v: '2.9.171', r: 'stable' },
+      page:     { dl: 'https://www.example.cz/checkout', rl: 'https://www.example.cz/cart' },
+      ecommerce:{ Value: '1290.00', Currency: 'CZK', 'Content IDs': '["SKU-8841"]', 'Content Type': 'product', 'Num Items': '3' },
+      tracking: { fbp: 'fb.1.1758368041.884221441' },
+      technical:{ ts: '1758899530', plt: '1423', if: 'false', coo: 'false' },
+    },
+    criticalMissing: { catLabel: 'Event', param: 'eid',
+      note: '<b>eid (Event ID)</b> is missing — Meta needs it to deduplicate Purchase events. Risk: <b>double-counted conversions</b> when the page retries.' },
+    facts: [{ k: 'event_id (eid)', v: null }, { k: 'value', v: '1 290 CZK' }],
+  },
+  { id: 1, provider: 'GA4', event: 'page_view', type: 'page',
+    method: 'GET', status: 204, dur: 82, size: '1.4 kB', time: '14:31:53',
+    statusNote: '204 No Content — response body empty',
+    url: 'https://www.google-analytics.com/g/collect?v=2&tid=G-2WXKLP9Q3&en=page_view&dl=https%3A%2F%2Fwww.example.cz%2F&dt=Úvodní%20stránka&sid=1739984',
+    decoded: {
+      hit:        { en: 'page_view', _s: '1', _ss: '1', seg: '1', sid: '1739984712', sct: '3' },
+      measurement:{ tid: 'G-2WXKLP9Q3', v: '2', _p: '743102981' },
+      page:       { dl: 'https://www.example.cz/', dt: 'Úvodní stránka', dr: 'https://google.com/' },
+      user:       { cid: '1739984712.1758368041' },
+      consent:    { gcs: 'G101', gcd: '13s1s1s1' },
+      device:     { sr: '1920x1080', ul: 'cs-cz', de: 'UTF-8' },
+    },
+    facts: [],  // Quiet Pass: page_view = žádné key facts
+  },
+  { id: 3, provider: 'Adobe AA', event: 'Order Complete (Page Bottom)', type: 'ecom', amount: '1 290 Kč',
+    firedBy: { push: 45, evName: 'purchase', delay: 14 },
+    method: 'GET', status: 200, dur: 96, size: '1.1 kB', time: '14:32:12',
+    resBody: 'GIF89a', resType: 'image/gif', resPlain: true,
+    url: 'https://smetrics.example.cz/b/ss/expczprod/1/JS-2.23.0/s048?pageName=Order%20Complete&events=purchase%2Cevent1%3A1290&products=%3BPlavky%20Bondi%3B3%3B1290%3Bevar3%3DJIRO&pe=lnk_o',
+    decoded: {
+      hit:         { 'Hit type': 'lnk_o', 'Page name': 'Order Complete', 'Report suite': 'expczprod' },
+      tracking:    { Channel: 'Checkout', Server: 'example.cz', AppMeasurement: 'JS-2.23.0', Resolution: '1920x1080' },
+      events:      { Events: 'purchase,event1:1290,scCheckout' },
+      eVars:       { eVar3: 'Plavky', eVar12: 'card', eVar45: 'JARO10' },
+      props:       { prop12: 'checkout-complete', prop34: 'desktop' },
+      products:    { Products: ';Plavky Bondi;3;1290;evar3=JIRO' },
+      contextData: { 'Context data': '{"pageType":"orderComplete","memberSignedIn":true}' },
+      identity:    { mid: '32104567890123456789012345678901234567', aid: '048DFE3B0A5C2F01-6000012E4' },
+      campaignAttrib: { Campaign: 'DL:ga' },
+    },
+    facts: [{ k: 'events', v: 'purchase' }, { k: 'products', v: '3 × Plavky Bondi' }],
+  },
+  { id: 5, provider: 'GA4', event: 'sign_up', type: 'identity',
+    method: 'POST', status: 204, dur: 71, size: '0.8 kB', time: '14:32:01',
+    statusNote: '204 No Content — response body empty',
+    url: 'https://www.google-analytics.com/g/collect?v=2&tid=G-2WXKLP9Q3&en=sign_up&sid=1759',
+    decoded: {
+      hit:        { en: 'sign_up', _et: '1', _s: '3' },
+      measurement:{ tid: 'G-2WXKLP9Q3', v: '2' },
+      eventData:  { 'ep.method': 'email' },
+      user:       { user_id: 'u-8842', cid: '1739984712.1758368041' },
+      device:     { sr: '1920x1080', ul: 'cs-cz' },
+    },
+    facts: [{ k: 'user_id', v: 'u-8842' }],
+  },
+  { id: 6, provider: 'Clarity', event: 'session-record', type: null,
+    method: 'POST', status: 200, dur: 1420, size: '6.8 kB', time: '14:32:05', slow: true,
+    resBody: '{"status":"ok","batchId":"c7a1f2…","accepted":48}', resType: 'application/json',
+    url: 'https://l.clarity.ms/collect',
+    decoded: { _other: { rid: 'c7a1f2e9', vid: '3f2b8a71', mv: '3', batchSize: '48' } },
+    postBody: '{"rid":"c7a1f2e9","mv":"3","events":[["view","/checkout"],["click","btn-pay"]],"batchSize":48}',
+    postIsJson: true,
+    facts: [],
+  },
+  { id: 4, provider: 'Tealium', event: 'click_main_nav', type: 'interact',
+    method: 'GET', status: 200, dur: 45, size: '0.6 kB', time: '14:31:58',
+    resBody: 'GIF89a', resType: 'image/gif', resPlain: true,
+    url: 'https://tags.tiqcdn.com/utag/expcz/main/i.gif?utv=ut4.4.*&utmac=UA-8841-1&te=click',
+    decoded: { _other: { te: 'click', link_url: '/kategorie/plavky', utv: 'ut4.4.*', utmac: 'UA-8841-1' } },
+    facts: [],
+  },
+];
+
+const DIVIDERS = [
+  { after: 0, url: 'https://www.example.cz/', time: '14:31:52' },
+  { after: 6, url: 'https://www.example.cz/checkout', time: '14:32:08' },
+];
+
+const PIN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14l-1.5-3h-11z"/><path d="M8 14V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v10"/></svg>';
+
+// ═══════════════ HELPERS ═══════════════
+const escH = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const hostOf = u => { try { return new URL(u).host; } catch { return ''; } };
+
+function parseQuery(url) {
+  try { return [...new URL(url).searchParams.entries()]; } catch { return []; }
+}
+function parseForm(body) {
+  return body.split('&').map(p => {
+    const i = p.indexOf('=');
+    if (i < 0) return [p, ''];
+    let v = p.slice(i + 1);
+    try { v = decodeURIComponent(v.replace(/\+/g, ' ')); } catch {}
+    return [p.slice(0, i), v];
+  });
+}
+function hlJson(str) {
+  return escH(str)
+    .replace(/(&quot;(?:&(?!quot;)|[^&])*?&quot;)(\s*:)/g, '<span class="jk">$1</span>$2')
+    .replace(/(:\s*)(&quot;(?:&(?!quot;)|[^&])*?&quot;)/g, '$1<span class="js">$2</span>')
+    .replace(/(:\s*)(-?\d+(?:\.\d+)?)/g, '$1<span class="jn">$2</span>')
+    .replace(/(:\s*)(true|false|null)/g, '$1<span class="jb">$2</span>');
+}
+const COOKIES = {
+  'GA4': '_ga=GA1.2.1739984712.1758368041; _ga_2WXKLP9Q3=GS1.1.1759…',
+  'Meta': '_fbp=fb.1.1758368041.884221441; fblst=…',
+  'Adobe AA': 's_ecid=MCMID%7C3210456…; s_vi=[CS]v6|…',
+  'Tealium': 'utag_main=v_id:0189…',
+  'Clarity': '_clck=1swy9x|2|abc|1758…; _clsk=…',
+};
+function headersFor(d) {
+  const req = [
+    ['Host', hostOf(d.url)], ['Accept', '*/*'],
+    ['Origin', 'https://www.example.cz'], ['Referer', 'https://www.example.cz/checkout'],
+    ['Cookie', COOKIES[d.provider] || '—'],
+  ];
+  if (d.postBody) req.push(['Content-Type', d.postIsJson ? 'text/plain;charset=UTF-8' : 'application/x-www-form-urlencoded']);
+  const res = [
+    ['access-control-allow-origin', '*'],
+    ['cache-control', 'no-cache, no-store, must-revalidate'],
+    ['content-type', d.resType || 'text/plain; charset=utf-8'],
+    ['date', 'Fri, 26 Sep 2026 12:32:09 GMT'],
+    ['server', d.provider === 'GA4' ? 'Golfe2' : 'nginx'],
+  ];
+  return { req, res };
+}
+function copyText(t) {
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).catch(() => fallbackCopy(t));
+  return Promise.resolve(fallbackCopy(t));
+}
+function fallbackCopy(t) {
+  const ta = document.createElement('textarea');
+  ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch {}
+  ta.remove();
+}
+function flashCopied(btn, label) {
+  if (btn._t) clearTimeout(btn._t);
+  const orig = btn.dataset.orig || btn.textContent;
+  btn.dataset.orig = orig;
+  btn.classList.add('copied');
+  btn.textContent = '✓ Copied';
+  btn._t = setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1100);
+  if (label) toast(label);
+}
+let toastTimer = null;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1600);
+}
+
+// Reality: getEventTypeCategory (decoded.ts:202 → page/interact/identity; v4 návrh + ecom)
+function typeCategory(eventName) {
+  const n = (eventName || '').toLowerCase();
+  if (/purchase|addtocart|view_item|view_cart|begin_checkout|add_payment/.test(n)) return 'ecom';
+  if (/sign|login|register/.test(n)) return 'identity';
+  if (/page_view|pageview|screen_view|view_/.test(n)) return 'page';
+  if (/click|scroll|search|submit/.test(n)) return 'interact';
+  return null;
+}
+
+// ═══════════════ LIST ═══════════════
+function rowHtml(d) {
+  const p = PROVIDERS[d.provider] || { color: '#7a6b5c', glow: 'transparent' };
+  const tc = d.type;
+  const icon = tc
+    ? `<span class="req-type-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${tc === 'page' ? '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>' : tc === 'ecom' ? '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>' : tc === 'identity' ? '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>' : '<path d="m9 9 5 12 1.8-5.2L21 14Z"/>'}</svg></span>`
+    : `<span class="req-type-icon" style="--type-color:transparent;background:transparent;color:var(--text-3)">·</span>`;
+  const statusCls = d.status ? ' status-' + String(d.status)[0] : '';
+  const classes = ['req-row', tc ? 'etype-' + tc : 'etype-none', d.error ? 'error-row' : '', d.slow ? 'slow-row' : ''].filter(Boolean).join(' ');
+  const preview = Object.values(d.decoded || {}).slice(0, 1).map(cat =>
+    Object.entries(cat).filter(([, v]) => v != null).slice(0, 3)
+      .map(([k, v]) => `<span class="tp-k">${escH(k)}</span>=<span class="tp-v">${escH(v)}</span>`).join(' · ')
+  ).join('');
+  return `
+  <div class="${classes}" data-id="${d.id}" style="--provider-color:${p.color};--provider-glow:${p.glow}">
+    <div class="req-primary">
+      ${icon}
+      <span class="req-event">${escH(d.event)}</span>
+      ${d.amount ? `<span class="amount-chip">◆ <b>${d.amount}</b></span>` : ''}
+      <span class="req-time">${d.time}</span>
+    </div>
+    <div class="req-secondary">
+      <span class="req-provider-dot"></span>
+      <span class="req-provider-name" style="color:${p.color}">${d.provider}</span>
+      <span class="req-method ${d.method === 'GET' ? 'method-get' : 'method-post'}">${d.method}</span>
+      <span class="req-status${statusCls}">${d.status}</span>
+      <span class="req-duration">${d.dur} ms</span>
+      <span class="req-size">${d.size}</span>
+      <span class="req-endpoint" title="${escH(d.url)}">${escH(d.url.replace(/^https?:\/\//, ''))}</span>
+    </div>
+    <div class="req-tertiary">${preview}</div>
+    <button class="pin-btn" title="Pin this event">${PIN_SVG}</button>
+  </div>`;
+}
+function dividerHtml(dv) {
+  return `<div class="page-divider">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+    <span class="pd-url">${escH(dv.url)}</span><span class="pd-time">${dv.time}</span></div>`;
+}
+function renderMain() {
+  let html = '';
+  const divAfter = new Map(DIVIDERS.map(d => [d.after, d]));
+  if (divAfter.has(0)) html += dividerHtml(divAfter.get(0));
+  for (const ev of EVENTS) {
+    html += rowHtml(ev);
+    if (divAfter.has(ev.id)) html += dividerHtml(divAfter.get(ev.id));
+  }
+  document.getElementById('request-list').innerHTML = html;
+}
+function renderCompare() {
+  const trio = [1, 9, 4].map(id => EVENTS.find(e => e.id === id));
+  for (const tier of ['compact', 'cozy', 'rich']) {
+    document.getElementById('cmp-' + tier).innerHTML = trio.map(rowHtml).join('');
+  }
+}
+
+// ═══════════════ DECODED TAB (reálný model: kategorie → parametry) ═══════════════
+function typeBadgeFor(key, value) {
+  if (!['eventtype','en','event_name','requesttype','event'].includes(key.toLowerCase())) return '';
+  const c = typeCategory(String(value ?? ''));
+  if (!c) return '';
+  const labels = { page: 'PAGE', interact: 'INTERACT', identity: 'IDENTITY', ecom: 'ECOM' };
+  return `<span class="type-indicator type-${c}">${labels[c]}</span>`;
+}
+
+// Reality validateValue: ⚠️ (missing) / ❌ (required)
+function kvRow(k, v, cat) {
+  const required = cat && cat.required && cat.required.includes(k);
+  const isKey = KEY_PARAMS.has(k);
+  const missing = v == null || v === '';
+  const cls = missing ? (required ? 'required-miss' : 'missing') : 'decoded';
+  const icon = missing ? (required ? '❌' : '⚠️') : '';
+  const display = missing ? `${required ? '(required)' : '(missing)'}` : v;
+  return `<div class="param-row${isKey && !missing ? ' is-key' : ''}">
+    <span class="param-key">${escH(k)}${typeBadgeFor(k, v)}</span>
+    <span class="param-value ${cls}" title="${escH(display)}">${icon ? `<span class="warning-icon">${icon}</span>` : ''}${escH(display)}</span>
+    <button class="param-copy-btn" data-copy="${escH(v == null ? '' : v)}" title="Copy value" ${missing ? 'disabled' : ''}>⧉</button>
+  </div>`;
+}
+
+// Adobe special: events bullets (categorize.ts:parseAdobeEvents)
+function parseAdobeEvents(str) {
+  if (!str) return null;
+  const conversion = ['purchase','prodview','scopen','scadd','scremove','sccheckout','scview'];
+  return String(str).split(',').map(s => s.trim()).filter(Boolean).map(tok => {
+    const [id, val] = tok.split(':');
+    let type = 'Counter';
+    if (val) type = 'Numeric';
+    if (conversion.includes(id.toLowerCase())) type = 'Conversion';
+    return { id, type, value: val || null };
+  });
+}
+// Adobe special: products table (categorize.ts:parseAdobeProducts)
+function parseAdobeProducts(str) {
+  if (!str) return null;
+  return String(str).split(',').map(s => s.trim()).filter(Boolean).map(p => {
+    const parts = p.split(';');
+    return { category: parts[0] || '', sku: parts[1] || '', quantity: parts[2] || '', price: parts[3] || '', events: parts[4] || '' };
+  });
+}
+
+function renderCategory(cat, params) {
+  const entries = Object.entries(params);
+  if (!entries.length) return '';
+  let body;
+  if (cat.special === 'adobeEvents') {
+    body = entries.map(([k, v]) => {
+      const parsed = parseAdobeEvents(v);
+      if (!parsed) return kvRow(k, v, cat);
+      const bullets = parsed.map(e =>
+        `<div class="event-bullet">• <strong>${escH(e.id)}</strong>${e.value ? ` <span style="color:var(--accent)">${escH(e.value)}</span>` : ''} <span class="ev-type">(${e.type})</span></div>`
+      ).join('');
+      return `<div class="param-row">
+        <span class="param-key">${escH(k)}</span>
+        <span class="param-value adobe-events-list">${bullets}</span>
+        <button class="param-copy-btn" data-copy="${escH(v)}">⧉</button>
+      </div>`;
+    }).join('');
+  } else if (cat.special === 'adobeProducts') {
+    body = entries.map(([k, v]) => {
+      const parsed = parseAdobeProducts(v);
+      if (!parsed || !parsed.length) return kvRow(k, v, cat);
+      const rows = parsed.map((p, i) =>
+        `<tr><td class="prod-idx">${i + 1}</td><td>${escH(p.sku || '—')}</td><td>${escH(p.quantity || '—')}</td><td>${escH(p.price || '—')}</td><td>${escH(p.events || '—')}</td></tr>`
+      ).join('');
+      return `<div class="param-row">
+        <span class="param-key">${escH(k)}</span>
+        <span class="param-value adobe-products-table">
+          <table class="products-table">
+            <thead><tr><th>#</th><th>SKU</th><th>Qty</th><th>Price</th><th>Events/eVars</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </span>
+        <button class="param-copy-btn" data-copy="${escH(v)}">⧉</button>
+      </div>`;
+    }).join('');
+  } else {
+    body = entries.sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => kvRow(k, v, cat)).join('');
+  }
+  const collapsed = cat.open ? '' : 'collapsed';
+  return `<div class="category-section" data-cat="${cat.key}">
+    <div class="category-header ${collapsed}">
+      <div class="category-left">
+        <span class="category-icon">${cat.icon}</span>
+        <span class="category-label">${escH(cat.label)}</span>
+        <span class="category-count">(${entries.length})</span>
+      </div>
+      <span class="category-toggle">▼</span>
+    </div>
+    <div class="category-content ${collapsed}"><div>${body}</div></div>
+  </div>`;
+}
+
+function renderDecoded(d) {
+  const cats = CAT_SETS[d.provider];
+  if (!cats) {
+    // _other fallback (Clarity, Tealium — neznámé providery)
+    return renderCategory({ key: '_other', label: 'Other', icon: '📦', open: true }, d.decoded._other || {});
+  }
+  return cats.map(cat => renderCategory(cat, d.decoded[cat.key] || {})).join('');
+}
+
+function renderQuery(d) {
+  const q = parseQuery(d.url);
+  if (!q.length) return `<div class="empty-tab">No query parameters</div>`;
+  return `<div class="category-section"><div class="category-header">
+    <div class="category-left"><span class="category-icon">🔍</span><span class="category-label">Query String Parameters</span>
+    <span class="category-count">(${q.length})</span></div></div>
+    <div class="category-content"><div>${q.map(([k, v]) => kvRow(k, v, null)).join('')}</div></div></div>`;
+}
+function renderPost(d) {
+  if (!d.postBody) return `<div class="empty-tab">No POST body</div>`;
+  if (d.postIsJson) return `<pre class="json">${hlJson(d.postBody)}</pre>`;
+  const pairs = parseForm(d.postBody);
+  return `<div class="category-section"><div class="category-header">
+    <div class="category-left"><span class="category-icon">📨</span><span class="category-label">POST Body (form-urlencoded)</span>
+    <span class="category-count">(${pairs.length})</span></div></div>
+    <div class="category-content"><div>${pairs.map(([k, v]) => kvRow(k, v, null)).join('')}</div></div></div>`;
+}
+function renderHeaders(d) {
+  const h = headersFor(d);
+  const sec = (title, icon, rows) => `<div class="category-section"><div class="category-header">
+    <div class="category-left"><span class="category-icon">${icon}</span><span class="category-label">${title}</span>
+    <span class="category-count">(${rows.length})</span></div></div>
+    <div class="category-content"><div>${rows.map(([k, v]) => kvRow(k, v, null)).join('')}</div></div></div>`;
+  return sec('Request Headers', '📤', h.req) + sec('Response Headers', '📥', h.res);
+}
+function renderResponse(d) {
+  if (d.resBody != null) {
+    const body = d.resPlain ? escH(d.resBody) : hlJson(d.resBody);
+    return `<pre class="json">${body}</pre>`;
+  }
+  return `<div class="empty-tab">Response body is empty<span class="st">${escH(d.statusNote || '')}</span></div>`;
+}
+
+const TAB_RENDERERS = { decoded: renderDecoded, query: renderQuery, post: renderPost, headers: renderHeaders, response: renderResponse };
+
+// ═══════════════ DETAIL LOGIC ═══════════════
+let currentEvent = null;
+let activeTab = 'decoded';
+
+// Reality detail-pane.ts:292 — query = allParams; zde zjednodušeně URL query
+function getAvailableTabs(d) {
+  const t = ['decoded'];
+  if (parseQuery(d.url).length > 0) t.push('query');
+  if (d.postBody) t.push('post');
+  t.push('headers', 'response');
+  return t;
+}
+
+function renderTabButtons(d) {
+  const avail = getAvailableTabs(d);
+  document.querySelectorAll('#detail-tabs .dtab').forEach(btn => {
+    const tab = btn.dataset.tab;
+    // Reality: disabled (NE hidden) — detail-pane.ts:318
+    btn.classList.toggle('disabled', !avail.includes(tab));
+    btn.classList.toggle('active', tab === activeTab);
+  });
+  const total = Object.values(d.decoded || {}).reduce((n, cat) => n + Object.keys(cat).length, 0);
+  const bd = document.getElementById('bd-decoded');
+  bd.textContent = total; bd.classList.toggle('zero', !total);
+  document.getElementById('bd-query').textContent = parseQuery(d.url).length;
+}
+
+function renderVerdict(d) {
+  // Type badge
+  const st = document.getElementById('stype');
+  if (d.type) {
+    st.className = 'stype etype-' + d.type;
+    st.textContent = d.type;
+    st.style.display = 'inline-flex';
+  } else st.style.display = 'none';
+
+  // L0 key facts
+  const kf = document.getElementById('key-facts');
+  const facts = d.facts || [];
+  kf.style.display = facts.length ? 'flex' : 'none';
+  kf.innerHTML = facts.map(f =>
+    `<span class="fact-chip${f.v == null ? ' miss' : ''}" title="${escH(f.k)}">
+      <span>${escH(f.k)}</span> <b>${f.v == null ? '— missing' : escH(f.v)}</b></span>`).join('');
+
+  // L1 callout — jen při chybějícím required param (ticho = OK)
+  const co = document.getElementById('callout');
+  if (d.criticalMissing) {
+    co.style.display = 'flex';
+    document.getElementById('callout-text').innerHTML = d.criticalMissing.note;
+  } else co.style.display = 'none';
+}
+
+function selectEvent(id, rowEl) {
+  const d = EVENTS.find(e => e.id === id);
+  if (!d) return;
+  currentEvent = d;
+  const p = PROVIDERS[d.provider] || { color: '#7a6b5c' };
+
+  document.getElementById('detail-pane').classList.remove('closed');
+  document.querySelectorAll('#request-list .req-row').forEach(r => r.classList.remove('active'));
+  if (rowEl) rowEl.classList.add('active');
+
+  const sum = document.getElementById('detail-summary');
+  sum.style.borderLeftColor = p.color;
+  document.getElementById('sum-provider').textContent = d.provider;
+  document.getElementById('sum-provider').style.color = p.color;
+  const iconEl = document.getElementById('sum-provider-icon');
+  if (p.icon) { iconEl.innerHTML = p.icon; iconEl.style.display = ''; iconEl.style.color = p.color; }
+  else iconEl.style.display = 'none';
+  document.getElementById('sum-event').textContent = d.event;
+  const m = document.getElementById('sum-method');
+  m.textContent = d.method;
+  m.style.color = d.method === 'GET' ? 'var(--green)' : 'var(--accent)';
+  const s = document.getElementById('sum-status');
+  s.textContent = d.status;
+  s.style.color = { 2: 'var(--green)', 3: 'var(--accent)', 4: '#e8710a', 5: 'var(--red)' }[String(d.status)[0]];
+  document.getElementById('sum-dur').textContent = d.dur + ' ms';
+  document.getElementById('sum-dur').style.color = d.slow ? 'var(--yellow)' : '';
+  document.getElementById('sum-size').textContent = d.size;
+  document.getElementById('sum-time').textContent = d.time;
+  document.getElementById('sum-url').textContent = d.url;
+
+  renderVerdict(d);
+
+  const banner = document.getElementById('triggered-by-banner');
+  if (d.firedBy) {
+    banner.style.display = '';
+    document.getElementById('tb-event').textContent = d.firedBy.evName;
+    document.getElementById('tb-meta').textContent = `· #${d.firedBy.push} · ${d.firedBy.delay} ms`;
+  } else banner.style.display = 'none';
+
+  const avail = getAvailableTabs(d);
+  if (!avail.includes(activeTab)) activeTab = 'decoded';
+  renderTabButtons(d);
+  renderTab();
+}
+
+function renderTab() {
+  const el = document.getElementById('detail-content');
+  el.innerHTML = currentEvent ? TAB_RENDERERS[activeTab](currentEvent) : '';
+  el.scrollTop = 0;
+}
+
+function closeDetail() {
+  if (document.getElementById('detail-pane').classList.contains('closed')) return;
+  document.getElementById('detail-pane').classList.add('closed');
+  document.querySelectorAll('#request-list .req-row').forEach(r => r.classList.remove('active'));
+  toast('Detail closed — Esc · click row to reopen');
+}
+
+// ═══════════════ HANDLERS ═══════════════
+document.getElementById('request-list').addEventListener('click', (e) => {
+  const pin = e.target.closest('.pin-btn');
+  if (pin) {
+    const row = pin.closest('.req-row');
+    row.classList.toggle('is-pinned');
+    toast(row.classList.contains('is-pinned') ? '📌 Pinned' : 'Unpinned');
+    e.stopPropagation();
+    return;
+  }
+  const row = e.target.closest('.req-row');
+  if (row) selectEvent(Number(row.dataset.id), row);
+});
+
+document.getElementById('detail-tabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('.dtab');
+  if (!btn || btn.classList.contains('disabled')) return;
+  activeTab = btn.dataset.tab;
+  document.querySelectorAll('#detail-tabs .dtab').forEach(b => b.classList.toggle('active', b === btn));
+  renderTab();
+});
+
+// Collapse per kategorie — realita: category-header click + collapsedGroups persistence
+document.getElementById('detail-content').addEventListener('click', (e) => {
+  const header = e.target.closest('.category-header');
+  if (header && !e.target.closest('.param-copy-btn')) {
+    header.classList.toggle('collapsed');
+    const content = header.nextElementSibling;
+    if (content) content.classList.toggle('collapsed');
+    return;
+  }
+  const pcopy = e.target.closest('.param-copy-btn');
+  if (pcopy && !pcopy.disabled) {
+    copyText(pcopy.dataset.copy);
+    flashCopied(pcopy, `Copied: ${pcopy.dataset.copy.slice(0, 40)}${pcopy.dataset.copy.length > 40 ? '…' : ''}`);
+  }
+});
+
+document.getElementById('detail-pane').addEventListener('click', (e) => {
+  if (e.target.closest('#detail-tabs') || e.target.closest('#detail-content')) return;
+  const act = e.target.closest('.copy-action-btn');
+  if (act && currentEvent) {
+    const d = currentEvent;
+    if (act.dataset.action === 'copy-url') copyText(d.url);
+    else if (act.dataset.action === 'copy-curl') {
+      let c = `curl '${d.url}'`;
+      if (d.postBody) c = `curl -X POST '${d.url}' -H 'content-type: ${d.postIsJson ? 'text/plain;charset=UTF-8' : 'application/x-www-form-urlencoded'}' --data '${d.postBody.replace(/'/g, "'\\''")}'`;
+      copyText(c);
+    } else if (act.dataset.action === 'copy-params') {
+      copyText(JSON.stringify(d.decoded || {}, null, 2));
+    }
+    flashCopied(act, { 'copy-url': 'URL copied', 'copy-curl': 'cURL copied', 'copy-params': 'Decoded params copied (JSON)' }[act.dataset.action]);
+    return;
+  }
+  if (e.target.closest('#tb-goto')) toast('→ DataLayer tab · push #' + (currentEvent && currentEvent.firedBy ? currentEvent.firedBy.push : '?'));
+});
+
+document.getElementById('density-switcher').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-tier]');
+  if (!btn) return;
+  const tier = btn.dataset.tier;
+  document.body.classList.remove('ts-compact', 'ts-cozy', 'ts-rich');
+  document.body.classList.add('ts-' + tier);
+  document.querySelectorAll('#density-switcher button').forEach(b => b.classList.toggle('active', b === btn));
+  toast(`Tier: ${tier[0].toUpperCase() + tier.slice(1)}`);
+});
+
+document.getElementById('btn-theme').addEventListener('click', () => {
+  const html = document.documentElement;
+  const light = html.dataset.theme === 'light';
+  if (light) delete html.dataset.theme; else html.dataset.theme = 'light';
+  document.getElementById('btn-theme').textContent = light ? '☀ Light' : '🌙 Dark';
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'Escape') { closeDetail(); return; }
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  e.preventDefault();
+  const rows = [...document.querySelectorAll('#request-list .req-row')];
+  if (!rows.length) return;
+  const idx = rows.findIndex(r => r.classList.contains('active'));
+  let next;
+  if (idx === -1) next = e.key === 'ArrowDown' ? 0 : rows.length - 1;
+  else next = Math.min(rows.length - 1, Math.max(0, idx + (e.key === 'ArrowDown' ? 1 : -1)));
+  const row = rows[next];
+  selectEvent(Number(row.dataset.id), row);
+  row.scrollIntoView({ block: 'nearest' });
+});
+
+// ═══════════════ INIT ═══════════════
+renderMain();
+renderCompare();
+selectEvent(9, document.querySelector('.req-row[data-id="9"]'));
+</script>
+</body>
+</html>

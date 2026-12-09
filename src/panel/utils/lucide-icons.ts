@@ -36,6 +36,16 @@ import {
   Pin,
   GitFork,
   Boxes,
+  // ─── Settings section icons (Phase 1 of settings-redesign PLAN) ─────
+  Monitor,
+  // ─── Info trust banner (Phase 3 of about-panel-audit PLAN) ─────
+  ShieldCheck,
+  // ─── DataLayer Save Session button (Phase 7 of sessions PLAN) ─────
+  Save,
+  // ─── Toolbar overflow menu + providers drawer ─────────────────────────
+  Ellipsis,
+  PanelLeftOpen,
+  PanelLeftClose,
 } from 'lucide';
 
 /** All Lucide icons used in the panel (static HTML + dynamic components). */
@@ -72,4 +82,13 @@ export const PANEL_ICONS = {
   Pin,
   GitFork,
   Boxes,
+  // ─── Settings section icons (Phase 1 of settings-redesign PLAN) ─────
+  Monitor,
+  // ─── Info trust banner (Phase 3 of about-panel-audit PLAN) ─────
+  ShieldCheck,
+  // ─── DataLayer Save Session button (Phase 7 of sessions PLAN) ─────
+  Save,
+  Ellipsis,
+  PanelLeftOpen,
+  PanelLeftClose,
 };

@@ -47,6 +47,8 @@ import {
   // Sources
   addDlSource,
   getDlSources,
+  getDlSourceLabels,
+  setDlSourceLabel,
   getDlSourceCount,
   getDlEventNames,
   // Filter state
@@ -65,11 +67,6 @@ import {
   getDlTotalCount,
   // Cumulative state
   computeCumulativeState,
-  // Watch paths
-  getWatchedPaths,
-  addWatchedPath,
-  removeWatchedPath,
-  clearWatchedPaths,
   // Validation
   getValidationErrors,
   setValidationErrors,
@@ -81,7 +78,6 @@ import {
   setDlSortField,
   getDlSortOrder,
   setDlSortOrder,
-  toggleDlSortOrder,
   // Group by source
   getDlGroupBySource,
   setDlGroupBySource,
@@ -98,7 +94,6 @@ import {
   getCorrelationWindow,
   getCorrelationLookback,
   setCorrelationWindow,
-  setCorrelationLookback,
   isValidationLoaded,
   setValidationLoaded,
   // Timeline index (BUG-1)
@@ -158,7 +153,6 @@ describe('datalayer/state', () => {
     setDlFilterEventName('');
     setDlFilterHasKey('');
     setDlEcommerceOnly(false);
-    clearWatchedPaths();
     clearValidationErrors();
     clearDlPendingPushes();
     setDlRafId(null);
@@ -438,6 +432,22 @@ describe('datalayer/state', () => {
       expect(sources.size).toBe(3);
     });
 
+    it('setDlSourceLabel + getDlSourceLabels round-trip (session export source)', () => {
+      setDlSourceLabel('gtm', 'Google Tag Manager');
+      setDlSourceLabel('tealium', 'Tealium');
+
+      const labels = getDlSourceLabels();
+      expect(labels.get('gtm')).toBe('Google Tag Manager');
+      expect(labels.get('tealium')).toBe('Tealium');
+    });
+
+    it('setDlSourceLabel overwrites an existing label (latest wins)', () => {
+      setDlSourceLabel('gtm', 'GTM-ABC123');
+      setDlSourceLabel('gtm', 'GTM-XYZ789');
+
+      expect(getDlSourceLabels().get('gtm')).toBe('GTM-XYZ789');
+    });
+
     it('getDlEventNames returns sorted by count desc', () => {
       addDlPush(mockPush(1, { event: 'page_view' }));
       addDlPush(mockPush(2, { event: 'page_view' }));
@@ -576,49 +586,6 @@ describe('datalayer/state', () => {
   });
 
   // ══════════════════════════════════════════════════════════════════════
-  // WATCH PATHS
-  // ══════════════════════════════════════════════════════════════════════
-
-  describe('watched paths', () => {
-    it('addWatchedPath adds path', () => {
-      const added = addWatchedPath('ecommerce.items');
-      expect(added).toBe(true);
-      expect(getWatchedPaths()).toContain('ecommerce.items');
-    });
-
-    it('addWatchedPath returns false for duplicate', () => {
-      addWatchedPath('ecommerce.items');
-      const added = addWatchedPath('ecommerce.items');
-      expect(added).toBe(false);
-      expect(getWatchedPaths()).toHaveLength(1);
-    });
-
-    it('addWatchedPath returns false when max reached (10)', () => {
-      for (let i = 0; i < 10; i++) {
-        addWatchedPath(`path${i}`);
-      }
-      const added = addWatchedPath('extra');
-      expect(added).toBe(false);
-      expect(getWatchedPaths()).toHaveLength(10);
-    });
-
-    it('removeWatchedPath removes path', () => {
-      addWatchedPath('path1');
-      addWatchedPath('path2');
-      removeWatchedPath('path1');
-      expect(getWatchedPaths()).not.toContain('path1');
-      expect(getWatchedPaths()).toContain('path2');
-    });
-
-    it('clearWatchedPaths clears all', () => {
-      addWatchedPath('path1');
-      addWatchedPath('path2');
-      clearWatchedPaths();
-      expect(getWatchedPaths()).toHaveLength(0);
-    });
-  });
-
-  // ══════════════════════════════════════════════════════════════════════
   // VALIDATION
   // ══════════════════════════════════════════════════════════════════════
 
@@ -695,22 +662,6 @@ describe('datalayer/state', () => {
       setDlSortOrder('desc');
       expect(getDlSortOrder()).toBe('desc');
       expect(mockUpdateConfigImmediate).toHaveBeenCalledWith('dlSortOrder', 'desc');
-    });
-
-    it('toggleDlSortOrder toggles asc → desc (starts from default asc)', () => {
-      // Module initializes with asc; this tests a fresh toggle
-      expect(toggleDlSortOrder()).toBe('desc');
-      expect(getDlSortOrder()).toBe('desc');
-      expect(mockUpdateConfigImmediate).toHaveBeenCalledWith('dlSortOrder', 'desc');
-    });
-
-    it('toggleDlSortOrder toggles desc → asc', () => {
-      // Manually set to desc first, then toggle
-      setDlSortOrder('desc');
-      mockUpdateConfigImmediate.mockClear();
-      expect(toggleDlSortOrder()).toBe('asc');
-      expect(getDlSortOrder()).toBe('asc');
-      expect(mockUpdateConfigImmediate).toHaveBeenCalledWith('dlSortOrder', 'asc');
     });
 
     it('initDlSortState reads from config', () => {
@@ -815,12 +766,6 @@ describe('datalayer/state', () => {
 
     it('getCorrelationLookback returns hardcoded 500', () => {
       expect(getCorrelationLookback()).toBe(500);
-    });
-
-    // BUG-4 — setter exposed so Settings UI can change the lookback
-    it('setCorrelationLookback writes to config via updateConfigImmediate', () => {
-      setCorrelationLookback(1500);
-      expect(mockUpdateConfigImmediate).toHaveBeenCalledWith('correlationLookbackMs', 1500);
     });
 
     it('getCorrelationLookback reads from config', () => {

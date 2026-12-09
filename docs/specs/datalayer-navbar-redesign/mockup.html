@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="cs" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TagDragon — DataLayer Navbar Redesign Mockup</title>
+<style>
+  /* ═══ MOCKUP CHROME ═══════════════════════════════════════════════════ */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --chrome-bg: #0e0d0c; --chrome-panel: #17150f; --chrome-border: #2a251c;
+    --chrome-text: #e8e0d4; --chrome-text2: #9a8d7c; --chrome-accent: #f59e0b;
+  }
+  html[data-theme="light"] {
+    --chrome-bg: #f3ece0; --chrome-panel: #fffbf5; --chrome-border: #ddd0bc;
+    --chrome-text: #1f2937; --chrome-text2: #6b7280; --chrome-accent: #92400e;
+  }
+  body {
+    background: var(--chrome-bg); color: var(--chrome-text);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 13px; min-height: 100vh;
+  }
+  .mock-header {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--chrome-panel); border-bottom: 1px solid var(--chrome-border);
+    padding: 10px 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  }
+  .mock-title { font-weight: 700; font-size: 14px; letter-spacing: .2px; }
+  .mock-title small { color: var(--chrome-text2); font-weight: 400; margin-left: 6px; }
+  .variant-tabs { display: flex; gap: 4px; background: var(--chrome-bg); border: 1px solid var(--chrome-border); border-radius: 8px; padding: 3px; flex-wrap: wrap; }
+  .variant-tab {
+    border: none; background: transparent; color: var(--chrome-text2);
+    padding: 5px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;
+    transition: all 120ms; font-family: inherit;
+  }
+  .variant-tab:hover { color: var(--chrome-text); }
+  .variant-tab.active { background: var(--chrome-accent); color: #fff; }
+  .variant-tab .rec { font-size: 9px; background: var(--chrome-accent); color: #fff; border-radius: 4px; padding: 1px 4px; margin-left: 5px; vertical-align: 1px; }
+  .variant-tab.active .rec { background: #fff; color: var(--chrome-accent); }
+  .mock-controls { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-wrap: wrap; }
+  .ctrl-group { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--chrome-text2); }
+  .ctrl-btn {
+    border: 1px solid var(--chrome-border); background: transparent; color: var(--chrome-text);
+    padding: 4px 9px; border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: 600; font-family: inherit;
+  }
+  .ctrl-btn:hover { border-color: var(--chrome-accent); color: var(--chrome-accent); }
+  .ctrl-btn.on { background: var(--chrome-accent); border-color: var(--chrome-accent); color: #fff; }
+  .mock-note { padding: 8px 16px; font-size: 12px; color: var(--chrome-text2); border-bottom: 1px solid var(--chrome-border); }
+  .mock-note b { color: var(--chrome-text); }
+  .legend { display: flex; gap: 14px; padding: 8px 16px; font-size: 11px; color: var(--chrome-text2); flex-wrap: wrap; border-bottom: 1px solid var(--chrome-border); align-items: baseline; }
+  .legend b { color: var(--chrome-text); font-weight: 600; }
+  .legend .lg-item { display: flex; align-items: baseline; gap: 5px; }
+  .legend .ok { color: #3ecf8e; } .legend .bad { color: #ef5350; }
+
+  .stage { padding: 20px; display: flex; justify-content: center; }
+  .panel-frame {
+    width: 100%; max-width: var(--frame-w, 100%);
+    background: var(--td-bg-1);
+    border: 1px solid var(--chrome-border); border-radius: 10px;
+    overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.35);
+    container-type: inline-size; container-name: panel;
+  }
+
+  /* ═══ TAGDRAGON DESIGN TOKENS (styles/input.css) ═══════════════════════ */
+  .panel-frame {
+    --td-bg-0: #141210; --td-bg-1: #1a1816; --td-bg-2: #221f1c; --td-bg-3: #2a2622;
+    --td-bg-hover: #2e2925; --td-bg-active: #3d2a1a;
+    --td-border: rgba(251,191,36,.12); --td-border-subtle: rgba(251,191,36,.06); --td-border-strong: rgba(245,158,11,.25);
+    --td-text-0: #f5f0e8; --td-text-1: #b8a89a; --td-text-2: #7a6b5c; --td-text-3: #4d4339;
+    --td-accent: #f59e0b; --td-accent-muted: rgba(245,158,11,.15);
+    --td-green: #3ecf8e; --td-red: #ef5350; --td-yellow: #fbbf24; --td-purple: #ab47bc; --td-blue: #60a5fa;
+  }
+  html[data-theme="light"] .panel-frame {
+    --td-bg-0: #fef7ed; --td-bg-1: #fffbf5; --td-bg-2: #fff8ee; --td-bg-3: #fef3e2;
+    --td-bg-hover: #fdf0d5; --td-bg-active: #feeac2;
+    --td-border: rgba(194,65,12,.15); --td-border-subtle: rgba(194,65,12,.08); --td-border-strong: rgba(232,113,10,.25);
+    --td-text-0: #1f2937; --td-text-1: #4b5563; --td-text-2: #6b7280; --td-text-3: #9ca3af;
+    --td-accent: #92400e; --td-accent-muted: rgba(146,64,14,.12);
+    --td-green: #059669; --td-red: #dc2626; --td-yellow: #d97706; --td-purple: #7c3aed; --td-blue: #2563eb;
+  }
+
+  /* ═══ SHARED TOOLBAR PRIMITIVES ═══════════════════════════════════════ */
+  .td-panel { display: flex; flex-direction: column; font-size: 12px; color: var(--td-text-0); }
+  .tb-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    background: transparent; border: none; color: var(--td-text-1);
+    border-radius: 4px; cursor: pointer; padding: 4px; height: 24px; min-width: 24px;
+    transition: all 100ms; font: inherit; white-space: nowrap;
+  }
+  .tb-btn:hover { background: var(--td-bg-2); color: var(--td-accent); }
+  .tb-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .tb-sep { width: 1px; height: 18px; background: var(--td-border); flex-shrink: 0; }
+  .tb-row { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; flex-shrink: 0; }
+  .tb-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 17px; height: 15px; padding: 0 4px; border-radius: 8px;
+    font-size: 9.5px; font-weight: 600; font-family: ui-monospace, monospace;
+    background: var(--td-bg-2); color: var(--td-text-1); border: 1px solid var(--td-border);
+  }
+  .tb-badge.warn { background: rgba(239,83,80,.15); color: var(--td-red); border-color: rgba(239,83,80,.35); }
+  .td-tabs { display: flex; gap: 2px; }
+  .td-tab {
+    display: flex; align-items: center; gap: 5px; padding: 3px 9px;
+    background: none; border: none; border-bottom: 2px solid transparent;
+    border-radius: 4px 4px 0 0; font-size: 12px; font-weight: 500;
+    color: var(--td-text-1); cursor: pointer; white-space: nowrap; font-family: inherit;
+  }
+  .td-tab:hover { background: var(--td-bg-2); color: var(--td-text-0); }
+  .td-tab.active { color: var(--td-accent); font-weight: 600; border-bottom-color: var(--td-accent); }
+  .td-tab.active .tb-badge { background: var(--td-accent); color: #fff; border-color: var(--td-accent); }
+  .td-tab svg { width: 13px; height: 13px; }
+  .td-live { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--td-green); user-select: none; }
+  .td-live .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--td-green); box-shadow: 0 0 6px rgba(62,207,142,.7); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .5; } }
+  .td-env {
+    display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 6px;
+    border-radius: 10px; font-size: 11px; background: var(--td-bg-2);
+    border: 1px solid var(--td-border); color: var(--td-text-1); cursor: pointer; white-space: nowrap;
+  }
+  .td-env .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--td-green); }
+  .td-env b { color: var(--td-text-0); font-weight: 600; }
+  .td-filter {
+    display: flex; align-items: center; gap: 6px; flex: 1; min-width: 110px;
+    background: var(--td-bg-0); border: 1px solid var(--td-border);
+    border-radius: 5px; padding: 0 8px; height: 22px;
+  }
+  .td-filter:focus-within { border-color: var(--td-accent); }
+  .td-filter svg { width: 12px; height: 12px; color: var(--td-text-2); flex-shrink: 0; }
+  .td-filter input {
+    flex: 1; min-width: 0; background: none; border: none; outline: none;
+    color: var(--td-text-0); font-size: 11.5px; font-family: inherit;
+  }
+  .td-filter input::placeholder { color: var(--td-text-3); }
+  .td-filter .hist-btn { display: inline-flex; border: none; background: none; color: var(--td-text-2); cursor: pointer; padding: 2px; border-radius: 3px; }
+  .td-filter .hist-btn:hover { color: var(--td-accent); background: var(--td-bg-2); }
+  .td-filter .hist-btn svg { width: 11px; height: 11px; }
+  .td-vmodes { display: flex; gap: 2px; background: var(--td-bg-2); border-radius: 6px; padding: 2px; }
+  .td-vmode {
+    display: flex; align-items: center; gap: 4px; padding: 2px 8px;
+    background: none; border: none; border-radius: 4px; font-size: 11px; font-weight: 500;
+    color: var(--td-text-2); cursor: pointer; white-space: nowrap; font-family: inherit; height: 20px;
+  }
+  .td-vmode:hover { color: var(--td-text-0); }
+  .td-vmode.active { background: var(--td-bg-3); color: var(--td-accent); font-weight: 600; }
+  .td-vmode svg { width: 12px; height: 12px; }
+  .td-pills { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border-top: 1px solid var(--td-border-subtle); overflow: hidden; }
+  .td-pill {
+    display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px;
+    border-radius: 10px; background: var(--td-bg-2); border: 1px solid var(--td-border);
+    font-size: 10px; font-weight: 500; color: var(--td-text-1); cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    font-family: inherit;
+  }
+  .td-pill:hover { background: var(--td-bg-3); color: var(--td-text-0); }
+  .td-pill.off { opacity: .45; }
+  .td-pill .cnt { font-family: ui-monospace, monospace; font-size: 9px; color: var(--td-text-2); }
+
+  /* ═══ QUICK FILTER CHIPS (nová vrstva) ════════════════════════════════ */
+  .chips { display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; flex-shrink: 1; min-width: 0; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px; height: 19px; padding: 0 8px;
+    border-radius: 10px; background: transparent; border: 1px solid var(--td-border);
+    font-size: 10.5px; font-weight: 500; color: var(--td-text-1); cursor: pointer; white-space: nowrap;
+    font-family: inherit; flex-shrink: 0; transition: all 100ms;
+  }
+  .chip:hover { border-color: var(--td-text-3); color: var(--td-text-0); }
+  .chip.on { background: var(--td-accent-muted); border-color: var(--td-accent); color: var(--td-accent); font-weight: 600; }
+  .chip .cdot { width: 5px; height: 5px; border-radius: 50%; }
+  .chip .cnt { font-family: ui-monospace, monospace; font-size: 9px; color: var(--td-text-2); }
+  .chip.on .cnt { color: inherit; opacity: .8; }
+  .chip svg { width: 10px; height: 10px; }
+
+  /* ═══ STATUS PILL (merged Live+Pause) ═════════════════════════════════ */
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 10px 0 8px;
+    border-radius: 11px; border: 1px solid var(--td-border); background: var(--td-bg-2);
+    font-size: 11px; font-weight: 600; color: var(--td-green); cursor: pointer;
+    font-family: inherit; white-space: nowrap; transition: all 150ms;
+  }
+  .status-pill:hover { border-color: var(--td-green); }
+  .status-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--td-green); box-shadow: 0 0 6px rgba(62,207,142,.7); animation: pulse 2s ease-in-out infinite; }
+  .status-pill .ic-pause { display: none; width: 11px; height: 11px; }
+  .status-pill.paused { color: var(--td-yellow); border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.08); }
+  .status-pill.paused .dot { display: none; }
+  .status-pill.paused .ic-pause { display: block; color: var(--td-yellow); }
+
+  /* ═══ KEBAB MENU ══════════════════════════════════════════════════════ */
+  .kebab-wrap { position: relative; }
+  .kebab-menu {
+    position: absolute; top: calc(100% + 4px); right: 0; z-index: 50;
+    min-width: 210px; background: var(--td-bg-3); border: 1px solid var(--td-border-strong);
+    border-radius: 8px; padding: 4px; display: none; box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  }
+  .kebab-wrap.open .kebab-menu { display: block; }
+  .km-item {
+    display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px;
+    background: none; border: none; border-radius: 5px; color: var(--td-text-0);
+    font-size: 12px; cursor: pointer; font-family: inherit; text-align: left;
+  }
+  .km-item:hover { background: var(--td-bg-hover); }
+  .km-item svg { width: 13px; height: 13px; color: var(--td-text-1); flex-shrink: 0; }
+  .km-item .kb { margin-left: auto; font-size: 10px; color: var(--td-text-3); font-family: ui-monospace, monospace; }
+  .km-sep { height: 1px; background: var(--td-border); margin: 4px 6px; }
+  .km-label { padding: 4px 8px 2px; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--td-text-3); }
+
+  /* ═══ DL PUSH LIST (fake) ═════════════════════════════════════════════ */
+  .dl-list { flex: 1; overflow-y: auto; max-height: 300px; }
+  .dl-row {
+    display: flex; gap: 0; border-bottom: 1px solid var(--td-border-subtle);
+    cursor: default; align-items: stretch; font-size: 11.5px;
+  }
+  .dl-row:hover { background: var(--td-bg-2); }
+  .dl-row.hidden { display: none; }
+  .dl-stripe { width: 3px; flex-shrink: 0; }
+  .dl-row[data-source="gtm"] .dl-stripe { background: var(--td-blue); }
+  .dl-row[data-source="teal"] .dl-stripe { background: var(--td-purple); }
+  .dl-row[data-source="adobe"] .dl-stripe { background: var(--td-red); }
+  .dl-row[data-source="seg"] .dl-stripe { background: var(--td-green); }
+  .dl-row[data-source="w3c"] .dl-stripe { background: var(--td-text-3); }
+  .dl-row[data-source="custom"] .dl-stripe { background: var(--td-yellow); }
+  .dl-main { flex: 1; min-width: 0; padding: 4px 10px 4px 8px; }
+  .dl-top { display: flex; align-items: center; gap: 6px; }
+  .dl-badge {
+    font-size: 8.5px; font-weight: 700; letter-spacing: .4px; padding: 1px 5px;
+    border-radius: 3px; border: 1px solid currentColor; flex-shrink: 0; opacity: .9;
+  }
+  .dl-row[data-source="gtm"] .dl-badge { color: var(--td-blue); }
+  .dl-row[data-source="teal"] .dl-badge { color: var(--td-purple); }
+  .dl-row[data-source="adobe"] .dl-badge { color: var(--td-red); }
+  .dl-row[data-source="seg"] .dl-badge { color: var(--td-green); }
+  .dl-row[data-source="w3c"] .dl-badge { color: var(--td-text-2); }
+  .dl-row[data-source="custom"] .dl-badge { color: var(--td-yellow); }
+  .dl-event { color: var(--td-text-0); font-weight: 600; font-family: ui-monospace, monospace; font-size: 11.5px; }
+  .dl-idx { color: var(--td-text-3); font-size: 10px; font-family: ui-monospace, monospace; }
+  .dl-issue {
+    font-size: 9.5px; font-weight: 700; font-family: ui-monospace, monospace;
+    padding: 0 5px; border-radius: 8px; line-height: 14px;
+  }
+  .dl-issue.err { color: var(--td-red); background: rgba(239,83,80,.12); }
+  .dl-issue.warn { color: var(--td-yellow); background: rgba(251,191,36,.10); }
+  .dl-ecom {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 9.5px; font-weight: 600; color: var(--td-purple);
+  }
+  .dl-ecom svg { width: 10px; height: 10px; }
+  .dl-time { margin-left: auto; color: var(--td-text-2); font-size: 10px; font-family: ui-monospace, monospace; flex-shrink: 0; }
+  .dl-meta {
+    margin-top: 1px; color: var(--td-text-2); font-size: 10.5px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-family: ui-monospace, monospace;
+  }
+  .dl-meta .k { color: var(--td-text-1); }
+  .dl-meta .mask { color: var(--td-text-3); }
+  .dl-empty-hint { padding: 10px; color: var(--td-text-3); font-size: 11px; text-align: center; }
+
+  .paused-banner {
+    display: none; align-items: center; gap: 6px; padding: 4px 10px;
+    background: rgba(251,191,36,.08); border-bottom: 1px solid rgba(251,191,36,.25);
+    color: var(--td-yellow); font-size: 11px; font-weight: 600;
+  }
+  .panel-frame.paused .paused-banner { display: flex; }
+  .panel-frame.paused .dl-row { opacity: .45; }
+
+  /* ═══ STATUS BAR ══════════════════════════════════════════════════════ */
+  .statusbar {
+    display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 10px;
+    border-top: 1px solid var(--td-border-subtle); font-size: 11px; color: var(--td-text-2);
+    flex-shrink: 0;
+  }
+  .statusbar .st-val { color: var(--td-text-1); font-family: ui-monospace, monospace; }
+  .statusbar .st-sep { color: var(--td-text-3); }
+  .statusbar .st-toggle {
+    border: 1px solid var(--td-border); background: var(--td-bg-2); color: var(--td-text-1);
+    font-size: 9.5px; font-weight: 600; border-radius: 4px; padding: 1px 6px; cursor: pointer; font-family: inherit;
+  }
+  .statusbar .st-hint { margin-left: auto; color: var(--td-text-3); font-size: 10.5px; }
+  .statusbar .st-err { color: var(--td-red); font-weight: 600; }
+  .statusbar .st-ecom { color: var(--td-purple); font-weight: 600; }
+  .statusbar .st-src { color: var(--td-blue); font-weight: 600; }
+
+  /* ═══ ANNOTACE ════════════════════════════════════════════════════════ */
+  .anno { position: relative; }
+  .anno-pin {
+    position: absolute; z-index: 40; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--td-red); color: #fff; font-size: 10px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; cursor: help;
+    box-shadow: 0 0 0 2px var(--td-bg-1); font-family: system-ui, sans-serif;
+  }
+  .anno-pin.g { background: var(--td-green); }
+  .anno-pin .tip {
+    display: none; position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+    width: 230px; background: var(--td-bg-3); border: 1px solid var(--td-border-strong);
+    color: var(--td-text-0); font-size: 11px; font-weight: 400; padding: 7px 9px;
+    border-radius: 6px; line-height: 1.45; box-shadow: 0 6px 20px rgba(0,0,0,.4); text-align: left; z-index: 60;
+  }
+  .anno-pin:hover .tip { display: block; }
+  body.hide-anno .anno-pin { display: none; }
+
+  /* ═══ TOAST ═══════════════════════════════════════════════════════════ */
+  #toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(60px);
+    background: #2a2622; color: #f5f0e8; border: 1px solid rgba(245,158,11,.35);
+    padding: 8px 14px; border-radius: 8px; font-size: 12px; z-index: 200;
+    transition: transform 200ms; box-shadow: 0 8px 24px rgba(0,0,0,.4); pointer-events: none;
+  }
+  html[data-theme="light"] #toast { background: #fef3e2; color: #1f2937; border-color: rgba(146,64,14,.35); }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  .variant { display: none; }
+  .variant.active { display: flex; }
+  .variant .td-panel { min-height: 380px; }
+
+  /* ═══ CONTAINER-QUERY DEGRADACE ═══════════════════════════════════════ */
+  @container panel (max-width: 620px) {
+    .vm-label, .chip .clabel { display: none; }
+    .chip { padding: 0 6px; }
+  }
+  @container panel (max-width: 500px) {
+    .status-pill .sp-label { display: none; }
+    .td-env .env-label { display: none; }
+    .tb-badge { display: none; }
+    .dl-meta { display: none; }
+  }
+  @container panel (max-width: 400px) {
+    .tab-label { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="mock-header">
+  <div class="mock-title">🐉 TagDragon — DataLayer Navbar Redesign <small>interaktivní mockup</small></div>
+  <nav class="variant-tabs">
+    <button class="variant-tab" data-variant="current">0 · Současný stav</button>
+    <button class="variant-tab active" data-variant="a">A · Slim Command Bar<span class="rec">DOPORUČENO</span></button>
+    <button class="variant-tab" data-variant="b">B · Context Ribbon</button>
+    <button class="variant-tab" data-variant="c">C · Unified Inspect Bar</button>
+  </nav>
+  <div class="mock-controls">
+    <div class="ctrl-group">
+      <span>Šířka:</span>
+      <button class="ctrl-btn w-preset" data-w="380">380</button>
+      <button class="ctrl-btn w-preset" data-w="500">500</button>
+      <button class="ctrl-btn w-preset" data-w="760">760</button>
+      <button class="ctrl-btn w-preset on" data-w="100%">Full</button>
+    </div>
+    <div class="ctrl-group">
+      <button class="ctrl-btn" id="btn-anno">📍 Annotace</button>
+      <button class="ctrl-btn" id="btn-mocktheme">☀️ Light</button>
+    </div>
+  </div>
+</header>
+
+<div class="mock-note" id="mock-note">
+  <b>Interakce:</b> klikni na chips (filtrují seznam) · status pill (pause/resume) · kebab ⋮ otevře menu · přepni šířku 380/500 pro degradaci · ☀️ light mode.
+</div>
+<div class="legend" id="variant-legend"></div>
+
+<main class="stage">
+<div class="panel-frame" id="panel-frame">
+
+  <!-- ═══════════ VARIANT 0 — SOUČASNÝ STAV ═══════════ -->
+  <section class="variant anno" id="variant-current">
+    <div class="td-panel">
+      <div class="tb-row" style="border-bottom:1px solid var(--td-border-subtle); justify-content:space-between;">
+        <div class="td-tabs">
+          <button class="td-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9h6l3 6 4-12 3 6h4"/></svg><span class="tab-label">Network</span><span class="tb-badge">24</span></button>
+          <button class="td-tab active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span class="tab-label">DataLayer</span><span class="tb-badge">7</span></button>
+        </div>
+        <div style="display:flex;align-items:center;gap:9px;">
+          <span class="anno-pin" style="top:20px;right:24px;">1<div class="tip"><b>Přeplněná pravá zóna:</b> Live + Pause/Clear/Export + PROD env + Consent + Theme/Settings/Info = 10 prvků. Smíšené sféry: globální akce, site-kontext i app-konfigurace v jedné řadě bez vizuálního odstupu.</div></span>
+          <div class="td-live"><span class="dot"></span>Live</div>
+          <div class="tb-sep"></div>
+          <button class="tb-btn" title="Pause capture (Space)"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></button>
+          <button class="tb-btn" title="Clear (Backspace)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"/></svg></button>
+          <button class="tb-btn" title="Export (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button>
+          <div class="tb-sep"></div>
+          <button class="td-env"><span class="dot"></span><b>PROD</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+          <button class="tb-btn" title="Cookie Consent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v.01M9 10v.01M15 10v.01M10 14v.01M14 15v.01"/></svg></button>
+          <div class="tb-sep"></div>
+          <button class="tb-btn" title="Theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+          <button class="tb-btn" title="Settings (Ctrl+,)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+          <button class="tb-btn" title="About"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4"/><path d="M12 17h.01"/></svg></button>
+        </div>
+      </div>
+      <div class="tb-row" style="border-bottom:1px solid var(--td-border-subtle);">
+        <span class="anno-pin" style="top:6px;left:130px;">2<div class="tip"><b>Chudý DL toolbar:</b> filtr + 2 ikonky (Filters, Save session). Network má view módy a regex hint — DataLayer nic. Chybí quick filtry, export, cokoliv kontextového.</div></span>
+        <div class="td-filter">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input placeholder="Filter… (event:, key:, val:, -exclude)">
+        </div>
+        <button class="tb-btn" title="DataLayer filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg></button>
+        <button class="tb-btn" title="Save session"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></button>
+      </div>
+      <div class="td-pills">
+        <span class="anno-pin" style="top:4px;left:250px;">3<div class="tip"><b>Cizí kontext:</b> Row 3 zobrazuje NETWORK providery (GA4, Meta…) i v DataLayer tabu. DL zdroje (GTM/TEAL/ADOBE…) tu nejsou — jsou jen v empty state. User kliká na pilulky, které v DL nic nefiltrují smysluplně.</div></span>
+        <button class="td-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#e37400;"><path d="M4 4h16v5H4zM4 13h6v7H4zM14 13h6v7h-6z"/></svg>GA4<span class="cnt">12</span></button>
+        <button class="td-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#0866ff;"><circle cx="14" cy="9" r="5"/><path d="M11 13v8l3-2 3 2v-8"/></svg>Meta<span class="cnt">5</span></button>
+        <button class="td-pill off">Adobe<span class="cnt">4</span></button>
+        <button class="td-pill off">TikTok<span class="cnt">2</span></button>
+        <button class="td-pill">+2</button>
+      </div>
+      <div class="paused-banner">⏸ Capture paused — klikni na pause nebo stiskni Space</div>
+      <div class="dl-list" data-dllist></div>
+      <div class="statusbar">
+        <span class="anno-pin" style="top:-8px;right:200px;">4<div class="tip"><b>Status bar nemluví DL jazykem:</b> „7 pushes · 2 e-commerce" — ale validační chyby (které už seznam počítá!) tu nejsou. Timestamp toggle je síťový koncept, v DL nemá co formátovat víc než jinde.</div></span>
+        <span><span class="st-val">7</span> pushes · <span class="st-ecom">2 e-commerce</span></span>
+        <span class="st-sep">·</span>
+        <button class="st-toggle">Abs</button>
+        <span class="st-hint">Backspace clear · / filter · Esc close</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ VARIANT A — SLIM COMMAND BAR ═══════════ -->
+  <section class="variant anno active" id="variant-a">
+    <div class="td-panel">
+      <div class="tb-row" style="border-bottom:1px solid var(--td-border-subtle); justify-content:space-between; gap:6px;">
+        <div class="td-tabs">
+          <button class="td-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9h6l3 6 4-12 3 6h4"/></svg><span class="tab-label">Network</span><span class="tb-badge">24</span></button>
+          <button class="td-tab active">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+            <span class="tab-label">DataLayer</span>
+            <span class="anno-pin g" style="top:-10px;right:-8px;">✦<div class="tip"><b>Tab badge s validací:</b> počet pushů + ⚠ počet validačních chyb přímo v tabu. Vidíš „je něco rozbité" dřív, než přepneš.</div></span>
+            <span class="tb-badge">7</span><span class="tb-badge warn">⚠2</span>
+          </button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button class="status-pill" data-status-toggle title="Click to pause (Space)"><span class="dot"></span><svg class="ic-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg><span class="sp-label">Live</span></button>
+          <button class="tb-btn" title="Clear (Backspace)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"/></svg></button>
+          <div class="kebab-wrap">
+            <button class="tb-btn" data-kebab title="More actions"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+            <div class="kebab-menu">
+              <div class="km-label">Data</div>
+              <button class="km-item" data-toast="Export DL → JSON (visible + filtered)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Export as JSON</span><span class="kb">E</span></button>
+              <button class="km-item" data-toast="Export DL → CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Export as CSV</span></button>
+              <button class="km-item" data-toast="Save session → session modal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg><span>Save session</span></button>
+              <div class="km-sep"></div>
+              <div class="km-label">Site</div>
+              <button class="km-item" data-toast="Cookie consent panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v.01M9 10v.01M15 10v.01M10 14v.01M14 15v.01"/></svg><span>Cookie consent</span></button>
+              <button class="km-item" data-toast="Adobe environment: PROD"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14 0 18-3-4-3-14.5 0-18z"/></svg><span>Environment: <b>PROD</b></span></button>
+              <div class="km-sep"></div>
+              <div class="km-label">App</div>
+              <button class="km-item" data-toast="Theme → light/dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Theme</span></button>
+              <button class="km-item" data-toast="Settings drawer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg><span>Settings</span><span class="kb">Ctrl+,</span></button>
+              <button class="km-item" data-toast="About TagDragon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4"/><path d="M12 17h.01"/></svg><span>About</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tb-row" style="border-bottom:1px solid var(--td-border-subtle); gap:6px;">
+        <div class="td-filter" style="flex:.9;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input placeholder="Filter… (event:, key:, val:)">
+          <span class="anno-pin g" style="top:-10px;left:14px;">✦<div class="tip"><b>Search v historii:</b> ikonka hodin = fulltext přes všechny pushy session (i neviditelné / po prune). Rozšiřuje současný live filtr — scope upřesnit v plánu.</div></span>
+          <button class="hist-btn" data-toast="Hledat v celé historii pushů (search-as-you-type)" title="Search in history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></button>
+        </div>
+        <div class="chips">
+          <span class="anno-pin" style="top:-12px;left:110px;">✦<div class="tip"><b>Quick-filter chips:</b> one-click filtry = odpovědi na nejčastější QA otázky. Chip = předvyplněný dotaz, ne nový state. Počty živé (aktualizují se s pushy).</div></span>
+          <button class="chip" data-filter="issues" data-chip><span class="cdot" style="background:var(--td-red)"></span><span class="clabel">Issues</span><span class="cnt">3</span></button>
+          <button class="chip" data-filter="ecom" data-chip><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="21" r="1.5"/><circle cx="19" cy="21" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.6L23 7H6"/></svg><span class="clabel">E-commerce</span><span class="cnt">2</span></button>
+          <button class="chip" data-filter="consent" data-chip><span class="cdot" style="background:var(--td-blue)"></span><span class="clabel">Consent</span><span class="cnt">1</span></button>
+          <button class="chip" data-filter="changed" data-chip><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 3v6h6"/></svg><span class="clabel">Changed</span><span class="cnt">3</span></button>
+          <button class="chip" data-filter="src-gtm" data-chip><span class="cdot" style="background:var(--td-blue)"></span>GTM<span class="cnt">4</span></button>
+          <button class="chip" data-filter="src-teal" data-chip><span class="cdot" style="background:var(--td-purple)"></span>TEAL<span class="cnt">1</span></button>
+          <button class="chip" data-filter="src-adobe" data-chip><span class="cdot" style="background:var(--td-red)"></span>ADOBE<span class="cnt">1</span></button>
+          <button class="chip" data-filter="src-other" data-chip>+2</button>
+        </div>
+      </div>
+      <div class="paused-banner">⏸ Capture paused — klikni na pill nebo stiskni Space</div>
+      <div class="dl-list" data-dllist></div>
+      <div class="statusbar" style="height:22px;">
+        <span><span class="st-val">7</span> pushes</span>
+        <span class="st-sep">·</span>
+        <span class="st-err">⚠ 3 issues</span>
+        <span class="st-sep">·</span>
+        <span class="st-ecom">2 e-commerce</span>
+        <span class="st-sep">·</span>
+        <span class="st-src">3 sources</span>
+        <button class="st-toggle" style="margin-left:auto;">Abs</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ VARIANT B — CONTEXT RIBBON ═══════════ -->
+  <section class="variant anno" id="variant-b">
+    <div class="td-panel">
+      <div class="tb-row" style="border-bottom:1px solid var(--td-border-subtle); justify-content:space-between; gap:6px;">
+        <div class="td-tabs">
+          <button class="td-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9h6l3 6 4-12 3 6h4"/></svg><span class="tab-label">Network</span><span class="tb-badge">24</span></button>
+          <button class="td-tab active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span class="tab-label">DataLayer</span><span class="tb-badge">7</span><span class="tb-badge warn">⚠2</span></button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="cluster" style="display:inline-flex;align-items:center;gap:2px;padding:2px 4px;border-radius:6px;background:var(--td-bg-2);border:1px solid var(--td-border-subtle);">
+            <button class="status-pill" data-status-toggle style="border:none;background:none;height:18px;padding:0 6px;"><span class="dot"></span><svg class="ic-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg><span class="sp-label">Live</span></button>
+            <div class="tb-sep" style="height:14px;"></div>
+            <button class="tb-btn" title="Save session"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></button>
+            <button class="tb-btn" title="Export DL data (JSON / CSV)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button>
+            <button class="tb-btn" title="Clear (Backspace)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"/></svg></button>
+          </div>
+          <div style="display:inline-flex;align-items:center;gap:2px;padding:2px 4px;border-radius:6px;background:var(--td-bg-2);border:1px solid var(--td-border-subtle);" title="Site context">
+            <button class="td-env" style="border:none;background:none;padding:0 4px;"><span class="dot"></span><b>PROD</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+            <button class="tb-btn" title="Cookie Consent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v.01M9 10v.01M15 10v.01M10 14v.01M14 15v.01"/></svg></button>
+            <div class="tb-sep" style="height:14px;"></div>
+            <button class="tb-btn" title="Theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+            <button class="tb-btn" title="Settings (Ctrl+,)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+            <button class="tb-btn" title="About"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4"/><path d="M12 17h.01"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="tb-row" style="border-bottom:1px solid var(--td-border-subtle); gap:6px;">
+        <div class="td-filter">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input placeholder="Filter… (event:, key:, val:, -exclude)">
+          <button class="hist-btn" data-toast="Hledat v celé historii pushů" title="Search in history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></button>
+        </div>
+        <div class="chips">
+          <button class="chip" data-filter="issues" data-chip><span class="cdot" style="background:var(--td-red)"></span><span class="clabel">Issues</span><span class="cnt">3</span></button>
+          <button class="chip" data-filter="ecom" data-chip><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="21" r="1.5"/><circle cx="19" cy="21" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.6L23 7H6"/></svg><span class="clabel">E-commerce</span><span class="cnt">2</span></button>
+          <button class="chip" data-filter="consent" data-chip><span class="cdot" style="background:var(--td-blue)"></span><span class="clabel">Consent</span><span class="cnt">1</span></button>
+          <button class="chip" data-filter="changed" data-chip><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 3v6h6"/></svg><span class="clabel">Changed</span><span class="cnt">3</span></button>
+        </div>
+        <button class="tb-btn" title="DataLayer filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg></button>
+      </div>
+      <div class="td-pills" style="height:26px;">
+        <span class="anno-pin g" style="top:3px;left:8px;">✦<div class="tip"><b>DL zdroje místo network providerů:</b> Row 3 je kontextová — v DL tabu ukazuje GTM/TEAL/ADOBE/SEG/W3C/CUSTOM s počty pushů. Klik = filtr. Network pilulky zůstávají jen v Network tabu.</div></span>
+        <button class="td-pill" style="color:var(--td-blue);">GTM<span class="cnt">4</span></button>
+        <button class="td-pill" style="color:var(--td-purple);">TEAL<span class="cnt">1</span></button>
+        <button class="td-pill" style="color:var(--td-red);">ADOBE<span class="cnt">1</span></button>
+        <button class="td-pill off" style="color:var(--td-text-2);">W3C<span class="cnt">1</span></button>
+        <button class="td-pill" style="color:var(--td-yellow);">CUSTOM<span class="cnt">1</span></button>
+      </div>
+      <div class="paused-banner">⏸ Capture paused — klikni na pill nebo stiskni Space</div>
+      <div class="dl-list" data-dllist></div>
+      <div class="statusbar">
+        <span><span class="st-val">7</span> pushes</span>
+        <span class="st-sep">·</span>
+        <span class="st-err">⚠ 3 issues (2 err / 1 warn)</span>
+        <span class="st-sep">·</span>
+        <span class="st-ecom">2 e-commerce</span>
+        <span class="st-sep">·</span>
+        <span class="st-src">4 sources detected</span>
+        <button class="st-toggle" style="margin-left:auto;">Abs</button>
+        <span class="st-hint">Backspace clear · / filter · Esc close</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ VARIANT C — UNIFIED INSPECT BAR ═══════════ -->
+  <section class="variant anno" id="variant-c">
+    <div class="td-panel">
+      <div class="tb-row" style="height:34px; border-bottom:1px solid var(--td-border-subtle); gap:6px;">
+        <div class="td-tabs">
+          <button class="td-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9h6l3 6 4-12 3 6h4"/></svg><span class="tab-label">Net</span><span class="tb-badge">24</span></button>
+          <button class="td-tab active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span class="tab-label">DL</span><span class="tb-badge">7</span><span class="tb-badge warn">⚠2</span></button>
+        </div>
+        <div class="td-filter" style="flex:1;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input placeholder="Filter… (event:, key:, val:)">
+          <button class="hist-btn" data-toast="Hledat v celé historii pushů" title="Search in history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></button>
+        </div>
+        <div class="chips" style="flex:0 1 auto;">
+          <button class="chip" data-filter="issues" data-chip><span class="cdot" style="background:var(--td-red)"></span><span class="clabel">Issues</span><span class="cnt">3</span></button>
+          <button class="chip" data-filter="ecom" data-chip><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="21" r="1.5"/><circle cx="19" cy="21" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.6L23 7H6"/></svg><span class="clabel">Ecom</span><span class="cnt">2</span></button>
+          <button class="chip" data-filter="changed" data-chip><span class="clabel">Chg</span><span class="cnt">3</span></button>
+        </div>
+        <span class="anno-pin" style="top:-12px;right:60px;">1<div class="tip"><b>Statistiky v command baru:</b> status bar zaniká, jeho obsah je segment vedle chips. Výška panelu klesne na ~34px, ale stlačení na úkor prostoru filtru — při 500px už je to těsné.</div></span>
+        <span style="display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--td-text-2);font-family:ui-monospace,monospace;white-space:nowrap;">
+          <span class="st-val" style="color:var(--td-text-1);">7</span>·<span class="st-err">⚠3</span>·<span class="st-ecom">🛒2</span>
+        </span>
+        <button class="status-pill" data-status-toggle style="height:20px;padding:0 8px;" title="Click to pause (Space)"><span class="dot"></span><svg class="ic-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></button>
+        <div class="kebab-wrap">
+          <button class="tb-btn" data-kebab title="More actions"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+          <div class="kebab-menu">
+            <div class="km-label">Data</div>
+            <button class="km-item" data-toast="Export DL → JSON"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Export as JSON</span><span class="kb">E</span></button>
+            <button class="km-item" data-toast="Export DL → CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Export as CSV</span></button>
+            <button class="km-item" data-toast="Save session"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg><span>Save session</span></button>
+            <div class="km-sep"></div>
+            <button class="km-item" data-toast="Cookie consent"><span>🍪</span><span>Cookie consent</span></button>
+            <button class="km-item" data-toast="Environment: PROD"><span style="color:var(--td-green)">●</span><span>Environment: <b>PROD</b></span></button>
+            <div class="km-sep"></div>
+            <button class="km-item" data-toast="Timestamp format: Abs → Rel → Elap"><span>🕐</span><span>Timestamp: <b>Abs</b></span></button>
+            <button class="km-item" data-toast="Theme"><span>☀️</span><span>Theme</span></button>
+            <button class="km-item" data-toast="Settings"><span>⚙</span><span>Settings</span><span class="kb">Ctrl+,</span></button>
+            <button class="km-item" data-toast="About"><span>ⓘ</span><span>About</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="paused-banner">⏸ Capture paused</div>
+      <div class="dl-list" data-dllist style="max-height:340px;"></div>
+      <div class="statusbar" style="height:20px;font-size:10px;">
+        <span style="color:var(--td-text-3);">Status bar sloučen do command baru ↑ · timestamp toggle v kebab menu · DL source filtry jako součást chips (přetečení do 2. řádku při úzkém panelu)</span>
+      </div>
+    </div>
+  </section>
+
+</div>
+</main>
+
+<div id="toast"></div>
+
+<script>
+// ─── VARIANT DATA (sdílená fake DL session) ─────────────────────────────────
+const DL_ROWS = [
+  { source: 'gtm', event: 'page_view', idx: '#12', time: '14:02:11.2', issues: 0, warn: 0, ecom: 0, consent: 0, changed: 0,
+    meta: '<span class="k">page_location:</span> /product/nova-kolekce · <span class="k">page_type:</span> product' },
+  { source: 'gtm', event: 'view_item', idx: '#13', time: '14:02:15.3', issues: 0, warn: 1, ecom: 0, consent: 0, changed: 1,
+    meta: '<span class="k">items[0].item_id:</span> SKU-8841 · ⚠ missing <span class="k">item_list_id</span> · 1 key changed' },
+  { source: 'gtm', event: 'add_to_cart', idx: '#14', time: '14:02:38.9', issues: 0, warn: 0, ecom: 1, consent: 0, changed: 1,
+    meta: '<span class="k">value:</span> 1290 CZK · <span class="k">items:</span> 1 · 🛒 ecommerce detected' },
+  { source: 'teal', event: 'user_data', idx: '#15', time: '14:03:02.1', issues: 2, warn: 0, ecom: 0, consent: 0, changed: 0,
+    meta: '✗ missing <span class="k">email</span> hash · ✗ <span class="k">user_id</span> ≠ GA4 user_id · <span class="mask">PII: masked</span>' },
+  { source: 'adobe', event: 'purchase', idx: '#16', time: '14:03:44.7', issues: 1, warn: 0, ecom: 1, consent: 0, changed: 1,
+    meta: '✗ missing <span class="k">transaction_id</span> · <span class="k">value:</span> 1290 CZK · 🛒 ecommerce' },
+  { source: 'custom', event: 'consent_update', idx: '#17', time: '14:03:45.0', issues: 0, warn: 0, ecom: 0, consent: 1, changed: 0,
+    meta: '<span class="k">analytics_storage:</span> granted · <span class="k">ad_storage:</span> denied' },
+  { source: 'w3c', event: 'page.data', idx: '#18', time: '14:03:46.2', issues: 0, warn: 0, ecom: 0, consent: 0, changed: 0,
+    meta: '<span class="k">page.category.primary</span> = "eshop" · digitalData bridge' },
+];
+
+function issueBadge(r) {
+  if (r.issues > 0) return `<span class="dl-issue err">✗${r.issues}</span>`;
+  if (r.warn > 0) return `<span class="dl-issue warn">⚠${r.warn}</span>`;
+  return '';
+}
+function ecomBadge(r) {
+  return r.ecom ? '<span class="dl-ecom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="21" r="1.5"/><circle cx="19" cy="21" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.6L23 7H6"/></svg>ecom</span>' : '';
+}
+function renderRows() {
+  document.querySelectorAll('[data-dllist]').forEach(list => {
+    list.innerHTML = DL_ROWS.map(r => `
+      <div class="dl-row" data-source="${r.source}" data-issues="${r.issues + r.warn > 0 ? 1 : 0}"
+           data-ecom="${r.ecom}" data-consent="${r.consent}" data-changed="${r.changed}"
+           data-src-gtm="${r.source === 'gtm' ? 1 : 0}" data-src-teal="${r.source === 'teal' ? 1 : 0}"
+           data-src-adobe="${r.source === 'adobe' ? 1 : 0}" data-src-other="${['seg','w3c','custom'].includes(r.source) ? 1 : 0}">
+        <span class="dl-stripe"></span>
+        <div class="dl-main">
+          <div class="dl-top">
+            <span class="dl-badge">${({gtm:'GTM',teal:'TEAL',adobe:'ADOBE',seg:'SEG',w3c:'W3C',custom:'CUSTOM'})[r.source]}</span>
+            <span class="dl-event">${r.event}</span>
+            <span class="dl-idx">${r.idx}</span>
+            ${issueBadge(r)}${ecomBadge(r)}
+            <span class="dl-time">${r.time}</span>
+          </div>
+          <div class="dl-meta">${r.meta}</div>
+        </div>
+      </div>`).join('');
+  });
+}
+renderRows();
+
+// ─── VARIANT SWITCHING + LEGEND ─────────────────────────────────────────────
+const LEGENDS = {
+  current: `<div class="lg-item"><b>Výška:</b> <span class="bad">112px</span> (88 toolbar + 24 status)</div>
+    <div class="lg-item"><b>Problémy:</b> <span class="bad">①</span> přeplněná pravá zóna · <span class="bad">②</span> chudý DL toolbar · <span class="bad">③</span> network pilulky v DL kontextu · <span class="bad">④</span> status nemluví o validaci</div>`,
+  a: `<div class="lg-item"><b>A · Slim Command Bar</b> (inspirace: Chrome DevTools + Linear)</div>
+    <div class="lg-item"><b>Výška:</b> <span class="ok">76px</span> (−32 %) — 2 řádky + slim status</div>
+    <div class="lg-item"><b>Pro:</b> quick chips · tab badge ⚠ · search v historii · vše DL-kontextové</div>
+    <div class="lg-item"><b>Proti:</b> site-kontext (env/consent) schovaný v kebab → +1 klik pro consent checky</div>`,
+  b: `<div class="lg-item"><b>B · Context Ribbon</b> (inspirace: Tag Assistant + dataslayer)</div>
+    <div class="lg-item"><b>Výška:</b> ~116px (richer status) — výška zůstává</div>
+    <div class="lg-item"><b>Pro:</b> vše viditelné, žádné schovávání · DL zdroje jako pilulky v Row 3 · labelované clustery</div>
+    <div class="lg-item"><b>Proti:</b> neřeší hlavní bolest (výška) · více prvků = více údržby</div>`,
+  c: `<div class="lg-item"><b>C · Unified Inspect Bar</b> (inspirace: Linear/Vercel command bar)</div>
+    <div class="lg-item"><b>Výška:</b> <span class="ok">~54px</span> — status bar zaniká</div>
+    <div class="lg-item"><b>Pro:</b> maximální prostor pro data · nejmodernější feel</div>
+    <div class="lg-item"><b>Proti:</b> <span class="bad">nejvyšší riziko</span> — discoverability, přetečení při 500px, staty bez domova pro prune notifikace, zasahuje i Network tab</div>`,
+};
+const NOTES = {
+  current: '<b>Interakce:</b> hover na červené piny ①–④ = vysvětlení problémů.',
+  a: '<b>Interakce:</b> chips filtrují · status pill pauzne · kebab ⋮ · zelené ✦ piny = nové funkce.',
+  b: '<b>Interakce:</b> chips filtrují · clustery v Row 1 = sémantické skupiny · Row 3 = DL zdroje.',
+  c: '<b>Interakce:</b> vše v jedné řadě · kebab ⋮ obsahuje i timestamp toggle.',
+};
+const frame = document.getElementById('panel-frame');
+const legendEl = document.getElementById('variant-legend');
+const noteEl = document.getElementById('mock-note');
+document.querySelectorAll('.variant-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.variant-tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.variant').forEach(v => v.classList.remove('active'));
+    btn.classList.add('active');
+    const id = btn.dataset.variant;
+    document.getElementById('variant-' + id).classList.add('active');
+    legendEl.innerHTML = LEGENDS[id];
+    noteEl.innerHTML = NOTES[id];
+  });
+});
+legendEl.innerHTML = LEGENDS.a;
+noteEl.innerHTML = NOTES.a;
+
+// ─── ŠÍŘKA / TÉMA / ANNOTACE ────────────────────────────────────────────────
+document.querySelectorAll('.w-preset').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.w-preset').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    frame.style.setProperty('--frame-w', btn.dataset.w === '100%' ? '100%' : btn.dataset.w + 'px');
+    frame.style.maxWidth = btn.dataset.w === '100%' ? '100%' : btn.dataset.w + 'px';
+  });
+});
+const themeBtn = document.getElementById('btn-mocktheme');
+themeBtn.addEventListener('click', () => {
+  const html = document.documentElement;
+  const light = html.dataset.theme === 'light';
+  html.dataset.theme = light ? 'dark' : 'light';
+  themeBtn.textContent = light ? '☀️ Light' : '🌙 Dark';
+});
+const annoBtn = document.getElementById('btn-anno');
+annoBtn.addEventListener('click', () => {
+  document.body.classList.toggle('hide-anno');
+  annoBtn.classList.toggle('on', !document.body.classList.contains('hide-anno'));
+});
+annoBtn.classList.add('on');
+
+// ─── CHIPS → FILTRACE ŘÁDKŮ (per variant, union logika) ────────────────────
+document.querySelectorAll('.variant').forEach(variant => {
+  const chips = variant.querySelectorAll('[data-chip]');
+  const rows = variant.querySelectorAll('.dl-row');
+  chips.forEach(chip => {
+    chip.addEventListener('click', () => {
+      chip.classList.toggle('on');
+      apply();
+    });
+  });
+  function apply() {
+    const active = [...chips].filter(c => c.classList.contains('on')).map(c => c.dataset.filter);
+    let visible = 0;
+    rows.forEach(row => {
+      const show = active.length === 0 || active.some(f => row.dataset[f] === '1');
+      row.classList.toggle('hidden', !show);
+      if (show) visible++;
+    });
+    let hint = variant.querySelector('.dl-empty-hint');
+    if (visible === 0 && active.length > 0) {
+      if (!hint) {
+        hint = document.createElement('div');
+        hint.className = 'dl-empty-hint';
+        variant.querySelector('[data-dllist]').appendChild(hint);
+      }
+      hint.textContent = 'Žádné pushy neodpovídají aktivním chips';
+      hint.style.display = 'block';
+    } else if (hint) hint.style.display = 'none';
+  }
+});
+
+// ─── STATUS PILL (pause/resume) ─────────────────────────────────────────────
+document.querySelectorAll('[data-status-toggle]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    btn.classList.toggle('paused');
+    frame.classList.toggle('paused', btn.classList.contains('paused'));
+  });
+});
+
+// ─── KEBAB MENU ─────────────────────────────────────────────────────────────
+document.querySelectorAll('[data-kebab]').forEach(btn => {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const wrap = btn.closest('.kebab-wrap');
+    document.querySelectorAll('.kebab-wrap.open').forEach(w => { if (w !== wrap) w.classList.remove('open'); });
+    wrap.classList.toggle('open');
+  });
+});
+document.addEventListener('click', () => {
+  document.querySelectorAll('.kebab-wrap.open').forEach(w => w.classList.remove('open'));
+});
+
+// ─── TOAST ──────────────────────────────────────────────────────────────────
+const toast = document.getElementById('toast');
+let toastTimer;
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-toast]');
+  if (!t) return;
+  toast.textContent = t.dataset.toast;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+});
+</script>
+</body>
+</html>

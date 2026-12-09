@@ -355,8 +355,7 @@ describe('StackView', () => {
   describe('script tracking lifecycle (BUG-8)', () => {
     it('starts script tracking on activate', async () => {
       const startSpy = vi.fn();
-      (window as unknown as { startScriptTracking: () => void }).startScriptTracking =
-        startSpy;
+      (window as unknown as { startScriptTracking: () => void }).startScriptTracking = startSpy;
       const { StackView } = await loadStackView();
       const view = new StackView();
 
@@ -367,8 +366,7 @@ describe('StackView', () => {
 
     it('stops script tracking on deactivate', async () => {
       const stopSpy = vi.fn();
-      (window as unknown as { stopScriptTracking: () => void }).stopScriptTracking =
-        stopSpy;
+      (window as unknown as { stopScriptTracking: () => void }).stopScriptTracking = stopSpy;
       const { StackView } = await loadStackView();
       const view = new StackView();
       view.activate();

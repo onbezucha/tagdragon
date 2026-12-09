@@ -59,10 +59,9 @@ describe('makeDigitalDataProxy (deep)', () => {
     // BUG-5 root cause: original proxy did not wrap nested objects, so
     // mutations like `dd.user.id = 'x'` were invisible to the snapshot.
     const cb = vi.fn();
-    const proxy = makeDigitalDataProxy(
-      { user: { id: 'a' } },
-      { onMutate: cb, debounceMs: 50 }
-    ) as { user: { id: string; name?: string } };
+    const proxy = makeDigitalDataProxy({ user: { id: 'a' } }, { onMutate: cb, debounceMs: 50 }) as {
+      user: { id: string; name?: string };
+    };
 
     proxy.user.id = 'b';
 

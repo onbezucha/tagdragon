@@ -39,9 +39,6 @@ const mocks = vi.hoisted(() => {
   const getDlVisibleCount = vi.fn(() => 0);
   const getDlTotalCount = vi.fn(() => 0);
 
-  // ── provider breakdown ──────────────────────────────────────────────────────
-  const renderProviderBreakdown = vi.fn();
-
   // ── DOM refs ────────────────────────────────────────────────────────────────
   let statusStats: HTMLElement | null = null;
   let sizeBadge: HTMLElement | null = null;
@@ -64,7 +61,6 @@ const mocks = vi.hoisted(() => {
     getAllDlPushes,
     getDlVisibleCount,
     getDlTotalCount,
-    renderProviderBreakdown,
     // Mutable config — accessible for per-test overrides
     get _cfg() {
       return _cfg;
@@ -188,10 +184,6 @@ vi.mock('@/panel/datalayer/state', () => ({
   getDlTotalCount: mocks.getDlTotalCount,
 }));
 
-vi.mock('@/panel/components/provider-breakdown', () => ({
-  renderProviderBreakdown: mocks.renderProviderBreakdown,
-}));
-
 // ─── DYNAMIC IMPORT ────────────────────────────────────────────────────────────
 
 let updateStatusBar: (visibleCount: number, totalSize: number, totalDuration: number) => void;
@@ -246,11 +238,6 @@ beforeEach(async () => {
     getAllDlPushes: mocks.getAllDlPushes,
     getDlVisibleCount: mocks.getDlVisibleCount,
     getDlTotalCount: mocks.getDlTotalCount,
-  }));
-
-  // Re-setup provider breakdown mock
-  vi.doMock('@/panel/components/provider-breakdown', () => ({
-    renderProviderBreakdown: mocks.renderProviderBreakdown,
   }));
 
   // Dynamic import
@@ -418,7 +405,6 @@ describe('status-bar component', () => {
     mocks.getAllDlPushes.mockReturnValue([]);
     mocks.getDlVisibleCount.mockReturnValue(0);
     mocks.getDlTotalCount.mockReturnValue(0);
-    mocks.renderProviderBreakdown.mockClear();
   });
 
   afterEach(() => {
@@ -485,17 +471,7 @@ describe('status-bar component', () => {
       expect(timeVal?.textContent).toBe('—');
     });
 
-    // ── 6. zavolá renderProviderBreakdown ───────────────────────────────────
-
-    it('zavolá renderProviderBreakdown', () => {
-      mocks.getAllRequests.mockReturnValue([makeRequest()]);
-
-      updateStatusBar(1, 0, 0);
-
-      expect(mocks.renderProviderBreakdown).toHaveBeenCalledTimes(1);
-    });
-
-    // ── 7. zavolá updateMemoryIndicator (barva + fill) ──────────────────────
+    // ── 6. zavolá updateMemoryIndicator (barva + fill) ──────────────────────
 
     it('zavolá updateMemoryIndicator (nastaví barvu + memory bar fill)', () => {
       mocks.getAllRequests.mockReturnValue([makeRequest()]);
