@@ -35,12 +35,6 @@
       "run_at": "document_idle"
     }
   ],
-  "web_accessible_resources": [
-    {
-      "resources": ["dist/data-layer-main.js"],
-      "matches": ["<all_urls>"]
-    }
-  ],
   "minimum_chrome_version": "102",
   "host_permissions": [
     "<all_urls>"

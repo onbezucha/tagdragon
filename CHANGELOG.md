@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- DataLayer filter popover: event-name / key / source values taken from the inspected page
+  are now HTML-escaped (they were interpolated raw into `innerHTML`; the strict extension CSP
+  already blocked script execution, but markup could still be injected).
+- Removed `web_accessible_resources` — pages could probe `chrome-extension://<id>/dist/data-layer-main.js`
+  to detect that TagDragon is installed. The script is injected via `scripting.executeScript`,
+  which does not need it.
+- Copy cURL: the HTTP method is now shell-quoted.
+- New tests guard manifest permissions / CSP and the popover escaping.
+
 ## [1.9.0] - 2026-12-09
 
 ### Changed

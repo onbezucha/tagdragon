@@ -470,7 +470,7 @@ function buildCurl(data: ParsedRequest): string {
   const escapedUrl = data.url.replace(/'/g, "'\\''");
   let curl = `curl '${escapedUrl}'`;
   if (data.method !== 'GET') {
-    curl += ` \\\n  -X ${data.method}`;
+    curl += ` \\\n  -X '${data.method.replace(/'/g, "'\\''")}'`;
   }
   if (data.postBody && typeof data.postBody === 'string') {
     curl += ` \\\n  --data-raw '${data.postBody.replace(/'/g, "'\\''")}'`;

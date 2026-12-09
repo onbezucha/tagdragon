@@ -95,7 +95,7 @@ function renderContent(): void {
   body.innerHTML = `
       <div class="popover-filter-item" data-filter-toggle="dl-source">
         <span class="popover-label">${CHEVRON_SVG} Source</span>
-        <span class="popover-filter-value" id="cfg-dl-source-value">${dlFilterSource || 'All'}</span>
+        <span class="popover-filter-value" id="cfg-dl-source-value">${esc(dlFilterSource) || 'All'}</span>
       </div>
       <div class="popover-filter-expand" id="cfg-dl-source-expand">
         <div class="popover-filter-options" id="cfg-dl-source-options"></div>
@@ -103,7 +103,7 @@ function renderContent(): void {
 
       <div class="popover-filter-item" data-filter-toggle="dl-event">
         <span class="popover-label">${CHEVRON_SVG} Event Name</span>
-        <span class="popover-filter-value" id="cfg-dl-event-value">${dlFilterEventName || 'All'}</span>
+        <span class="popover-filter-value" id="cfg-dl-event-value">${esc(dlFilterEventName) || 'All'}</span>
       </div>
       <div class="popover-filter-expand" id="cfg-dl-event-expand">
         <input type="text" class="popover-filter-search" id="cfg-dl-event-name-search" placeholder="Search events...">
@@ -112,7 +112,7 @@ function renderContent(): void {
 
       <div class="popover-filter-item" data-filter-toggle="dl-haskey">
         <span class="popover-label">${CHEVRON_SVG} Has Key</span>
-        <span class="popover-filter-value" id="cfg-dl-haskey-value">${dlFilterHasKey || 'All'}</span>
+        <span class="popover-filter-value" id="cfg-dl-haskey-value">${esc(dlFilterHasKey) || 'All'}</span>
       </div>
       <div class="popover-filter-expand" id="cfg-dl-haskey-expand">
         <div id="cfg-dl-haskey-quickpicks"></div>
