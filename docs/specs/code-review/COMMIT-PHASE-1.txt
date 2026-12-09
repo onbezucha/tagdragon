@@ -1,0 +1,28 @@
+refactor(background): extract shouldAllowCookieDeletion from index.ts listener
+
+Phase 1 of docs/specs/code-review/PLAN-2025-01-15.md. The security-critical
+CLEAR_COOKIES origin-validation logic was inline in the chrome.runtime.onMessage
+listener, making it untestable in isolation. Extract it as a pure function so
+it can be unit-tested independently.
+
+Changes:
+- src/background/redirect-utils.ts: add `shouldAllowCookieDeletion(message, sender)`
+  along with `CookieDeletionRequest` and `CookieDeletionSender` types. The
+  function is synchronous, never throws, and preserves the original behaviour
+  exactly (any parse error → false; non-integer/negative/NaN tabId still
+  pass through to the caller, which catches `chrome.tabs.get()` failures).
+- src/background/index.ts: replace the ~50-line inline origin-validation branch
+  with a call to `shouldAllowCookieDeletion()`. The async wrapper that fetches
+  the inspected tab URL (devtools path) remains unchanged. Public API and
+  runtime behaviour are identical.
+- tests/background/cookie-deletion-validation.test.ts: 23 new unit tests covering
+  - all 3 sender paths (direct tab, devtools panel, unknown)
+  - port/protocol/subdomain edge cases
+  - malformed URL handling (target and sender)
+  - precedence (direct tab wins over devtools metadata)
+  - non-integer/negative/NaN tabId (pass-through to caller)
+
+No regressions: 2877 → 2900 tests (+23 new), all background tests pass (76/76),
+build OK.
+
+Refs: docs/specs/code-review/PLAN-2025-01-15.md (Phase 1)

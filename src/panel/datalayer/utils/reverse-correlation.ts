@@ -12,6 +12,24 @@ export interface TriggeringPushResult {
 }
 
 /**
+ * Phase 4.2: Confidence helper shared between forward and reverse correlation.
+ *
+ *  - delay < 200ms  → high   (very tight timing, request fired immediately)
+ *  - delay < 1000ms → medium (in same tick window)
+ *  - delay >= 1000ms → low   (deferred, batched, or async)
+ */
+export function getConfidence(delayMs: number): 'high' | 'medium' | 'low' {
+  return delayMs < 200 ? 'high' : delayMs < 1000 ? 'medium' : 'low';
+}
+
+/** Color tokens for traffic-light rendering (Phase 4.2 — sjednocení forward/reverse). */
+export const CONFIDENCE_COLORS: Record<'high' | 'medium' | 'low', string> = {
+  high: 'var(--green)',
+  medium: 'var(--yellow)',
+  low: 'var(--orange)',
+};
+
+/**
  * Find the DataLayer push that most likely triggered a network request.
  * Looks backward from the request time (pushes that happened before the request).
  * @param request The network request to find the trigger for
@@ -60,7 +78,7 @@ export function findTriggeringPush(
     if (delay > lookbackMs) break;
 
     if (!best || Math.abs(delay) < Math.abs(best.delayMs)) {
-      const confidence = delay < 200 ? 'high' : delay < 1000 ? 'medium' : 'low';
+      const confidence = getConfidence(delay);
       best = { push, delayMs: delay, confidence };
     }
   }

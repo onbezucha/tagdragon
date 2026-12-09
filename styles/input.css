@@ -16,7 +16,8 @@
 @import './panel/tab-switcher.css';
 @import './panel/filter-bar.css';
 @import './panel/context-toolbar.css';
-@import './panel/systems-pills.css'; /* Phase 6: Row 3 + collapse handle + view-mode-bar */
+@import './panel/view-mode-bar.css';
+@import './panel/shell.css'; /* unified toolbar, overflow menu, providers drawer */
 
 /* Popovers */
 @import './panel/popovers/common.css';
@@ -38,12 +39,10 @@
 @import './panel/detail-pane/query-tree.css';
 @import './panel/detail-pane/response.css';
 @import './panel/detail-pane/decoded-improvements.css';
-@import './panel/detail-pane/copy-dropdown.css';
 
 /* Status & memory */
 @import './panel/status-bar.css';
 @import './panel/memory-bar.css';
-@import './panel/provider-breakdown.css';
 
 /* DataLayer view */
 @import './panel/datalayer/layout.css';
@@ -56,6 +55,7 @@
 @import './panel/datalayer/ecommerce.css';
 @import './panel/datalayer/filter-bar.css';
 @import './panel/datalayer/nav-marker.css';
+@import './panel/datalayer/alert-banner.css';
 @import './panel/page-divider.css';
 
 /* Analysis views */
@@ -123,15 +123,15 @@
     --bg-active: #3d2a1a; /* Aktivní/vybraný — oranžový tón */
 
     /* ─── OKRAJE ─────────────────────────────────────────────────────────────── */
-    --border: rgba(251, 191, 36, 0.12); /* Jemný zlatý */
-    --border-subtle: rgba(251, 191, 36, 0.06); /* Velmi jemný */
-    --border-strong: rgba(245, 158, 11, 0.25); /* Výrazný */
+    --border: rgba(255, 235, 200, 0.1); /* Neutrální teplá */
+    --border-subtle: rgba(255, 235, 200, 0.06); /* Velmi jemný */
+    --border-strong: rgba(255, 235, 200, 0.18); /* Výrazný */
 
     /* ─── TEXT ───────────────────────────────────────────────────────────────── */
     --text-0: #f5f0e8; /* Primární — teplá bílá */
     --text-1: #b8a89a; /* Sekundární — teplá šedá */
-    --text-2: #7a6b5c; /* Terciární */
-    --text-3: #4d4339; /* Disabled / placeholder */
+    --text-2: #9a8a7a; /* Terciární — ≥4.5:1 na --bg-1 */
+    --text-3: #85776a; /* Disabled / placeholder — ≥3:1 na --bg-1 */
 
     /* ─── PRIMÁRNÍ AKCENT (Dragon Amber) ─────────────────────────────────────── */
     --accent: #f59e0b;
@@ -219,7 +219,7 @@
     --text-0: #1f2937; /* Primární — tmavá z loga */
     --text-1: #4b5563; /* Sekundární */
     --text-2: #6b7280; /* Terciární */
-    --text-3: #9cafbf; /* Disabled */
+    --text-3: #7c8594; /* Disabled */
 
     /* ─── AKCENT (výrazně tmavší pro kontrast na světlém pozadí) ─────────────── */
     --accent: #92400e;
@@ -969,8 +969,8 @@
 /* Environment Popover */
 #env-popover {
   position: absolute;
-  top: 62px;
-  right: 60px;
+  top: 52px;
+  right: 8px;
   background-color: var(--bg-1);
   border: 1px solid var(--border);
   border-radius: 6px;

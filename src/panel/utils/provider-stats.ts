@@ -47,12 +47,3 @@ export function computeProviderStats(requests: ParsedRequest[]): ProviderStat[] 
 
   return results;
 }
-
-/**
- * Format milliseconds to human-readable time.
- */
-export function formatMs(ms: number): string {
-  if (ms === 0) return '—';
-  if (ms < 1000) return ms + 'ms';
-  return (ms / 1000).toFixed(1) + 's';
-}

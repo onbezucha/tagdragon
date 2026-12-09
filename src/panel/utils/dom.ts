@@ -81,7 +81,6 @@ interface DOMRefs {
   readonly splitter: HTMLElement | null;
   readonly envBadge: HTMLElement | null;
   readonly envPopover: HTMLElement | null;
-  readonly envSeparator: HTMLElement | null;
   readonly envDetectedUrl: HTMLElement | null;
   readonly envDetectedType: HTMLElement | null;
   readonly envUrlDev: HTMLElement | null;
@@ -102,7 +101,14 @@ interface DOMRefs {
   readonly dlDetailPane: HTMLElement | null;
   readonly dlEmptyState: HTMLElement | null;
   readonly dlFilterInput: HTMLInputElement | null;
-
+  readonly dlBtnSaveSession: HTMLElement | null;
+  readonly sessionModal: HTMLElement | null;
+  readonly sessionList: HTMLElement | null;
+  readonly btnSessionClose: HTMLElement | null;
+  readonly sessionStorageInfo: HTMLElement | null;
+  readonly dlReadonlyBanner: HTMLElement | null;
+  readonly dlReadonlyTitle: HTMLElement | null;
+  readonly btnExitReadonly: HTMLElement | null;
   readonly dlView: HTMLElement | null;
   readonly dlFilterBar: HTMLElement | null;
   readonly dlDetailContent: HTMLElement | null;
@@ -115,8 +121,7 @@ interface DOMRefs {
   readonly btnSettingsClose: HTMLElement | null;
   readonly settingsSearch: HTMLInputElement | null;
   // ─── PROVIDER FILTER POPOVER REFS ──────────────────────────────────
-  readonly providerFilterPopover: HTMLElement | null;
-  readonly btnProviderPopoverClose: HTMLElement | null;
+  readonly providersDrawer: HTMLElement | null;
 }
 
 // ─── LAZY CACHE VARIABLES ────────────────────────────────────────────────────
@@ -155,7 +160,6 @@ let _main: HTMLElement | null | undefined;
 let _splitter: HTMLElement | null | undefined;
 let _envBadge: HTMLElement | null | undefined;
 let _envPopover: HTMLElement | null | undefined;
-let _envSeparator: HTMLElement | null | undefined;
 let _envDetectedUrl: HTMLElement | null | undefined;
 let _envDetectedType: HTMLElement | null | undefined;
 let _envUrlDev: HTMLElement | null | undefined;
@@ -174,6 +178,14 @@ let _dlPushList: HTMLElement | null | undefined;
 let _dlDetailPane: HTMLElement | null | undefined;
 let _dlEmptyState: HTMLElement | null | undefined;
 let _dlFilterInput: HTMLInputElement | null | undefined;
+let _dlBtnSaveSession: HTMLElement | null | undefined;
+let _sessionModal: HTMLElement | null | undefined;
+let _sessionList: HTMLElement | null | undefined;
+let _btnSessionClose: HTMLElement | null | undefined;
+let _sessionStorageInfo: HTMLElement | null | undefined;
+let _dlReadonlyBanner: HTMLElement | null | undefined;
+let _dlReadonlyTitle: HTMLElement | null | undefined;
+let _btnExitReadonly: HTMLElement | null | undefined;
 
 let _dlView: HTMLElement | null | undefined;
 let _dlFilterBar: HTMLElement | null | undefined;
@@ -185,8 +197,7 @@ let _settingsPopover: HTMLElement | null | undefined;
 let _popoverBody: HTMLElement | null | undefined;
 let _btnSettingsClose: HTMLElement | null | undefined;
 let _settingsSearch: HTMLInputElement | null | undefined;
-let _providerFilterPopover: HTMLElement | null | undefined;
-let _btnProviderPopoverClose: HTMLElement | null | undefined;
+let _providersDrawer: HTMLElement | null | undefined;
 
 export const DOM: DOMRefs = {
   // ─── TOOLBAR REFS ──────────────────────────────────────────────────────
@@ -306,8 +317,8 @@ export const DOM: DOMRefs = {
     return _activeFilters;
   },
   get btnProviders() {
-    // Phase 6: filter button moved from Row 2 (#btn-providers) to Row 3 (#btn-providers-row3)
-    if (_btnProviders === undefined) _btnProviders = $('btn-providers-row3');
+    // Phase 6: filter button moved from Row 2 (#btn-providers) to Row 3 (#btn-providers-toggle)
+    if (_btnProviders === undefined) _btnProviders = $('btn-providers-toggle');
     return _btnProviders;
   },
   get filterBar() {
@@ -329,10 +340,6 @@ export const DOM: DOMRefs = {
   get envPopover() {
     if (_envPopover === undefined) _envPopover = $('env-popover');
     return _envPopover;
-  },
-  get envSeparator() {
-    if (_envSeparator === undefined) _envSeparator = $('env-separator');
-    return _envSeparator;
   },
   get envDetectedUrl() {
     if (_envDetectedUrl === undefined) _envDetectedUrl = $('env-detected-url');
@@ -408,6 +415,38 @@ export const DOM: DOMRefs = {
     if (_dlFilterInput === undefined) _dlFilterInput = $<HTMLInputElement>('dl-filter-input');
     return _dlFilterInput;
   },
+  get dlBtnSaveSession() {
+    if (_dlBtnSaveSession === undefined) _dlBtnSaveSession = $('btn-save-session');
+    return _dlBtnSaveSession;
+  },
+  get sessionModal() {
+    if (_sessionModal === undefined) _sessionModal = $('session-modal');
+    return _sessionModal;
+  },
+  get sessionList() {
+    if (_sessionList === undefined) _sessionList = $('session-list');
+    return _sessionList;
+  },
+  get btnSessionClose() {
+    if (_btnSessionClose === undefined) _btnSessionClose = $('btn-session-close');
+    return _btnSessionClose;
+  },
+  get sessionStorageInfo() {
+    if (_sessionStorageInfo === undefined) _sessionStorageInfo = $('session-storage-info');
+    return _sessionStorageInfo;
+  },
+  get dlReadonlyBanner() {
+    if (_dlReadonlyBanner === undefined) _dlReadonlyBanner = $('dl-readonly-banner');
+    return _dlReadonlyBanner;
+  },
+  get dlReadonlyTitle() {
+    if (_dlReadonlyTitle === undefined) _dlReadonlyTitle = $('dl-readonly-title');
+    return _dlReadonlyTitle;
+  },
+  get btnExitReadonly() {
+    if (_btnExitReadonly === undefined) _btnExitReadonly = $('btn-exit-readonly');
+    return _btnExitReadonly;
+  },
 
   get dlView() {
     if (_dlView === undefined) _dlView = $('datalayer-view');
@@ -451,13 +490,83 @@ export const DOM: DOMRefs = {
     return _settingsSearch;
   },
   // ─── PROVIDER FILTER POPOVER REFS ──────────────────────────────────
-  get providerFilterPopover() {
-    if (_providerFilterPopover === undefined) _providerFilterPopover = $('provider-filter-popover');
-    return _providerFilterPopover;
-  },
-  get btnProviderPopoverClose() {
-    if (_btnProviderPopoverClose === undefined)
-      _btnProviderPopoverClose = $('btn-provider-popover-close');
-    return _btnProviderPopoverClose;
+  get providersDrawer() {
+    if (_providersDrawer === undefined) _providersDrawer = $('providers-drawer');
+    return _providersDrawer;
   },
 };
+
+/** Test-only: reset all cached DOM refs (after DOM replacement in fixtures). */
+export function _resetDomCachesForTests(): void {
+  _globalTabBar = undefined;
+  _tabBadgeNetwork = undefined;
+  _tabBadgeDatalayer = undefined;
+  _networkContext = undefined;
+  _datalayerContext = undefined;
+  _viewModeSwitcher = undefined;
+  _list = undefined;
+  _empty = undefined;
+  _detail = undefined;
+  _summaryProviderIcon = undefined;
+  _summaryProviderName = undefined;
+  _summaryEventName = undefined;
+  _summaryMethod = undefined;
+  _detailContent = undefined;
+  _detailTabs = undefined;
+  _triggeredByBanner = undefined;
+  _statusStats = undefined;
+  _sizeBadge = undefined;
+  _timeBadge = undefined;
+  _filterInput = undefined;
+  _clearFilter = undefined;
+  _summaryStatus = undefined;
+  _summaryDuration = undefined;
+  _summaryTime = undefined;
+  _summaryUrl = undefined;
+  _providerGroupList = undefined;
+  _providerSearchInput = undefined;
+  _activeFilters = undefined;
+  _btnProviders = undefined;
+  _filterBar = undefined;
+  _main = undefined;
+  _splitter = undefined;
+  _envBadge = undefined;
+  _envPopover = undefined;
+  _envDetectedUrl = undefined;
+  _envDetectedType = undefined;
+  _envUrlDev = undefined;
+  _envUrlAcc = undefined;
+  _envUrlProd = undefined;
+  _envApply = undefined;
+  _envReset = undefined;
+  _envHostname = undefined;
+  _consentPopover = undefined;
+  _infoPopover = undefined;
+  _btnInfo = undefined;
+  _infoProviderGroups = undefined;
+  _btnClear = undefined;
+  _captureStatus = undefined;
+  _dlPushList = undefined;
+  _dlDetailPane = undefined;
+  _dlEmptyState = undefined;
+  _dlFilterInput = undefined;
+  _dlBtnSaveSession = undefined;
+  _sessionModal = undefined;
+  _sessionList = undefined;
+  _btnSessionClose = undefined;
+  _sessionStorageInfo = undefined;
+  _dlReadonlyBanner = undefined;
+  _dlReadonlyTitle = undefined;
+  _btnExitReadonly = undefined;
+  _dlView = undefined;
+  _dlFilterBar = undefined;
+  _dlDetailContent = undefined;
+  _dlDetailTabs = undefined;
+  _dlDetailBadge = undefined;
+  _dlDetailTitle = undefined;
+  _settingsPopover = undefined;
+  _popoverBody = undefined;
+  _btnSettingsClose = undefined;
+  _settingsSearch = undefined;
+  _providersDrawer = undefined;
+}

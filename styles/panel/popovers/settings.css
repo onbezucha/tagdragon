@@ -8,7 +8,7 @@
 /* ═══════════════════════════════════════════════════════════════════════ */
 #settings-popover {
   position: absolute;
-  top: 66px;
+  top: 52px;
   right: 8px;
   background-color: var(--bg-1);
   border: 1px solid var(--border);

@@ -3,8 +3,6 @@
 import { PROVIDERS } from '@/providers/index';
 import { PROVIDER_GROUPS } from '@/shared/provider-groups';
 import { DATA_LAYER_SOURCES } from '@/shared/datalayer-constants';
-import { getAllRequests, getActiveProviders } from '@/panel/state';
-import { getDlTotalCount } from '@/panel/datalayer/state';
 import { DOM } from '../utils/dom';
 import { closeAllPopovers, registerPopover } from '../utils/popover-manager';
 import { isMac } from '../utils/platform';
@@ -28,7 +26,6 @@ export function initInfoPopover(): void {
     closeAllPopovers();
     if (opening) {
       $popover.classList.add('visible');
-      renderSessionStats();
       // Focus search on open
       setTimeout(
         () => (document.getElementById('info-search') as HTMLInputElement | null)?.focus(),
@@ -42,6 +39,7 @@ export function initInfoPopover(): void {
   renderProviderGroups();
   renderWhatsNew();
   renderShortcuts();
+  renderViewModes();
   renderToolbarIcons();
   renderDataLayerSources();
   initAccordion($popover);
@@ -80,56 +78,6 @@ function updateDescription(): void {
 
   const $categories = document.getElementById('info-category-count');
   if ($categories) $categories.textContent = String(PROVIDER_GROUPS.length);
-}
-
-// ─── SESSION STATS ────────────────────────────────────────────────────────
-
-function renderSessionStats(): void {
-  const $reqs = document.getElementById('info-stat-requests');
-  const $provs = document.getElementById('info-stat-providers');
-  const $dl = document.getElementById('info-stat-dl');
-  const $top = document.getElementById('info-stats-top');
-
-  if (!$reqs || !$provs || !$dl || !$top) return;
-
-  // 1. Read counts from state modules (all O(1) except requests.length)
-  const requests = getAllRequests();
-  const requestCount = requests.length;
-  const providerCount = getActiveProviders().size;
-  const dlPushCount = getDlTotalCount();
-
-  // 2. Update stat cards
-  $reqs.textContent = String(requestCount);
-  $provs.textContent = String(providerCount);
-  $dl.textContent = String(dlPushCount);
-
-  // 3. Compute top 3 providers by request frequency
-  if (requestCount === 0) {
-    $top.innerHTML = '<span class="info-stats-empty">No requests captured yet</span>';
-    return;
-  }
-
-  const counts = new Map<string, number>();
-  for (const req of requests) {
-    counts.set(req.provider, (counts.get(req.provider) ?? 0) + 1);
-  }
-
-  const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
-
-  // Build color map from PROVIDERS (already imported in info-popover.ts)
-  const colorMap = new Map(PROVIDERS.map((p) => [p.name, p.color]));
-
-  $top.innerHTML = sorted
-    .map(([name, count]) => {
-      const color = colorMap.get(name) ?? '#888';
-      return (
-        `<span class="info-top-pill" style="border-color:${color}">` +
-        `${esc(name)}` +
-        `<span class="info-top-pill-count">${count}</span>` +
-        `</span>`
-      );
-    })
-    .join('');
 }
 
 // ─── WHAT'S NEW ────────────────────────────────────────────────────────────
@@ -330,16 +278,23 @@ function renderToolbarIcons(): void {
         { icon: 'maximize-2', name: 'Auto-expand', desc: 'Auto-expand detail sections on select' },
         { icon: 'align-justify', name: 'Compact', desc: 'Toggle compact row display' },
         { icon: 'filter', name: 'Providers', desc: 'Filter by provider — click pill to hide/show' },
-        { icon: 'download', name: 'Export', desc: 'Export captured requests as JSON' },
-        { icon: 'pause', name: 'Pause', desc: 'Pause/resume request capture' },
       ],
     },
     {
       label: 'DataLayer bar',
       items: [
         { icon: 'search', name: 'Search', desc: 'Filter by event, key, or value (/)' },
-        { icon: 'download', name: 'Export', desc: 'Export DataLayer pushes as JSON' },
-        { icon: 'pause', name: 'Pause', desc: 'Pause/resume DataLayer capture' },
+        { icon: 'filter', name: 'Filters', desc: 'Filter by event, key, or source (popover)' },
+      ],
+    },
+    {
+      label: 'Systems bar',
+      items: [
+        {
+          icon: 'boxes',
+          name: 'Provider pills',
+          desc: 'Detected providers on current page — click to filter requests by provider (Row 3, collapsible)',
+        },
       ],
     },
   ];
@@ -395,6 +350,52 @@ function renderDataLayerSources(): void {
     </div>
   `
   ).join('');
+}
+
+// ─── VIEW MODES ───────────────────────────────────────────────────────────
+
+function renderViewModes(): void {
+  const $container = document.getElementById('info-view-modes');
+  if (!$container) return;
+
+  const modes = [
+    {
+      icon: 'list',
+      name: 'Stream',
+      desc: 'Chronological event stream — the default view. Every request in capture order.',
+    },
+    {
+      icon: 'layout-grid',
+      name: 'Grouped',
+      desc: 'Pivot requests by 8 dimensions: tool, event, consent, page, DataLayer, endpoint, cookie, identity.',
+    },
+    {
+      icon: 'pin',
+      name: 'Pinned',
+      desc: 'Pin important events that survive Clear. Useful for cross-session comparison.',
+    },
+    {
+      icon: 'boxes',
+      name: 'Stack',
+      desc: 'MarTech stack overview — see which provider categories are detected on the page.',
+    },
+  ];
+
+  $container.innerHTML = modes
+    .map(
+      (mode) => `
+    <div class="info-view-mode">
+      <i data-lucide="${mode.icon}" class="info-view-mode-icon"></i>
+      <div class="info-view-mode-text">
+        <span class="info-view-mode-name">${mode.name}</span>
+        <span class="info-view-mode-desc">${mode.desc}</span>
+      </div>
+    </div>
+  `
+    )
+    .join('');
+
+  createIcons({ icons: PANEL_ICONS });
 }
 
 // ─── SEARCH ───────────────────────────────────────────────────────────────────

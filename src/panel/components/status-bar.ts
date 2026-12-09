@@ -4,8 +4,6 @@ import { DOM, $ } from '../utils/dom';
 import { formatBytes } from '../utils/format';
 import { getAllRequests, getConfig, getStats, updateConfig } from '../state';
 import { getAllDlPushes, getDlVisibleCount, getDlTotalCount } from '../datalayer/state';
-import { renderProviderBreakdown } from './provider-breakdown';
-import { renderSystemsPills } from './systems-pills';
 
 let pruneNotificationTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -104,11 +102,6 @@ export function updateStatusBar(
 
   // Memory warning — color the status-bar text
   updateMemoryIndicator($bar);
-
-  // Render provider breakdown in status bar
-  renderProviderBreakdown();
-  // Phase 6: Also render systems pills in Row 3 of the toolbar.
-  renderSystemsPills();
 }
 
 // ─── DATALAYER STATUS BAR ────────────────────────────────────────────────────

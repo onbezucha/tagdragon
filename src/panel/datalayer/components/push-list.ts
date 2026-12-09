@@ -14,6 +14,7 @@ import { formatTimestamp, esc } from '../../utils/format';
 import { getConfig } from '../../state';
 import { downloadJson } from '../../utils/export';
 import { SOURCE_LABELS, SOURCE_TOOLTIPS, getSourceColor } from '@/shared/datalayer-constants';
+import { matchConsentToPush } from '../utils/consent-matcher';
 
 // Re-export for consumers that import from push-list
 export { getSourceColor } from '@/shared/datalayer-constants';
@@ -42,18 +43,38 @@ export function getSourceBadge(source: DataLayerSource): string {
 // ─── VALIDATION BADGE HELPER ────────────────────────────────────────────────
 
 /**
- * Build the red validation-error dot + count badge.
+ * Build the traffic-light validation badge:
+ *  - 'dl-validation-dot has-errors'   = error severity (red)
+ *  - 'dl-validation-dot has-warnings' = warning severity only (yellow)
+ *  - nothing (no class)               = valid
+ *
  * Shared between createDlPushRow() and updateDlRowValidation() so the markup
  * stays identical across both call sites.
  */
 function buildValidationDot(valErrors: ValidationResult[]): HTMLElement {
+  // Defensive: old cached errors without severity → treat as error
+  const errorCount = valErrors.filter((e) => e.severity === 'error').length;
+  const warningCount = valErrors.filter((e) => e.severity === 'warning').length;
+  const hasErrors = errorCount > 0;
+  const hasWarnings = warningCount > 0;
+  if (!hasErrors && !hasWarnings) {
+    // Return empty span (no visual badge) — caller checks dot children
+    return document.createElement('span');
+  }
+
   const dot = document.createElement('span');
-  dot.className = 'dl-validation-dot has-errors';
-  const lines = valErrors.map((e) => `• ${e.ruleName}: ${e.checkMessage}`);
-  dot.title = `${valErrors.length} validation error(s):\n${lines.join('\n')}`;
+  dot.className = hasErrors ? 'dl-validation-dot has-errors' : 'dl-validation-dot has-warnings';
+
+  const lines = valErrors.map((e) => {
+    const prefix = e.severity === 'warning' ? '⚠' : '✗';
+    return `${prefix} ${e.ruleName}: ${e.checkMessage}`;
+  });
+  const count = errorCount + warningCount;
+  dot.title = `${count} validation issue(s):\n${lines.join('\n')}`;
+
   const badge = document.createElement('span');
   badge.className = 'dl-validation-badge';
-  badge.textContent = String(valErrors.length);
+  badge.textContent = String(count);
   dot.appendChild(badge);
   return dot;
 }
@@ -63,35 +84,106 @@ function buildValidationDot(valErrors: ValidationResult[]): HTMLElement {
 const rowTemplate = document.createElement('template');
 rowTemplate.innerHTML = `
   <div class="dl-push-row">
-    <div class="dl-push-primary">
-      <span class="dl-push-index"></span>
-      <span class="dl-push-badge"></span>
-      <span class="dl-push-event"></span>
-      <span class="dl-push-keycount"></span>
-      <span class="dl-push-time"></span>
+    <div class="dl-push-stripe"></div>
+    <div class="dl-push-content">
+      <div class="dl-push-header">
+        <span class="dl-push-badge"></span>
+        <span class="dl-push-event"></span>
+        <span class="dl-push-index"></span>
+        <span class="dl-push-time"></span>
+      </div>
+      <div class="dl-push-meta"></div>
     </div>
-    <div class="dl-push-preview"></div>
   </div>
 `;
 
 // ─── ROW CREATION ────────────────────────────────────────────────────────────
 
-/**
- * Count total nested keys in an object (recursive).
- */
-function countNestedKeys(obj: unknown, maxDepth = 5): number {
-  if (maxDepth <= 0 || obj === null || obj === undefined) return 0;
-  if (typeof obj !== 'object') return 0;
+interface PushMetadata {
+  ecommerce?: {
+    currency?: string;
+    value?: number | string;
+    txId?: string;
+    itemCount: number;
+  };
+  consentViolation?: string;
+  consentNoCmp?: boolean;
+  consentPartial?: string[];
+  correlation?: number;
+  diff?: number;
+  validationErrors?: number;
+  validationWarnings?: number;
+}
 
-  let count = 0;
-  const entries = Array.isArray(obj) ? obj : Object.values(obj as Record<string, unknown>);
-  for (const value of entries) {
-    if (value && typeof value === 'object') {
-      const childKeys = Object.keys(value as object).length;
-      count += childKeys + countNestedKeys(value, maxDepth - 1);
+function buildPushMetadata(
+  push: DataLayerPush,
+  consent: ReturnType<typeof matchConsentToPush>
+): PushMetadata {
+  const metadata: PushMetadata = {};
+  const ecommerce = push.data['ecommerce'];
+
+  if (ecommerce && typeof ecommerce === 'object' && !Array.isArray(ecommerce)) {
+    const ecommerceData = ecommerce as Record<string, unknown>;
+    const items = Array.isArray(ecommerceData['items']) ? ecommerceData['items'] : [];
+    const purchase =
+      ecommerceData['purchase'] && typeof ecommerceData['purchase'] === 'object'
+        ? (ecommerceData['purchase'] as Record<string, unknown>)
+        : undefined;
+    const actionField =
+      purchase?.['actionField'] && typeof purchase['actionField'] === 'object'
+        ? (purchase['actionField'] as Record<string, unknown>)
+        : undefined;
+    const products = purchase && Array.isArray(purchase['products']) ? purchase['products'] : [];
+    const value = ecommerceData['value'] ?? actionField?.['revenue'];
+    const txId = ecommerceData['transaction_id'] ?? actionField?.['id'];
+    const currency = ecommerceData['currency'];
+    const itemCount = items.length > 0 ? items.length : products.length;
+
+    if (value !== undefined || txId !== undefined || itemCount > 0) {
+      metadata.ecommerce = {
+        currency: typeof currency === 'string' ? currency : undefined,
+        value: typeof value === 'number' || typeof value === 'string' ? value : undefined,
+        txId: txId !== undefined && txId !== null ? String(txId) : undefined,
+        itemCount,
+      };
     }
   }
-  return count;
+
+  if (consent.isViolation) {
+    metadata.consentViolation = consent.violatedCategory ?? 'consent';
+  } else if (consent.status === 'no-consent') {
+    metadata.consentNoCmp = true;
+  } else if (consent.status === 'partial') {
+    metadata.consentPartial = consent.deniedCategories;
+  }
+
+  if (push._correlatedCount && push._correlatedCount > 0) {
+    metadata.correlation = push._correlatedCount;
+  }
+  if (push._diffCount !== undefined && push._diffCount > 0) {
+    metadata.diff = push._diffCount;
+  }
+
+  const validation = getValidationErrors(push.id);
+  const errorCount = validation.filter((error) => error.severity === 'error').length;
+  const warningCount = validation.filter((error) => error.severity === 'warning').length;
+  if (errorCount > 0) metadata.validationErrors = errorCount;
+  if (warningCount > 0) metadata.validationWarnings = warningCount;
+
+  return metadata;
+}
+
+function appendMetadataBadge(
+  container: HTMLElement,
+  className: string,
+  text: string,
+  title?: string
+): void {
+  const badge = document.createElement('span');
+  badge.className = `dl-meta ${className}`;
+  badge.textContent = text;
+  if (title) badge.title = title;
+  container.appendChild(badge);
 }
 
 /**
@@ -106,6 +198,7 @@ export function createDlPushRow(
   const row = (rowTemplate.content.firstElementChild?.cloneNode(true) ??
     document.createElement('div')) as HTMLElement;
   row.dataset['id'] = String(push.id);
+  row.dataset['source'] = push.source;
 
   // Link push to its navigation section
   if (push._dlNavMarkerId) {
@@ -121,6 +214,10 @@ export function createDlPushRow(
   const cfg = getConfig();
   const _sessionStart = sessionStart ?? getAllDlPushes()[0]?.timestamp;
   const time = formatTimestamp(push.timestamp, cfg.timestampFormat, _sessionStart);
+  row.style.setProperty('--source-color', color);
+
+  const stripeEl = row.querySelector<HTMLElement>('.dl-push-stripe');
+  if (stripeEl) stripeEl.style.setProperty('--source-color', color);
 
   const indexEl = row.querySelector<HTMLElement>('.dl-push-index');
   if (indexEl) indexEl.textContent = `#${push.pushIndex}`;
@@ -136,30 +233,82 @@ export function createDlPushRow(
 
   const eventEl = row.querySelector<HTMLElement>('.dl-push-event');
   if (eventEl) {
-    eventEl.textContent = push._eventName ?? '';
-    if (!push._eventName) eventEl.style.display = 'none';
-  }
-
-  const keycount = Object.keys(push.data).length;
-  const nestedCount = countNestedKeys(push.data);
-  const keycountEl = row.querySelector<HTMLElement>('.dl-push-keycount');
-  if (keycountEl) {
-    const nested = nestedCount > 0 ? ` (${nestedCount} nested)` : '';
-    keycountEl.textContent = `${keycount} key${keycount !== 1 ? 's' : ''}${nested}`;
+    eventEl.textContent = push._eventName ?? '(unnamed)';
   }
 
   const timeEl = row.querySelector<HTMLElement>('.dl-push-time');
   if (timeEl) timeEl.textContent = time;
 
-  const previewEl = row.querySelector<HTMLElement>('.dl-push-preview');
-  if (previewEl) previewEl.textContent = buildPreview(push.data);
+  const consent = push._consentMatch ?? matchConsentToPush(push);
+  const metaEl = row.querySelector<HTMLElement>('.dl-push-meta');
+  const metadata = buildPushMetadata(push, consent);
+  if (metaEl) {
+    if (metadata.ecommerce) {
+      const parts: string[] = [];
+      if (metadata.ecommerce.value !== undefined) {
+        const currency = metadata.ecommerce.currency ? `${metadata.ecommerce.currency} ` : '';
+        parts.push(`💰 ${currency}${String(metadata.ecommerce.value)}`);
+      }
+      if (metadata.ecommerce.txId) parts.push(`tx:${metadata.ecommerce.txId}`);
+      if (metadata.ecommerce.itemCount > 0) {
+        const count = metadata.ecommerce.itemCount;
+        parts.push(`${count} item${count !== 1 ? 's' : ''}`);
+      }
+      appendMetadataBadge(metaEl, 'dl-meta-ec', parts.join(' · '));
+    }
+    if (metadata.consentViolation) {
+      appendMetadataBadge(
+        metaEl,
+        'dl-meta-consent-violation',
+        `🔴 ${metadata.consentViolation} denied`
+      );
+    } else if (metadata.consentNoCmp) {
+      appendMetadataBadge(metaEl, 'dl-meta-consent-no-cmp', '○ No CMP');
+    } else if (metadata.consentPartial?.length) {
+      appendMetadataBadge(
+        metaEl,
+        'dl-meta-consent-partial',
+        `⚠ ${metadata.consentPartial.join(', ')} denied`
+      );
+    }
+    if (metadata.correlation) {
+      appendMetadataBadge(
+        metaEl,
+        'dl-meta-corr',
+        `${metadata.correlation}→ network`,
+        `${metadata.correlation} correlated network request${metadata.correlation !== 1 ? 's' : ''}`
+      );
+    }
+    if (metadata.diff) {
+      const paths = push._diffPaths;
+      const tooltip =
+        paths && paths.length > 0
+          ? `Top changed: ${paths.join(', ')}${metadata.diff > paths.length ? ` (+${metadata.diff - paths.length} more)` : ''}`
+          : `${metadata.diff} path${metadata.diff !== 1 ? 's' : ''} changed from previous state`;
+      appendMetadataBadge(metaEl, 'dl-meta-diff', `±${metadata.diff} changed`, tooltip);
+    }
+    if (metadata.validationErrors) {
+      appendMetadataBadge(
+        metaEl,
+        'dl-meta-valid-error',
+        `✗ ${metadata.validationErrors} error${metadata.validationErrors !== 1 ? 's' : ''}`
+      );
+    }
+    if (metadata.validationWarnings) {
+      appendMetadataBadge(
+        metaEl,
+        'dl-meta-valid-warn',
+        `⚠ ${metadata.validationWarnings} warning${metadata.validationWarnings !== 1 ? 's' : ''}`
+      );
+    }
+  }
 
   // Ecommerce indicator
   if (push._ecommerceType) {
     const ecBadge = document.createElement('span');
     ecBadge.className = 'dl-ec-badge';
     ecBadge.textContent = push._ecommerceType.toUpperCase();
-    row.querySelector('.dl-push-primary')?.appendChild(ecBadge);
+    row.querySelector('.dl-push-meta')?.appendChild(ecBadge);
   }
 
   // Replay badge — dim styling and indicator for replayed pushes
@@ -170,36 +319,56 @@ export function createDlPushRow(
     replayBadge.textContent = '↺';
     replayBadge.title = 'Replayed from existing dataLayer';
     row
-      .querySelector('.dl-push-primary')
-      ?.insertBefore(replayBadge, row.querySelector('.dl-push-index'));
+      .querySelector('.dl-push-header')
+      ?.insertBefore(replayBadge, row.querySelector('.dl-push-badge'));
   }
 
-  // Validation error indicator
+  // Validation traffic-light indicator remains in the header for quick scanning.
   const valErrors = getValidationErrors(push.id);
   if (valErrors.length > 0) {
     const dot = buildValidationDot(valErrors);
-    row.querySelector('.dl-push-primary')?.insertBefore(dot, row.querySelector('.dl-push-index'));
+    row.querySelector('.dl-push-header')?.insertBefore(dot, row.querySelector('.dl-push-index'));
   }
 
-  // Correlation count badge
-  const correlatedCount = push._correlatedCount;
-  if (correlatedCount && correlatedCount > 0) {
-    const corrBadge = document.createElement('span');
-    corrBadge.className = 'dl-correlation-count';
-    corrBadge.textContent = `${correlatedCount} →`;
-    corrBadge.title = `${correlatedCount} correlated network request${correlatedCount !== 1 ? 's' : ''}`;
-    corrBadge.style.cursor = 'pointer';
-    row.querySelector('.dl-push-primary')?.appendChild(corrBadge);
-  }
+  // Phase 2.2: Consent badge — traffic-light on push row
+  // Shows only when status is non-granted or there's a violation.
+  // Exception: granted badge shown for transactional events (purchase etc.)
+  const TRANSACTIONAL = new Set(['purchase', 'begin_checkout', 'view_cart', 'add_to_cart']);
+  const showConsent =
+    consent.isViolation ||
+    consent.status === 'partial' ||
+    consent.status === 'denied' ||
+    consent.status === 'no-consent' ||
+    (consent.status === 'granted' && push._eventName && TRANSACTIONAL.has(push._eventName));
 
-  // Diff count badge
-  const diffCount = push._diffCount;
-  if (diffCount !== undefined && diffCount > 0) {
-    const diffBadge = document.createElement('span');
-    diffBadge.className = 'dl-diff-count';
-    diffBadge.textContent = `±${diffCount}`;
-    diffBadge.title = `${diffCount} path${diffCount !== 1 ? 's' : ''} changed from previous state`;
-    row.querySelector('.dl-push-primary')?.appendChild(diffBadge);
+  if (showConsent) {
+    const consentBadge = document.createElement('span');
+    consentBadge.className = 'dl-consent-badge';
+
+    if (consent.isViolation) {
+      consentBadge.classList.add('dl-consent-violation');
+      consentBadge.textContent = '⚠⚠';
+      consentBadge.title = `GDPR violation: ${consent.violatedCategory ?? 'required category'} denied`;
+    } else if (consent.status === 'denied') {
+      consentBadge.classList.add('dl-consent-orange');
+      consentBadge.textContent = '⚠';
+      consentBadge.title = 'All consent categories denied';
+    } else if (consent.status === 'partial') {
+      consentBadge.classList.add('dl-consent-yellow');
+      consentBadge.textContent = '⚠';
+      consentBadge.title = `Consent partial: ${consent.deniedCategories.join(', ')} denied`;
+    } else if (consent.status === 'no-consent') {
+      consentBadge.classList.add('dl-consent-no-cmp');
+      consentBadge.textContent = '○';
+      consentBadge.title = 'No CMP detected';
+    } else {
+      // granted (transactional events get a green confirmation)
+      consentBadge.classList.add('dl-consent-green');
+      consentBadge.textContent = '✓';
+      consentBadge.title = 'Consent granted';
+    }
+
+    row.querySelector('.dl-push-header')?.appendChild(consentBadge);
   }
 
   // Click to select
@@ -227,56 +396,6 @@ export function renderDlNavMarker(marker: DlNavMarker): HTMLElement {
     classPrefix: 'dl-page-divider',
     dataset: { navMarker: 'true' },
   });
-}
-
-function buildPreview(data: Record<string, unknown>): string {
-  const skip = new Set([
-    'event',
-    'gtm.uniqueEventId',
-    'gtm.start',
-    'gtm.scrollThreshold',
-    'gtm.scrollUnits',
-    'gtm.scrollDirection',
-  ]);
-  const parts: string[] = [];
-
-  // E-commerce special: show first product info
-  const ec = data['ecommerce'];
-  if (ec && typeof ec === 'object' && ec !== null) {
-    const ecObj = ec as Record<string, unknown>;
-    // Try GA4 items first
-    const items = Array.isArray(ecObj['items']) ? ecObj['items'] : [];
-    // Try UA products
-    const purchase = ecObj['purchase'] as Record<string, unknown> | undefined;
-    const products = purchase && Array.isArray(purchase['products']) ? purchase['products'] : [];
-    const allItems = items.length > 0 ? items : products;
-
-    if (allItems.length > 0) {
-      const firstItem = allItems[0] as Record<string, unknown>;
-      const name =
-        firstItem['item_name'] ?? firstItem['name'] ?? firstItem['item_id'] ?? firstItem['id'];
-      if (name) {
-        const suffix = allItems.length > 1 ? ` +${allItems.length - 1} more` : '';
-        parts.push(`🛒 ${String(name)}${suffix}`);
-      }
-    }
-    // Add value/currency if present
-    if (ecObj['value']) {
-      const currency = typeof ecObj['currency'] === 'string' ? ` ${ecObj['currency']}` : '';
-      parts.push(`${ecObj['value']}${currency}`);
-    }
-  }
-
-  // Regular preview (skip already shown keys)
-  for (const [k, v] of Object.entries(data)) {
-    if (skip.has(k)) continue;
-    if (k === 'ecommerce' && parts.length > 0 && parts[0].startsWith('🛒')) continue;
-    const isObj = typeof v === 'object' && v !== null;
-    const valStr = isObj ? (Array.isArray(v) ? `[…]` : '{…}') : String(v).slice(0, 35);
-    parts.push(`${k}: ${valStr}`);
-    if (parts.length >= 3) break;
-  }
-  return parts.join('  ·  ');
 }
 
 // ─── ROW VISIBILITY ──────────────────────────────────────────────────────────
@@ -665,7 +784,7 @@ export function updateDlRowValidation(): void {
     const existing = row.querySelector('.dl-validation-dot');
     if (errors.length > 0 && !existing) {
       const dot = buildValidationDot(errors);
-      row.querySelector('.dl-push-primary')?.insertBefore(dot, row.querySelector('.dl-push-index'));
+      row.querySelector('.dl-push-header')?.insertBefore(dot, row.querySelector('.dl-push-index'));
     }
   });
 }

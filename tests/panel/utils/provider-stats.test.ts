@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { ParsedRequest } from '@/types/request';
-import { computeProviderStats, formatMs } from '@/panel/utils/provider-stats';
+import { computeProviderStats } from '@/panel/utils/provider-stats';
 
 // ─── HELPERS ────────────────────────────────────────────────────────────────
 
@@ -128,26 +128,5 @@ describe('computeProviderStats', () => {
     const requests = [mockRequest({ id: 'req-1', provider: undefined })];
     const result = computeProviderStats(requests);
     expect(result[0].name).toBe('Unknown');
-  });
-});
-
-// ─── FORMAT MS ──────────────────────────────────────────────────────────────
-
-describe('formatMs', () => {
-  it('should return em dash for 0', () => {
-    expect(formatMs(0)).toBe('—');
-  });
-
-  it('should return ms suffix for values under 1000', () => {
-    expect(formatMs(500)).toBe('500ms');
-    expect(formatMs(1)).toBe('1ms');
-    expect(formatMs(999)).toBe('999ms');
-  });
-
-  it('should return seconds with 1 decimal place for values >= 1000', () => {
-    expect(formatMs(1500)).toBe('1.5s');
-    expect(formatMs(1000)).toBe('1.0s');
-    expect(formatMs(60000)).toBe('60.0s');
-    expect(formatMs(2500)).toBe('2.5s');
   });
 });

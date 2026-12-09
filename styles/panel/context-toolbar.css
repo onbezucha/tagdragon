@@ -3,7 +3,7 @@
    Extracted from public/panel.html inline <style>
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* === ROW 2 — CONTEXT TOOLBAR (28px) — inside #unified-toolbar === */
+/* === CONTEXT TOOLBAR (search + view modes) — inside #global-tab-bar === */
 .context-toolbar {
   display: flex;
   align-items: center;
@@ -16,11 +16,6 @@
   z-index: 9;
 }
 
-.toolbar-separator {
-  width: 1px;
-  height: 20px;
-  background-color: var(--border);
-}
 
 button {
   background: none;
@@ -62,8 +57,7 @@ button svg {
   width: 8px;
   height: 8px;
 }
-#btn-export svg.lucide,
-#dl-btn-export svg.lucide {
+#btn-export svg.lucide {
   width: 12px;
   height: 12px;
 }
@@ -75,16 +69,8 @@ button svg {
   width: 10px;
   height: 10px;
 }
-#btn-clear-network svg.lucide,
-#dl-btn-clear svg.lucide {
-  width: 14px;
-  height: 14px;
-}
-#btn-wrap-values svg.lucide,
-#btn-compact-rows svg.lucide {
-  width: 14px;
-  height: 14px;
-}
+
+
 
 /* Theme toggle button */
 #btn-theme-toggle {
@@ -97,11 +83,6 @@ button svg {
 
 #btn-theme-toggle .theme-icon-moon {
   display: var(--theme-icon-moon, none);
-}
-
-/* Clear button in global toolbar */
-#btn-clear-all {
-  padding: 4px 6px;
 }
 
 /* Pause button */

@@ -1,9 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   UNIFIED TOOLBAR — Single container for all toolbar rows (88px)
-   Row 1 (28px): #global-tab-bar — tabs + global actions
-   Row 2 (28px): #network-context / #datalayer-context — search + view mode
-   Row 3 (28px): .toolbar-row-systems — systems pills + filter + manage
-   Handle (4px): .toolbar-collapse-handle
+   UNIFIED TOOLBAR — container for the single 44px toolbar row (see shell.css).
    ═══════════════════════════════════════════════════════════════════════════ */
 
 #unified-toolbar {
@@ -11,7 +7,7 @@
   flex-direction: column;
   background-color: var(--bg-1);
   border-bottom: 1px solid var(--border-strong);
-  height: 88px; /* 3 × 28px + 4px handle */
+  height: auto;
   grid-row: 1;
   grid-column: 1;
   position: relative;

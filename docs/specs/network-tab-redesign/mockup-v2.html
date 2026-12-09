@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="cs" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TagDragon — Network Toolbar v2 · Fresh přístupy D/E/F</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --page-bg: #0e0d0c; --page-panel: #17150f; --page-border: #2a251c;
+    --page-text: #e8e0d4; --page-text2: #9a8d7c; --accent: #f59e0b;
+  }
+  html[data-theme="light"] {
+    --page-bg: #f3ece0; --page-panel: #fffbf5; --page-border: #ddd0bc;
+    --page-text: #1f2937; --page-text2: #6b7280; --accent: #92400e;
+  }
+  body {
+    background: var(--page-bg); color: var(--page-text);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 13px; line-height: 1.5;
+  }
+
+  /* ─── Header stránek ─── */
+  header.top {
+    position: sticky; top: 0; z-index: 100; background: var(--page-panel);
+    border-bottom: 1px solid var(--page-border); padding: 10px 24px;
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  }
+  header.top .t { font-weight: 700; font-size: 15px; }
+  header.top .t small { color: var(--page-text2); font-weight: 400; }
+  .vtabs { display: flex; gap: 4px; background: var(--page-bg); border: 1px solid var(--page-border); border-radius: 8px; padding: 3px; flex-wrap: wrap; }
+  .vtab {
+    border: none; background: transparent; color: var(--page-text2);
+    padding: 5px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;
+    transition: all 120ms; font-family: inherit;
+  }
+  .vtab:hover { color: var(--page-text); }
+  .vtab.on { background: var(--accent); color: #fff; }
+  .vtab .rec { font-size: 9px; background: var(--accent); color: #fff; border-radius: 4px; padding: 1px 4px; margin-left: 5px; }
+  .vtab.on .rec { background: #fff; color: var(--accent); }
+  .ctrl { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-wrap: wrap; }
+  .cgroup { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--page-text2); }
+  .cbtn {
+    border: 1px solid var(--page-border); background: transparent; color: var(--page-text);
+    padding: 4px 9px; border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: 600; font-family: inherit;
+  }
+  .cbtn:hover { border-color: var(--accent); color: var(--accent); }
+  .cbtn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .lead { max-width: 1100px; margin: 18px auto 4px; padding: 0 24px; color: var(--page-text2); font-size: 13px; }
+  .lead b { color: var(--page-text); }
+
+  /* ─── Stage ─── */
+  .stage { max-width: 1240px; margin: 0 auto; padding: 6px 24px 80px; }
+  body.isolate .stage .vwrap { display: none; }
+  body.isolate .stage .vwrap.on { display: block; }
+  .vwrap { margin-top: 26px; }
+  .vhead-title { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+  .vhead-title h2 { font-size: 17px; font-weight: 700; }
+  .vhead-title .sub { color: var(--page-text2); font-size: 12.5px; }
+
+  .frame {
+    --td-bg-0: #141210; --td-bg-1: #1a1816; --td-bg-2: #221f1c; --td-bg-3: #2a2622;
+    --td-bg-hover: #2e2925;
+    --td-border: rgba(251,191,36,.13); --td-border-subtle: rgba(251,191,36,.07); --td-border-strong: rgba(245,158,11,.3);
+    --td-text-0: #f5f0e8; --td-text-1: #b8a89a; --td-text-2: #7a6b5c; --td-text-3: #4d4339;
+    --td-accent: #f59e0b; --td-accent-muted: rgba(245,158,11,.15);
+    --td-green: #3ecf8e; --td-red: #ef5350; --td-yellow: #fbbf24; --td-purple: #ab47bc; --td-blue: #60a5fa; --td-gold: #fbbf24;
+    background: var(--td-bg-1); color: var(--td-text-0);
+    border: 1px solid var(--page-border); border-radius: 12px; overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0,0,0,.35);
+    max-width: var(--frame-w, 100%);
+  }
+  html[data-theme="light"] .frame {
+    --td-bg-0: #fef7ed; --td-bg-1: #fffbf5; --td-bg-2: #fff8ee; --td-bg-3: #fef3e2;
+    --td-bg-hover: #fdf0d5;
+    --td-border: rgba(194,65,12,.16); --td-border-subtle: rgba(194,65,12,.08); --td-border-strong: rgba(232,113,10,.3);
+    --td-text-0: #1f2937; --td-text-1: #4b5563; --td-text-2: #6b7280; --td-text-3: #9ca3af;
+    --td-accent: #92400e; --td-accent-muted: rgba(146,64,14,.12);
+    --td-green: #059669; --td-red: #dc2626; --td-yellow: #d97706; --td-purple: #7c3aed; --td-blue: #2563eb; --td-gold: #d97706;
+  }
+  .panel { display: flex; flex-direction: column; font-size: 12.5px; }
+
+  /* ═══ GLOBÁLNÍ BAR (32px) ═══ */
+  .grow {
+    display: flex; align-items: center; height: 34px; padding: 0 10px; gap: 8px;
+    border-bottom: 1px solid var(--td-border-subtle);
+  }
+  .tabs { display: flex; gap: 2px; }
+  .tab {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px;
+    background: none; border: none; border-bottom: 2px solid transparent;
+    border-radius: 6px 6px 0 0; font: inherit; font-size: 12.5px; font-weight: 500;
+    color: var(--td-text-1); cursor: pointer; white-space: nowrap;
+  }
+  .tab:hover { background: var(--td-bg-2); color: var(--td-text-0); }
+  .tab.on { color: var(--td-accent); font-weight: 600; border-bottom-color: var(--td-accent); }
+  .bdg {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 18px; height: 16px; padding: 0 5px; border-radius: 9px;
+    font-size: 10px; font-weight: 600; font-family: ui-monospace, monospace;
+    background: var(--td-bg-2); color: var(--td-text-1); border: 1px solid var(--td-border);
+  }
+  .tab.on .bdg { background: var(--td-accent); color: #fff; border-color: var(--td-accent); }
+  .spacer { flex: 1; }
+  .ico-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; border-radius: 6px; border: none; background: none;
+    color: var(--td-text-1); cursor: pointer;
+  }
+  .ico-btn:hover { background: var(--td-bg-2); color: var(--td-accent); }
+  .ico-btn svg { width: 14px; height: 14px; }
+
+  /* Live/Pause merged pill (schválený DL pattern) */
+  .live-pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px 0 8px;
+    border-radius: 12px; border: 1px solid var(--td-border); background: var(--td-bg-2);
+    font: inherit; font-size: 11.5px; font-weight: 600; color: var(--td-green);
+    cursor: pointer; white-space: nowrap; transition: all 150ms;
+  }
+  .live-pill:hover { border-color: var(--td-green); }
+  .live-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--td-green); box-shadow: 0 0 6px rgba(62,207,142,.7); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .5; } }
+  .live-pill .ic { display: none; width: 11px; height: 11px; }
+  .live-pill.paused { color: var(--td-yellow); border-color: rgba(251,191,36,.4); background: rgba(251,191,36,.08); }
+  .live-pill.paused .dot { display: none; }
+  .live-pill.paused .ic { display: block; color: var(--td-yellow); }
+  .tb-sep { width: 1px; height: 16px; background: var(--td-border); flex-shrink: 0; }
+
+  /* ═══ VIEW HEADER (36px) ═══ */
+  .vrow {
+    display: flex; align-items: center; height: 38px; padding: 0 10px; gap: 8px;
+    border-bottom: 1px solid var(--td-border-subtle); background: var(--td-bg-0);
+  }
+  .fbox {
+    display: flex; align-items: center; gap: 7px; flex: 1 1 180px; min-width: 130px;
+    background: var(--td-bg-1); border: 1px solid var(--td-border); border-radius: 7px;
+    padding: 0 9px; height: 26px;
+  }
+  .fbox:focus-within { border-color: var(--td-accent); }
+  .fbox svg { width: 13px; height: 13px; color: var(--td-text-2); flex-shrink: 0; }
+  .fbox input { flex: 1; min-width: 0; background: none; border: none; outline: none; color: var(--td-text-0); font: inherit; font-size: 12px; }
+  .fbox input::placeholder { color: var(--td-text-3); }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px; height: 21px; padding: 0 9px;
+    border-radius: 11px; background: transparent; border: 1px solid var(--td-border);
+    font-size: 10.5px; font-weight: 500; color: var(--td-text-1); cursor: pointer; white-space: nowrap;
+    font-family: inherit; flex-shrink: 0;
+  }
+  .chip:hover { border-color: var(--td-text-3); color: var(--td-text-0); }
+  .chip.on { background: var(--td-accent-muted); border-color: var(--td-accent); color: var(--td-accent); font-weight: 600; }
+  .chip .cdot { width: 5px; height: 5px; border-radius: 50%; }
+
+  .seg { display: flex; gap: 2px; background: var(--td-bg-2); border-radius: 7px; padding: 2px; flex-shrink: 0; }
+  .seg button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 20px; padding: 0 7px;
+    background: none; border: none; border-radius: 5px; font: inherit; font-size: 10.5px; font-weight: 500;
+    color: var(--td-text-2); cursor: pointer; white-space: nowrap;
+  }
+  .seg button:hover { color: var(--td-text-0); }
+  .seg button.on { background: var(--td-bg-3); color: var(--td-accent); font-weight: 600; }
+  .seg button svg { width: 12px; height: 12px; }
+
+  /* ═══ PROVIDER PILULKY (Row 3) ═══ */
+  .prow {
+    display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px;
+    border-bottom: 1px solid var(--td-border-subtle); overflow: hidden;
+  }
+  .ppill {
+    display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px;
+    border-radius: 10px; background: var(--td-bg-2); border: 1px solid var(--td-border);
+    font-size: 10px; font-weight: 500; color: var(--td-text-1); cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+  .ppill:hover { background: var(--td-bg-3); color: var(--td-text-0); }
+  .ppill.off { opacity: .45; }
+  .ppill .cnt { font-family: ui-monospace, monospace; font-size: 9px; color: var(--td-text-2); }
+  .ppill.filter { margin-left: auto; color: var(--td-accent); border-color: var(--td-accent); }
+  .ppill.filter .cnt { color: var(--td-accent); }
+
+  /* ═══ STATUS BAR (26px) ═══ */
+  .sbar {
+    display: flex; align-items: center; height: 27px; padding: 0 10px; gap: 10px;
+    font-size: 11px; color: var(--td-text-2); border-top: 1px solid var(--td-border-subtle);
+  }
+  .sbar .v { color: var(--td-text-1); font-family: ui-monospace, monospace; }
+  .sbar .s { color: var(--td-text-3); }
+  .site-pill {
+    display: inline-flex; align-items: center; gap: 5px; height: 19px; padding: 0 8px;
+    border-radius: 10px; border: none; background: var(--td-bg-2); border: 1px solid var(--td-border);
+    color: var(--td-text-1); font: inherit; font-size: 10.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .site-pill:hover { background: var(--td-bg-hover); color: var(--td-text-0); }
+  .site-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--td-green); }
+  .sbar .gear { margin-left: 0; }
+
+  /* ═══ REQUEST LIST (v4.1 grammar) ═══ */
+  .listwrap { display: flex; min-height: 0; }
+  .rlist { flex: 1; min-width: 0; }
+  .rw { position: relative; padding: 5px 12px 5px 14px; border-bottom: 1px solid var(--td-border-subtle); cursor: default; }
+  .rw::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; }
+  .rw.etype-page::before { background: var(--td-blue); }
+  .rw.etype-interact::before { background: var(--td-purple); }
+  .rw.etype-identity::before { background: var(--td-green); }
+  .rw.etype-ecom::before { background: var(--td-gold); }
+  .rw:hover { background: var(--td-bg-2); }
+  .rw.sel { background: var(--td-accent-muted); }
+  .rw .p1 { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .rw .ticon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px; border-radius: 9px; flex-shrink: 0; background: var(--td-bg-2);
+  }
+  .rw.etype-page .ticon { color: var(--td-blue); }
+  .rw.etype-interact .ticon { color: var(--td-purple); }
+  .rw.etype-identity .ticon { color: var(--td-green); }
+  .rw.etype-ecom .ticon { color: var(--td-gold); }
+  .rw .ticon svg { width: 10px; height: 10px; }
+  .rw .ev { font-weight: 600; font-size: 12px; color: var(--td-text-0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rw .dur, .rw .sze { margin-left: auto; font-family: ui-monospace, monospace; font-size: 10px; color: var(--td-text-2); flex-shrink: 0; }
+  .rw .dur { margin-left: auto; }
+  .rw .sze { margin-left: 0; }
+  .rw .p2 { display: flex; align-items: center; gap: 8px; margin-top: 2px; padding-left: 25px; min-width: 0; }
+  .rw .pdot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .rw .pname { font-size: 10.5px; color: var(--td-text-1); flex-shrink: 0; }
+  .rw .mt { font-size: 9.5px; font-weight: 700; color: var(--td-text-2); flex-shrink: 0; letter-spacing: .3px; }
+  .rw .st {
+    font-size: 9.5px; font-weight: 700; font-family: ui-monospace, monospace;
+    padding: 0 5px; border-radius: 5px; flex-shrink: 0;
+    background: rgba(62,207,142,.12); color: var(--td-green);
+  }
+  .rw .st.err { background: rgba(239,83,80,.14); color: var(--td-red); }
+  .rw .ep { font-size: 10px; color: var(--td-text-2); font-family: ui-monospace, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .rw .p3 { display: none; margin-top: 3px; padding-left: 25px; font-family: ui-monospace, monospace; font-size: 10px; color: var(--td-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rw .amt {
+    display: inline-flex; align-items: center; height: 15px; padding: 0 6px; margin-left: auto; flex-shrink: 0;
+    border-radius: 8px; background: var(--td-bg-2); border: 1px solid var(--td-border);
+    font-family: ui-monospace, monospace; font-size: 9.5px; font-weight: 600; color: var(--td-gold);
+  }
+
+  /* Density tiery (schválený Approach C z visual-revamp) */
+  .frame.d-compact .rw .p2 .ep, .frame.d-compact .rw .ticon { display: none; }
+  .frame.d-compact .rw .p2 { padding-left: 0; }
+  .frame.d-compact .rw { padding-top: 3px; padding-bottom: 3px; }
+  .frame.d-rich .rw .p3 { display: block; }
+  .frame.d-rich .rw .amt { display: inline-flex; }
+
+  .paused-banner {
+    display: none; align-items: center; gap: 6px; padding: 4px 12px;
+    background: rgba(251,191,36,.08); border-bottom: 1px solid rgba(251,191,36,.25);
+    color: var(--td-yellow); font-size: 11px; font-weight: 600;
+  }
+  .frame.paused .paused-banner { display: flex; }
+  .empty-hint { display: none; padding: 14px; color: var(--td-text-3); font-size: 11px; text-align: center; }
+
+  /* ═══ DETAIL PANE STUB (verdict-first, schválený v4.1) ═══ */
+  .dpane {
+    width: 250px; flex-shrink: 0; border-left: 1px solid var(--td-border-subtle);
+    background: var(--td-bg-0); display: flex; flex-direction: column; font-size: 11px;
+  }
+  .dpane .dsum { padding: 8px 10px 6px; border-bottom: 1px solid var(--td-border-subtle); }
+  .dpane .drow1 { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 11.5px; }
+  .dpane .dtype { font-size: 9px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: rgba(8,102,255,.14); color: var(--td-blue); }
+  .dpane .durl { margin-top: 3px; font-family: ui-monospace, monospace; font-size: 9.5px; color: var(--td-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dpane .callout {
+    margin: 6px 10px 0; padding: 5px 8px; border-radius: 6px; display: flex; gap: 6px; align-items: flex-start;
+    background: rgba(239,83,80,.08); border: 1px solid rgba(239,83,80,.25); color: var(--td-red);
+    font-size: 10px; font-weight: 600; line-height: 1.4;
+  }
+  .dpane .facts { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 10px; }
+  .fact {
+    display: inline-flex; align-items: center; gap: 4px; height: 17px; padding: 0 7px;
+    border-radius: 9px; background: var(--td-bg-2); border: 1px solid var(--td-border);
+    font-family: ui-monospace, monospace; font-size: 9.5px; color: var(--td-text-1);
+  }
+  .fact b { color: var(--td-text-0); font-weight: 600; }
+  .fact.miss { border-color: rgba(239,83,80,.4); color: var(--td-red); }
+  .dtabs { display: flex; gap: 2px; padding: 0 8px; border-top: 1px solid var(--td-border-subtle); margin-top: auto; }
+  .dtab {
+    display: inline-flex; align-items: center; gap: 4px; padding: 5px 7px; background: none; border: none;
+    border-bottom: 2px solid transparent; font: inherit; font-size: 10px; font-weight: 500; color: var(--td-text-2); cursor: pointer;
+  }
+  .dtab.on { color: var(--td-accent); font-weight: 600; border-bottom-color: var(--td-accent); }
+  .dtab .dbadge { font-family: ui-monospace, monospace; font-size: 8.5px; background: var(--td-accent-muted); color: var(--td-accent); border-radius: 6px; padding: 0 4px; }
+  .dtab.dis { opacity: .35; }
+
+  /* ═══ ANNOTAČNÍ KARTY (vždy viditelné — lesson z DL v2) ═══ */
+  .acards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  @media (max-width: 900px) { .acards { grid-template-columns: 1fr; } }
+  .acard {
+    border: 1px solid var(--page-border); border-radius: 10px; padding: 12px 14px;
+    background: var(--page-panel); font-size: 12.5px;
+  }
+  .acard h3 { font-size: 12px; font-weight: 700; margin-bottom: 6px; color: var(--accent); text-transform: uppercase; letter-spacing: .4px; }
+  .acard ul { margin-left: 16px; color: var(--page-text2); }
+  .acard li { margin: 3px 0; }
+  .acard li b { color: var(--page-text); }
+  .acard .verdict { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--page-border); font-size: 12px; }
+  .acard .pro { color: var(--td-green); font-weight: 600; }
+  .acard .con { color: var(--td-red); font-weight: 600; }
+
+  /* ═══ TOAST ═══ */
+  #toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(60px);
+    background: #2a2622; color: #f5f0e8; border: 1px solid rgba(245,158,11,.35);
+    padding: 8px 14px; border-radius: 8px; font-size: 12px; z-index: 200;
+    transition: transform 200ms; box-shadow: 0 8px 24px rgba(0,0,0,.4); pointer-events: none;
+  }
+  html[data-theme="light"] #toast { background: #fef3e2; color: #1f2937; border-color: rgba(146,64,14,.35); }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ═══ Degradace ═══ */
+  @container panel (max-width: 620px) { .vm-lbl, .lbl-export { display: none; } }
+  @container panel (max-width: 500px) {
+    .chip { padding: 0 7px; }
+    .sbar .hidesm { display: none; }
+    .dpane { display: none; }
+    .site-pill .spx { display: none; }
+  }
+  @container panel (max-width: 420px) {
+    .live-pill .lpx { display: none; }
+    .tab .tlbl { display: none; }
+    .chips-scroll { display: none; }
+  }
+  .frame { container-type: inline-size; container-name: panel; }
+</style>
+</head>
+<body class="isolate">
+
+<header class="top">
+  <div class="t">🐉 Network Toolbar v2 <small>· fresh přístupy D/E/F · full-tab</small></div>
+  <nav class="vtabs">
+    <button class="vtab on" data-v="all">Srovnat vše</button>
+    <button class="vtab" data-v="d">D · Split Chrome<span class="rec">DOPORUČENO</span></button>
+    <button class="vtab" data-v="e">E · Command Bar</button>
+    <button class="vtab" data-v="f">F · Site-First</button>
+  </nav>
+  <div class="ctrl">
+    <div class="cgroup">
+      <span>Šířka:</span>
+      <button class="cbtn wp" data-w="380">380</button>
+      <button class="cbtn wp" data-w="500">500</button>
+      <button class="cbtn wp" data-w="760">760</button>
+      <button class="cbtn wp on" data-w="100%">Full</button>
+    </div>
+    <button class="cbtn" id="btn-theme">☀️ Light</button>
+  </div>
+</header>
+
+<p class="lead">
+  <b>Tři fresh layouty navbaru</b>, postavené na už schválených základnách: DL „Split Chrome" skeleton (merged Live/Pause pill, status-bar dieta, jediné ⚙),
+  Network vizuální revamp v4.1 (event rail, density tiery, verdict detail). Rozdíl je v <b>tom, KDE která funkce bydlí</b> — žádné schovávání do kebabu.
+  Interakce: klikni na Live pill (pause) · chips filtrují · density switcher mění řádky · zkus šířku 380/500.
+</p>
+
+<main class="stage">
+
+  <!-- ══════════════════ VARIANTA D — SPLIT CHROME PARITY ══════════════════ -->
+  <div class="vwrap on" id="vw-d">
+    <div class="vhead-title"><h2>D · Split Chrome parity</h2><span class="sub">Network přebírá schválený DL skeleton 1:1 — stejná anatomie, stejná místa pro funkce</span></div>
+    <div class="frame d-cozy" id="fr-d">
+      <div class="panel">
+        <!-- Global bar -->
+        <div class="grow">
+          <div class="tabs">
+            <button class="tab on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><path d="M2 9h6l3 6 4-12 3 6h4"/></svg><span class="tlbl">Network</span><span class="bdg">24</span></button>
+            <button class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span class="tlbl">DataLayer</span><span class="bdg">7</span></button>
+          </div>
+          <div class="spacer"></div>
+          <button class="live-pill" data-pause title="Click to pause (Space)"><span class="dot"></span><svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg><span class="lpx">Live</span></button>
+          <button class="ico-btn" data-toast="Clear (per-tab, Backspace)" title="Clear (Backspace)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"/></svg></button>
+        </div>
+        <!-- View header -->
+        <div class="vrow">
+          <div class="fbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input placeholder="Filter… (/)"></div>
+          <div class="chips-scroll" style="display:flex;gap:4px;">
+            <button class="chip" data-chip="err"><span class="cdot" style="background:var(--td-red)"></span>Errors</button>
+            <button class="chip" data-chip="onsite"><span class="cdot" style="background:var(--td-blue)"></span>On-site</button>
+            <button class="chip" data-chip="post"><span class="cdot" style="background:var(--td-purple)"></span>POST</button>
+          </div>
+          <div class="seg" data-density title="Row density">
+            <button data-d="compact" title="Compact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+            <button data-d="cozy" class="on" title="Cozy (dnes)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16M4 10h16M4 15h16M4 20h16"/></svg></button>
+            <button data-d="rich" title="Rich (+parametry)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/></svg></button>
+          </div>
+          <div class="seg" data-vm>
+            <button class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="vm-lbl">Stream</span></button>
+            <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span class="vm-lbl">Grouped</span></button>
+            <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17v5M9 4h6l1 7 3 3H5l3-3z"/></svg><span class="vm-lbl">Pinned</span></button>
+            <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.3 9 5.2M2.7 7l9.3 5.4L21.3 7M2.7 12l9.3 5.4L21.3 12M2.7 17l9.3 5.4L21.3 17"/></svg><span class="vm-lbl">Stack</span></button>
+          </div>
+          <button class="ico-btn" data-toast="Export JSON (per-view, E)" title="Export (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button>
+        </div>
+        <!-- Provider pills -->
+        <div class="prow">
+          <button class="ppill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="10" height="10" style="color:#e37400"><path d="M4 4h16v5H4zM4 13h6v7H4zM14 13h6v7h-6z"/></svg>GA4<span class="cnt">12</span></button>
+          <button class="ppill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="10" height="10" style="color:#0866ff"><circle cx="14" cy="9" r="5"/><path d="M11 13v8l3-2 3 2v-8"/></svg>Meta<span class="cnt">5</span></button>
+          <button class="ppill off">Adobe<span class="cnt">4</span></button>
+          <button class="ppill off">TikTok<span class="cnt">2</span></button>
+          <button class="ppill">+2</button>
+          <button class="ppill filter" data-toast="Provider filter popover (merged Filter+Manage — dnes 2 tlačítka dělají totéž)">Filter <span class="cnt">2 hidden</span></button>
+        </div>
+        <div class="paused-banner">⏸ Capture paused — klikni na pill nebo stiskni Space</div>
+        <div class="empty-hint">Žádné requesty neodpovídají filtru.</div>
+        <div class="listwrap" data-body="d"></div>
+        <!-- Status bar -->
+        <div class="sbar">
+          <span><span class="v">24/24</span> requests</span><span class="s">·</span>
+          <span class="hidesm">Size <span class="v">512 kB</span></span><span class="s hidesm">·</span>
+          <span class="hidesm">Avg <span class="v">84 ms</span></span><span class="s hidesm">·</span>
+          <button class="site-pill" style="height:17px;font-size:9.5px;" data-toast="Timestamp format Abs/Rel">Abs</button>
+          <div class="spacer"></div>
+          <button class="site-pill" data-toast="Adobe env popover (DEV/STAGING/PROD)"><span class="dot"></span><span class="spx">Adobe:</span>PROD</button>
+          <button class="site-pill" data-toast="Consent panel"><span style="font-size:10px;">🍪</span><span class="spx">granted</span></button>
+          <button class="ico-btn gear" data-toast="Settings drawer (theme + About uvnitř) — jediné ⚙" title="Settings (Ctrl+,)" style="width:22px;height:22px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="acards">
+      <div class="acard">
+        <h3>Kam co směřuje</h3>
+        <ul>
+          <li><b>Globální bar (34px):</b> taby + merged <b>Live/Pause pill</b> + Clear.nic víc.</li>
+          <li><b>View header (38px):</b> filtr + quick chips + <b>density switcher</b> (schválený Approach C) + view modes + Export.</li>
+          <li><b>Provider pilulky:</b> zůstávají jako vlastní pás, ale <b>Filter + Manage → jediný Filter</b> (dnes 2 tlačítka dělají totéž — <code>toolbar-controller.ts:300-312</code>).</li>
+          <li><b>Status bar:</b> fakta vlevo, <b>site-kontext (PROD, 🍪) vpravo</b> + jediné ⚙. Theme a About jdou do Settings draweru.</li>
+        </ul>
+      </div>
+      <div class="acard">
+        <h3>Proč / proti</h3>
+        <ul>
+          <li><span class="pro">+</span> <b>100% parita s DL tabem</b> — uživatel se učí anatomii jednou.</li>
+          <li><span class="pro">+</span> Nula schovávání — vše na 1 klik, žádný kebab.</li>
+          <li><span class="pro">+</span> Šum: 10 ikon → 6 viditelných prvků + 2 pilulky.</li>
+          <li><span class="con">−</span> Výška chrome ~135px (dnes ~140) — klesá jen mírně; provider pás zůstává.</li>
+        </ul>
+        <div class="verdict">Nejspolehlivější volba:nic nového se nevymýšlí — vše už schváleno v DL v3.2 + revamp v4.1.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ VARIANTA E — COMMAND BAR ══════════════════ -->
+  <div class="vwrap" id="vw-e">
+    <div class="vhead-title"><h2>E · Command Bar</h2><span class="sub">Komprese-first — jeden široký příkazový řádek, provider pilulky sbaleny do 1 chipu</span></div>
+    <div class="frame d-cozy" id="fr-e">
+      <div class="panel">
+        <div class="grow">
+          <div class="tabs">
+            <button class="tab on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><path d="M2 9h6l3 6 4-12 3 6h4"/></svg><span class="tlbl">Network</span><span class="bdg">24</span></button>
+            <button class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span class="tlbl">DataLayer</span><span class="bdg">7</span></button>
+          </div>
+          <div class="spacer"></div>
+          <button class="live-pill" data-pause title="Click to pause (Space)"><span class="dot"></span><svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg><span class="lpx">Live</span></button>
+        </div>
+        <div class="vrow" style="height:40px;">
+          <div class="fbox" style="flex:2 1 220px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input placeholder="Filter requests… (/ regex supported)"></div>
+          <button class="chip" data-toast="Provider filter popover — pilulky + status + method pills uvnitř">Providers <span class="cdot" style="background:var(--td-accent)"></span><b style="font-family:ui-monospace,monospace;font-size:9.5px;">6/12</b></button>
+          <button class="chip" data-chip="err"><span class="cdot" style="background:var(--td-red)"></span>Errors</button>
+          <button class="chip" data-chip="post"><span class="cdot" style="background:var(--td-purple)"></span>POST</button>
+          <div class="seg" data-density>
+            <button data-d="compact" title="Compact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+            <button data-d="cozy" class="on" title="Cozy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16M4 10h16M4 15h16M4 20h16"/></svg></button>
+            <button data-d="rich" title="Rich"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/></svg></button>
+          </div>
+          <button class="ico-btn" data-toast="Export JSON (E)" title="Export (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button>
+          <button class="ico-btn" data-toast="Clear (Backspace)" title="Clear (Backspace)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"/></svg></button>
+        </div>
+        <div class="paused-banner">⏸ Capture paused — klikni na pill nebo stiskni Space</div>
+        <div class="empty-hint">Žádné requesty neodpovídají filtru.</div>
+        <div class="listwrap" data-body="e"></div>
+        <div class="sbar">
+          <span><span class="v">24/24</span> requests</span><span class="s">·</span>
+          <span class="hidesm">Size <span class="v">512 kB</span></span><span class="s hidesm">·</span>
+          <span class="hidesm">Avg <span class="v">84 ms</span></span><span class="s hidesm">·</span>
+          <button class="site-pill" style="height:17px;font-size:9.5px;" data-toast="Timestamp format">Abs</button>
+          <div class="spacer"></div>
+          <button class="site-pill" data-toast="Adobe env popover"><span class="dot"></span><span class="spx">Adobe:</span>PROD</button>
+          <button class="site-pill" data-toast="Consent panel">🍪<span class="spx">granted</span></button>
+          <button class="ico-btn gear" data-toast="Settings drawer (theme + About uvnitř)" title="Settings (Ctrl+,)" style="width:22px;height:22px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="acards">
+      <div class="acard">
+        <h3>Kam co směřuje</h3>
+        <ul>
+          <li><b>Globální bar:</b> jen taby + Live pill. Clear stěhován k Exportu do command row.</li>
+          <li><b>Command row (40px):</b> široký filtr + <b>provider pilulky sbaleny do 1 chipu „Providers 6/12"</b> (otevírá existující popover) + chips + density + Export + Clear.</li>
+          <li><b>View modes</b> zde nejsou ikonově — zoužily by řádek; dostávají domov do filtru jako prefix-dropdown „Stream ▾" (nebo vedle density — rozhodneš).</li>
+          <li><b>Status bar:</b> identický s D (site-kontext vpravo).</li>
+        </ul>
+      </div>
+      <div class="acard">
+        <h3>Proč / proti</h3>
+        <ul>
+          <li><span class="pro">+</span> Maximální šířka pro content — 2 chrome řádky místo 3.</li>
+          <li><span class="pro">+</span> Provider stav stále 1 klik (chip → popover), jen ne „na očích".</li>
+          <li><span class="con">−</span> Přicházíš o <b>per-provider one-click toggle</b> (GA4 off/on bez otvírání popoveru) — pro multi-tag audity reálná ztráta.</li>
+          <li><span class="con">−</span> Command row je při 380px napjatá (chips mizí jako první).</li>
+        </ul>
+        <div class="verdict">Pro tebe, pokud skenuješ spíš eventy než přepínáš providery.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ VARIANTA F — SITE-FIRST ══════════════════ -->
+  <div class="vwrap" id="vw-f">
+    <div class="vhead-title"><h2>F · Site-First</h2><span class="sub">Site-kontext (Adobe env, Consent) na horní řadu — AEP Debugger pattern; status bar čistě statistický</span></div>
+    <div class="frame d-cozy" id="fr-f">
+      <div class="panel">
+        <div class="grow">
+          <div class="tabs">
+            <button class="tab on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><path d="M2 9h6l3 6 4-12 3 6h4"/></svg><span class="tlbl">Network</span><span class="bdg">24</span></button>
+            <button class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span class="tlbl">DataLayer</span><span class="bdg">7</span></button>
+          </div>
+          <div class="spacer"></div>
+          <button class="site-pill" data-toast="Adobe env popover"><span class="dot"></span><span class="spx">Adobe:</span>PROD<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="9" height="9" style="opacity:.6"><path d="m6 9 6 6 6-6"/></svg></button>
+          <button class="site-pill" data-toast="Consent panel">🍪<span class="spx">granted</span></button>
+          <div class="tb-sep"></div>
+          <button class="live-pill" data-pause title="Click to pause (Space)"><span class="dot"></span><svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg><span class="lpx">Live</span></button>
+          <button class="ico-btn" data-toast="Clear (Backspace)" title="Clear (Backspace)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"/></svg></button>
+          <button class="ico-btn" data-toast="Export JSON (E)" title="Export (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button>
+        </div>
+        <div class="vrow">
+          <div class="fbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input placeholder="Filter… (/)"></div>
+          <div class="chips-scroll" style="display:flex;gap:4px;">
+            <button class="chip" data-chip="err"><span class="cdot" style="background:var(--td-red)"></span>Errors</button>
+            <button class="chip" data-chip="onsite"><span class="cdot" style="background:var(--td-blue)"></span>On-site</button>
+            <button class="chip" data-chip="post"><span class="cdot" style="background:var(--td-purple)"></span>POST</button>
+          </div>
+          <div class="seg" data-density>
+            <button data-d="compact" title="Compact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+            <button data-d="cozy" class="on" title="Cozy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16M4 10h16M4 15h16M4 20h16"/></svg></button>
+            <button data-d="rich" title="Rich"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/></svg></button>
+          </div>
+          <div class="seg" data-vm>
+            <button class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="vm-lbl">Stream</span></button>
+            <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span class="vm-lbl">Grouped</span></button>
+            <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17v5M9 4h6l1 7 3 3H5l3-3z"/></svg><span class="vm-lbl">Pinned</span></button>
+            <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.3 9 5.2M2.7 7l9.3 5.4L21.3 7M2.7 12l9.3 5.4L21.3 12M2.7 17l9.3 5.4L21.3 17"/></svg><span class="vm-lbl">Stack</span></button>
+          </div>
+        </div>
+        <div class="prow">
+          <button class="ppill">GA4<span class="cnt">12</span></button>
+          <button class="ppill">Meta<span class="cnt">5</span></button>
+          <button class="ppill off">Adobe<span class="cnt">4</span></button>
+          <button class="ppill">+3</button>
+          <button class="ppill filter" data-toast="Provider filter popover (merged Filter+Manage)">Filter <span class="cnt">2 hidden</span></button>
+        </div>
+        <div class="paused-banner">⏸ Capture paused — klikni na pill nebo stiskni Space</div>
+        <div class="empty-hint">Žádné requesty neodpovídají filtru.</div>
+        <div class="listwrap" data-body="f"></div>
+        <div class="sbar">
+          <span><span class="v">24/24</span> requests</span><span class="s">·</span>
+          <span>Size <span class="v">512 kB</span></span><span class="s">·</span>
+          <span class="hidesm">Avg <span class="v">84 ms</span></span><span class="s hidesm">·</span>
+          <button class="site-pill" style="height:17px;font-size:9.5px;" data-toast="Timestamp format">Abs</button>
+          <div class="spacer"></div>
+          <button class="ico-btn gear" data-toast="Settings drawer" title="Settings (Ctrl+,)" style="width:22px;height:22px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="acards">
+      <div class="acard">
+        <h3>Kam co směřuje</h3>
+        <ul>
+          <li><b>Horní řada = „co sleduju a kde":</b> taby + <b>PROD pill + 🍪 + Live pill + Clear + Export</b>. Vše, co definuje session, na jednom místě nahoře.</li>
+          <li><b>View header = čistý discovery:</b> filtr + chips + density + view modes.</li>
+          <li><b>Provider pás:</b> jako v D (merged Filter).</li>
+          <li><b>Status bar = čistá statistika</b> (žádné site pilulky — ty jsou nahoře).</li>
+        </ul>
+      </div>
+      <div class="acard">
+        <h3>Proč / proti</h3>
+        <ul>
+          <li><span class="pro">+</span> QA-kritický kontext (env!) <b>nejvýše a nejviditelněji</b> — AEP Debugger pattern, diferenciátor TagDragon maximalizován.</li>
+          <li><span class="pro">+</span> Sémanticky čistá rozdělení: horní řada = kontext, druhá = hledání, spodní = fakta.</li>
+          <li><span class="con">−</span> Horní řada je plná (7 prvků) — při 380px se site pill degraduje na „PROD" bez labelu.</li>
+          <li><span class="con">−</span> <b>Rozchází se s DL skeletonem</b> (tam site-kontext bývá dole) — dva dialekty v jedné appce.</li>
+        </ul>
+        <div class="verdict">Nejsilnější pro env-switching workflow; nejslabší na konzistenci s DL.</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<div id="toast"></div>
+
+<script>
+  // ─── Fake request rows (v4.1 grammar) — generované do všech variant ───
+  const rows = [
+    { et: 'ecom',     icon: '🛒', ev: 'purchase',      prov: 'GA4',    pc: '#e37400', mt: 'POST', st: 200, dur: '84 ms',  sze: '1.2 kB', ep: 'google-analytics.com/g/collect', p3: 'tid=G-AB12CD · <b>value=1290</b> · currency=CZK · transaction_id=ORD-8841', amt: '1 290 Kč' },
+    { et: 'page',     icon: '📄', ev: 'page_view',     prov: 'GA4',    pc: '#e37400', mt: 'GET',  st: 200, dur: '31 ms',  sze: '0.6 kB', ep: 'google-analytics.com/g/collect', p3: 'en=page_view · dl=https%3A%2F%2Fshop.cz%2Fproduct%2Fnova-kolekce' },
+    { et: 'page',     icon: '📄', ev: 'PageView',      prov: 'Meta',   pc: '#0866ff', mt: 'POST', st: 200, dur: '57 ms',  sze: '0.8 kB', ep: 'facebook.com/tr/?id=9931', p3: 'ev=PageView · id=9931 · <span style="color:var(--td-red)">eid=MISSING</span>', amt: null, sel: true },
+    { et: 'interact', icon: '🖱', ev: 'add_to_cart',   prov: 'GA4',    pc: '#e37400', mt: 'POST', st: 200, dur: '44 ms',  sze: '0.9 kB', ep: 'google-analytics.com/g/collect', p3: 'en=add_to_cart · items=[KED-2291] · value=1290', amt: null },
+    { et: 'identity', icon: '🪪', ev: 'user_identify', prov: 'Consent',pc: '#6b7280', mt: 'GET',  st: 500, dur: '210 ms', sze: '0.2 kB', ep: 'consent.api/verify?site=shopcz', p3: 'status=500 · retry=2' },
+    { et: 'page',     icon: '📄', ev: 'launch script', prov: 'Adobe',  pc: '#eb1000', mt: 'GET',  st: 200, dur: '96 ms',  sze: '184 kB', ep: 'assets.adobedtm.com/launch-EN3f2.js', p3: 'environment=production' }
+  ];
+  const ticons = { '🛒':'<path d="M6 6h15l-1.5 8H8L6 3H3"/>', '📄':'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/>', '🖱':'<path d="M12 3v6"/><rect x="4" y="9" width="16" height="12" rx="2"/>', '🪪':'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M14 10h4M14 14h4"/>' };
+  function rowHtml(r) {
+    return `<div class="rw etype-${r.et}${r.sel ? ' sel' : ''}" data-status="${r.st}" data-meth="${r.mt}" data-dom="${r.prov === 'Consent' ? '3p' : (r.prov === 'Adobe' ? '3p' : '3p')}">
+      <div class="p1">
+        <span class="ticon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${ticons[r.icon]}</svg></span>
+        <span class="ev">${r.ev}</span>
+        <span class="dur">${r.dur}</span><span class="sze">${r.sze}</span>
+      </div>
+      <div class="p2">
+        <span class="pdot" style="background:${r.pc}"></span><span class="pname">${r.prov}</span>
+        <span class="mt">${r.mt}</span><span class="st${r.st >= 400 ? ' err' : ''}">${r.st}</span>
+        <span class="ep">${r.ep}</span>
+      </div>
+      <div class="p3">${r.p3}${r.amt ? ` <span class="amt">${r.amt}</span>` : ''}</div>
+    </div>`;
+  }
+  const detailHtml = `
+    <div class="dpane">
+      <div class="dsum">
+        <div class="drow1"><span class="pdot" style="background:#0866ff;width:7px;height:7px;"></span> Meta Pixel <span class="dtype">PAGE</span></div>
+        <div class="durl">facebook.com/tr/?id=9931&amp;ev=PageView</div>
+      </div>
+      <div class="callout">⚠ Event ID (eid) chybí — riziko duplicitního počítání při deduplikaci</div>
+      <div class="facts">
+        <span class="fact">Event <b>PageView</b></span>
+        <span class="fact">Pixel <b>9931</b></span>
+        <span class="fact miss">eid <b>missing</b></span>
+        <span class="fact">fbc <b>present</b></span>
+        <span class="fact">POST <b>200 · 57 ms</b></span>
+      </div>
+      <div class="dtabs">
+        <button class="dtab on">Decoded <span class="dbadge">14</span></button>
+        <button class="dtab">Query <span class="dbadge">8</span></button>
+        <button class="dtab">POST <span class="dbadge">3</span></button>
+        <button class="dtab dis">Headers</button>
+        <button class="dtab dis">Response</button>
+      </div>
+    </div>`;
+  document.querySelectorAll('[data-body]').forEach(el => {
+    el.innerHTML = `<div class="rlist">${rows.map(rowHtml).join('')}</div>${detailHtml}`;
+  });
+
+  // ─── Variant switching (isolate / compare-all) ───
+  const vtabs = document.querySelectorAll('.vtab');
+  vtabs.forEach(t => t.addEventListener('click', () => {
+    vtabs.forEach(x => x.classList.toggle('on', x === t));
+    const v = t.dataset.v;
+    document.body.classList.toggle('isolate', v !== 'all');
+    document.querySelectorAll('.vwrap').forEach(w => w.classList.toggle('on', v === 'all' || w.id === 'vw-' + v));
+  }));
+
+  // ─── Live/Pause toggle ───
+  document.querySelectorAll('[data-pause]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const fr = btn.closest('.frame');
+      const paused = fr.classList.toggle('paused');
+      const lbl = btn.querySelector('.lpx');
+      if (lbl) lbl.textContent = paused ? 'Paused' : 'Live';
+      btn.classList.toggle('paused', paused);
+      toast(paused ? 'Capture paused (Space)' : 'Live capture resumed (Space)');
+    });
+  });
+
+  // ─── Chips filter fake rows ───
+  document.querySelectorAll('[data-chip]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      chip.classList.toggle('on');
+      const fr = chip.closest('.frame');
+      const on = [...fr.querySelectorAll('.chip.on')].map(c => c.dataset.chip);
+      let visible = 0;
+      fr.querySelectorAll('.rw').forEach(r => {
+        let show = true;
+        if (on.includes('err')) show = show && +r.dataset.status >= 400;
+        if (on.includes('post')) show = show && r.dataset.meth === 'POST';
+        if (on.includes('onsite')) show = show && r.dataset.dom === '1p';
+        r.style.display = show ? '' : 'none';
+        if (show) visible++;
+      });
+      const empty = fr.querySelector('.empty-hint');
+      if (empty) empty.style.display = visible === 0 ? 'block' : 'none';
+    });
+  });
+
+  // ─── Density switcher ───
+  document.querySelectorAll('[data-density]').forEach(seg => {
+    seg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      const fr = seg.closest('.frame');
+      fr.classList.remove('d-compact', 'd-cozy', 'd-rich');
+      fr.classList.add('d-' + b.dataset.d);
+      toast('Density: ' + b.dataset.d);
+    }));
+  });
+
+  // ─── View modes (fake) ───
+  document.querySelectorAll('[data-vm]').forEach(seg => {
+    seg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      toast('View mode: ' + (b.querySelector('.vm-lbl')?.textContent || '…'));
+    }));
+  });
+
+  // ─── Toast ───
+  let toastTimer;
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+  document.querySelectorAll('[data-toast]').forEach(el =>
+    el.addEventListener('click', e => { e.stopPropagation(); toast(el.dataset.toast); }));
+
+  // ─── Width presets ───
+  document.querySelectorAll('.wp').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.wp').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      document.querySelectorAll('.frame').forEach(f => {
+        f.style.setProperty('--frame-w', btn.dataset.w);
+        f.style.maxWidth = btn.dataset.w;
+      });
+    });
+  });
+
+  // ─── Theme ───
+  document.getElementById('btn-theme').addEventListener('click', function () {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    this.textContent = next === 'dark' ? '☀️ Light' : '🌙 Dark';
+  });
+
+  // ─── Row select (fake) ───
+  document.querySelectorAll('.rlist').forEach(list => {
+    list.addEventListener('click', e => {
+      const row = e.target.closest('.rw');
+      if (!row) return;
+      list.querySelectorAll('.rw').forEach(r => r.classList.toggle('sel', r === row));
+    });
+  });
+</script>
+</body>
+</html>

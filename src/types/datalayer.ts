@@ -2,6 +2,8 @@
 // Types for the DataLayer tab feature.
 // Keep separate from src/types/request.ts (that file is scoped to network requests).
 
+import type { ConsentMatchResult } from '@/panel/datalayer/utils/consent-matcher';
+
 export type DataLayerSource = 'gtm' | 'digitalData' | 'tealium' | 'adobe' | 'segment' | 'custom';
 
 export interface DataLayerPush {
@@ -24,6 +26,10 @@ export interface DataLayerPush {
 
   // Diff count (computed)
   _diffCount?: number; // Number of changed paths from previous state (cached)
+  _diffPaths?: string[]; // Phase 4.2: top 3 changed paths for tooltip (cached)
+
+  // Phase 2.2: Cached consent match result (mutable, computed lazily on first render)
+  _consentMatch?: ConsentMatchResult;
 
   // Search indexing
   _searchIndex?: string;
@@ -84,13 +90,29 @@ export interface DataLayerState {
 
 // ─── VALIDATION TYPES ──────────────────────────────────────────────────────
 
-export type ValidationCheckType = 'required_key' | 'key_type' | 'forbidden_key' | 'custom';
+export type ValidationCheckType =
+  | 'required_key'
+  | 'key_type'
+  | 'forbidden_key'
+  | 'custom'
+  | 'regex_match'
+  | 'sum_check';
 
 export interface ValidationCheck {
   type: ValidationCheckType;
   key?: string; // Key path to check (dot-notation)
   valueType?: 'string' | 'number' | 'boolean' | 'object' | 'array';
   message: string;
+  /** Severity — propagates to ValidationResult. Default: 'error'. */
+  severity?: 'error' | 'warning';
+  /** For type='regex_match': RegExp pattern string (e.g. ISO 4217: '^[A-Z]{3}$'). */
+  pattern?: string;
+  /** For type='sum_check': keys whose numeric values to sum. */
+  sumKeys?: string[];
+  /** For type='sum_check': key whose value should equal the sum. */
+  sumTargetKey?: string;
+  /** For type='sum_check': numeric tolerance for sum equality. Default: 0.01. */
+  tolerance?: number;
 }
 
 export interface ValidationRuleScope {
@@ -112,4 +134,6 @@ export interface ValidationResult {
   ruleName: string;
   checkMessage: string;
   failedKey?: string;
+  /** Severity — propagated from ValidationCheck.severity (default: 'error'). */
+  severity: 'error' | 'warning';
 }

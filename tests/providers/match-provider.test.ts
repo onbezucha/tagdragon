@@ -58,6 +58,47 @@ describe('matchProvider', () => {
       const sc = matchProvider('https://scorecardresearch.com/p?c1=2&c2=123456');
       expect(sc?.name).toBe('Comscore');
     });
+
+    it('resolves: Piwik PRO TM matches library-load URL (pair from AGENTS.md)', () => {
+      const tm = matchProvider(
+        'https://foo.piwik.pro/abcdef01-2345-6789-abcd-ef0123456789/123456.js'
+      );
+      expect(tm?.name).toBe('Piwik PRO TM');
+    });
+
+    it('resolves: Piwik PRO matches ppms.php endpoint (pair from AGENTS.md)', () => {
+      const pp = matchProvider('https://foo.piwik.pro/ppms.php?action_name=PV&idsite=1');
+      expect(pp?.name).toBe('Piwik PRO');
+    });
+
+    it('resolves: Adobe Server-Side (aepWebSDK) wins on adobedc.net before adobeAA chain', () => {
+      const aep = matchProvider('https://edge.adobedc.net/ee/v2/interact?requestId=x');
+      expect(aep?.name).toBe('Adobe Server-Side');
+    });
+
+    it('resolves: Adobe ECID wins on demdex id? before broad adobeAA demdex pattern (real overlap)', () => {
+      const ecid = matchProvider('https://dpm.demdex.net/id?d_mid=123&d_orgid=ABC');
+      expect(ecid?.name).toBe('Adobe ECID');
+    });
+
+    it('resolves: Adobe Client-Side matches its own omtrdc collection URL', () => {
+      const aa = matchProvider(
+        'https://metrics.example.sc.omtrdc.net/b/ss/prodrsid/1/JS-2.0.0/s123?pageURL=https%3A%2F%2Fexample.com%2F'
+      );
+      expect(aa?.name).toBe('Adobe Client-Side');
+    });
+
+    it('resolves: Google Ads wins on pagead conversion before DoubleClick', () => {
+      const ads = matchProvider(
+        'https://googleads.g.doubleclick.net/pagead/viewthroughconversion/987654321/?value=1.00'
+      );
+      expect(ads?.name).toBe('Google Ads');
+    });
+
+    it('resolves: DoubleClick matches Floodlight activity URL', () => {
+      const dc = matchProvider('https://ad.doubleclick.net/activity;src=123456;type=x;cat=y');
+      expect(dc?.name).toBe('DoubleClick');
+    });
   });
 
   // ═══ Registry integrity ══════════════════════════════════════════════════

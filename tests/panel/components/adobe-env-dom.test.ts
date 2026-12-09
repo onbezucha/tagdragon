@@ -44,7 +44,6 @@ Object.defineProperty(globalThis, 'chrome', {
 // ─── DOM ELEMENT REFS (module-level mutable) ─────────────────────────────────
 
 let mockEnvBadge: HTMLElement | null = null;
-let mockEnvSeparator: HTMLElement | null = null;
 let mockEnvPopover: HTMLElement | null = null;
 let mockEnvDetectedUrl: HTMLElement | null = null;
 let mockEnvDetectedType: HTMLElement | null = null;
@@ -65,9 +64,6 @@ vi.mock('@/panel/utils/dom', () => ({
   DOM: {
     get envBadge() {
       return mockEnvBadge;
-    },
-    get envSeparator() {
-      return mockEnvSeparator;
     },
     get envPopover() {
       return mockEnvPopover;
@@ -170,7 +166,6 @@ beforeEach(async () => {
 
   // Reset DOM refs
   mockEnvBadge = null;
-  mockEnvSeparator = null;
   mockEnvPopover = null;
   mockEnvDetectedUrl = null;
   mockEnvDetectedType = null;
@@ -189,9 +184,6 @@ beforeEach(async () => {
     DOM: {
       get envBadge() {
         return mockEnvBadge;
-      },
-      get envSeparator() {
-        return mockEnvSeparator;
       },
       get envPopover() {
         return mockEnvPopover;
@@ -275,13 +267,6 @@ function buildFixture(): void {
   badge.appendChild(badgeLabel);
   document.body.appendChild(badge);
   mockEnvBadge = badge;
-
-  // Separator
-  const separator = document.createElement('div');
-  separator.id = 'env-separator';
-  separator.style.display = 'none';
-  document.body.appendChild(separator);
-  mockEnvSeparator = separator;
 
   // Popover
   const popover = document.createElement('div');
@@ -427,13 +412,12 @@ describe('Adobe Environment Switcher DOM', () => {
       expect(mockEnvBadge!.classList.contains('hidden')).toBe(false);
 
       // Idle-state styling: neutral dot color, generic "Adobe" label, reduced
-      // opacity, default cursor, and a tooltip that signals "not detected".
+      // aria-disabled (styled via CSS), and a tooltip that signals "not detected".
       const dot = mockEnvBadge!.querySelector('.env-badge-dot') as HTMLElement;
       const label = mockEnvBadge!.querySelector('.env-badge-label') as HTMLElement;
       expect(dot.style.background).toBe('var(--text-3)');
       expect(label.textContent).toBe('Adobe');
-      expect(mockEnvBadge!.style.opacity).toBe('0.5');
-      expect(mockEnvBadge!.style.cursor).toBe('default');
+      expect(mockEnvBadge!.getAttribute('aria-disabled')).toBe('true');
       expect(mockEnvBadge!.dataset.tooltip).toBe('Adobe environment not detected on this page');
     });
 
@@ -452,38 +436,6 @@ describe('Adobe Environment Switcher DOM', () => {
 
       const label = mockEnvBadge!.querySelector('.env-badge-label') as HTMLElement;
       expect(label.textContent).toBe('PROD');
-    });
-  });
-
-  // ── SEPARATOR VISIBILITY ────────────────────────────────────────────────
-
-  describe('Separator visibility', () => {
-    it('zobrazí separator když badge je visible', async () => {
-      buildFixture();
-      mocks.devtoolsEval.mockImplementation((_: string, cb: (result: unknown) => void) => {
-        cb(
-          JSON.stringify({
-            url: 'https://assets.adobedtm.com/launch-ENabc123.min.js',
-            hostname: 'example.com',
-          })
-        );
-      });
-
-      await initAdobeEnvSwitcher();
-
-      // Separator should have display: '' (visible) when badge is shown
-      expect(mockEnvSeparator!.style.display).toBe('');
-    });
-
-    it('skryje separator když badge je hidden', async () => {
-      buildFixture();
-      mocks.devtoolsEval.mockImplementation((_: string, cb: (result: unknown) => void) => {
-        cb(null); // No Adobe detected
-      });
-
-      await initAdobeEnvSwitcher();
-
-      expect(mockEnvSeparator!.style.display).toBe('none');
     });
   });
 

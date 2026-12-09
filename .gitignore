@@ -67,6 +67,9 @@ coverage/
 # AI task artifacts
 .task-*.md
 
+# One-shot AI migration/refactor scripts (left behind by implementation agents)
+.phase*.py
+
 # Patch files
 *.patch
 

@@ -9,6 +9,7 @@ import type { ViewMode } from './view-mode';
 import type { PinnedItem } from '@/types/view-mode';
 import type { ParsedRequest } from '@/types/request';
 import { DOM } from '../utils/dom';
+import { restoreStreamVisibility } from './view-mode';
 import { createRequestRow } from '../components/request-list';
 import { selectRequest } from '../components/detail-pane';
 import { getExportHostname } from '../controllers/network-controller';
@@ -84,6 +85,12 @@ function createPinnedRow(item: PinnedItem): DocumentFragment {
 
   // Standard row content. isVisible=false keeps _visibleRows cache clean.
   const row = createRequestRow(item.request, false);
+  // createRequestRow(req, false) hides rows via .filtered-out CSS class
+  // (input.css:315). PinnedView needs them VISIBLE here — the parent
+  // pinned-row wrapper controls visibility, not the row itself. Remove the
+  // hiding classes so pinned requests actually render. (Same overloaded-
+  // boolean pattern as GroupedView.buildRowEl — see SPEC.md Phase 1.)
+  row.classList.remove('filtered-out', 'provider-hidden');
   row.classList.add('is-pinned');
   wrapper.appendChild(row);
 
@@ -230,7 +237,9 @@ export class PinnedView implements ViewMode {
   deactivate(): void {
     // Restore standard request list display
     if (DOM.list) DOM.list.style.display = '';
-    if (DOM.empty) DOM.empty.style.display = '';
+    // BUG 1 (2025-07-09): decide empty-state visibility based on real
+    // request count, not blindly. See view-mode.ts → restoreStreamVisibility().
+    restoreStreamVisibility();
 
     if (this.container) {
       this.container.style.display = 'none';
@@ -307,7 +316,14 @@ export async function initPinnedView(): Promise<void> {
   // initPinnedView() is async (awaits store.load()) while the row handler
   // is sync — registration order is therefore non-deterministic, so relying
   // on stopPropagation() alone was not enough.
-  DOM.list?.addEventListener('click', _onPinButtonClick, true);
+  // Attach to #list-pane (parent of #request-list, #grouped-list-container,
+  // and #pinned-list) so pin clicks are caught from ALL view modes, not
+  // just Stream. The handler uses capture phase + stopPropagation() to
+  // preempt the row-selection bubble handler — this works regardless of
+  // which child container the click originated from, as long as #list-pane
+  // is an ancestor (which it is for every view mode).
+  const listPane = DOM.list?.parentElement;
+  listPane?.addEventListener('click', _onPinButtonClick, true);
 }
 
 /**

@@ -72,8 +72,6 @@ const dlFilterState: DlFilterState = {
   hideGtmSystem: false,
 };
 
-let watchedPaths: string[] = [];
-
 // ─── CUMULATIVE STATE CACHE ───────────────────────────────────────────────────
 // Index → cumulative state snapshot. Avoids O(n) recomputation per push.
 // Invalidated on any structural change (prune, clear).
@@ -333,6 +331,20 @@ export function setDlIsPaused(paused: boolean): void {
   dlState.isPaused = paused;
 }
 
+// ─── READ-ONLY MODE (Phase 7D) ──────────────────────────────────────────────
+// When true, `receiveDataLayerPush` ignores new pushes (loaded session takes precedence).
+// Banner UI is shown via session-readonly.ts.
+
+let _isReadOnlyMode = false;
+
+export function isReadOnlyMode(): boolean {
+  return _isReadOnlyMode;
+}
+
+export function setReadOnlyMode(readonly: boolean): void {
+  _isReadOnlyMode = readonly;
+}
+
 // ─── SOURCES ─────────────────────────────────────────────────────────────────
 
 export function addDlSource(source: DataLayerSource): void {
@@ -341,6 +353,14 @@ export function addDlSource(source: DataLayerSource): void {
 
 export function getDlSources(): Set<DataLayerSource> {
   return dlState.sources;
+}
+
+export function getDlSourceLabels(): Map<DataLayerSource, string> {
+  return dlState.sourceLabels;
+}
+
+export function setDlSourceLabel(source: DataLayerSource, label: string): void {
+  dlState.sourceLabels.set(source, label);
 }
 
 export function getDlSourceCount(source: DataLayerSource): number {
@@ -497,28 +517,6 @@ export function computeCumulativeState(upToIndex: number): Record<string, unknow
   return result;
 }
 
-// ─── WATCH PATHS ──────────────────────────────────────────────────────────────
-
-const MAX_WATCHED_PATHS = 10;
-
-export function getWatchedPaths(): string[] {
-  return watchedPaths;
-}
-
-export function addWatchedPath(path: string): boolean {
-  if (watchedPaths.includes(path) || watchedPaths.length >= MAX_WATCHED_PATHS) return false;
-  watchedPaths.push(path);
-  return true;
-}
-
-export function removeWatchedPath(path: string): void {
-  watchedPaths = watchedPaths.filter((p) => p !== path);
-}
-
-export function clearWatchedPaths(): void {
-  watchedPaths = [];
-}
-
 // ─── VALIDATION STATE ─────────────────────────────────────────────────────
 
 const validationErrors: Map<number, ValidationResult[]> = new Map();
@@ -567,10 +565,6 @@ export function getCorrelationLookback(): number {
   return getConfig().correlationLookbackMs ?? 500;
 }
 
-export function setCorrelationLookback(ms: number): void {
-  updateConfigImmediate('correlationLookbackMs', ms);
-}
-
 // ─── SORT STATE ────────────────────────────────────────────────────────────
 
 type DlSortField = 'time' | 'keycount' | 'source';
@@ -603,11 +597,6 @@ export function getDlSortOrder(): DlSortOrder {
 export function setDlSortOrder(order: DlSortOrder): void {
   dlSortOrder = order;
   updateConfigImmediate('dlSortOrder', order);
-}
-export function toggleDlSortOrder(): DlSortOrder {
-  dlSortOrder = dlSortOrder === 'asc' ? 'desc' : 'asc';
-  updateConfigImmediate('dlSortOrder', dlSortOrder);
-  return dlSortOrder;
 }
 
 // ─── GROUP BY SOURCE STATE ─────────────────────────────────────────────────

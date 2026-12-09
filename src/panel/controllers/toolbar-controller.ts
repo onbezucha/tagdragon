@@ -12,8 +12,9 @@ import { selectRequest, closeDetailPane } from '../components/detail-pane';
 import { clearAllCookies, clearConsentOverride } from '../components/consent-panel';
 import { closeInfoPopover } from '../components/info-popover';
 import { toggleSettings } from '../components/settings-drawer';
-import { toggleProviderFilter, closeProviderFilter } from '../components/provider-filter';
+import { toggleProviderFilter } from '../components/provider-filter';
 import { closeDlFilterPopover } from '../components/dl-filter-popover';
+import { closeSessionModal } from '../session/session-ui';
 import { setActiveDlRow, exportDlJson } from '../datalayer/components/push-list';
 import { selectDlPush } from '../datalayer/components/push-detail';
 import { dlClearAll } from './datalayer-controller';
@@ -98,6 +99,8 @@ export function syncCaptureStatus(): void {
   const isPaused = state.getIsPaused();
   statusEl.classList.toggle('capture-status--paused', isPaused);
   statusEl.dataset.tooltip = isPaused ? 'Capture paused' : 'Live capture active';
+  const label = statusEl.querySelector('.capture-status-label');
+  if (label) label.textContent = isPaused ? 'Paused' : 'Live';
 }
 
 // ─── QUICK ACTIONS ────────────────────────────────────────────────────────────
@@ -126,6 +129,17 @@ function syncExportTooltip(): void {
  * Initialize all toolbar event handlers.
  * Sets up click handlers for pause, clear, search, settings, popovers, export, cookies.
  */
+/** Show a short message in the status bar (the menu closes on click, so tooltips go unseen). */
+function flashStatus(message: string): void {
+  const $stats = DOM.statusStats;
+  if (!$stats) return;
+  const original = $stats.textContent;
+  $stats.textContent = message;
+  setTimeout(() => {
+    if ($stats.textContent === message) $stats.textContent = original;
+  }, 3000);
+}
+
 export function initToolbarHandlers(): void {
   const btnClearAll = document.getElementById('btn-clear-all');
   const btnCloseDetail = document.getElementById('btn-close-detail');
@@ -135,8 +149,14 @@ export function initToolbarHandlers(): void {
 
   // Clear button — clears ALL data (both network and datalayer)
   btnClearAll?.addEventListener('click', () => {
-    clearNetworkData();
-    dlClearAll();
+    // Each clear rewrites the shared status bar; clear the active view last so its text wins.
+    if (getActiveView() === 'datalayer') {
+      clearNetworkData();
+      dlClearAll();
+    } else {
+      dlClearAll();
+      clearNetworkData();
+    }
   });
 
   // Per-tab clear — DataLayer (per-tab logic reads DOM via getActiveView helper)
@@ -244,12 +264,14 @@ export function initToolbarHandlers(): void {
       const count = await clearAllCookies();
       await clearConsentOverride();
       btnClearCookies.dataset.tooltip = `Deleted ${count} cookies`;
+      flashStatus(`✓ Deleted ${count} cookies`);
       setTimeout(() => {
         btnClearCookies.dataset.tooltip = originalTitle;
         btnClearCookies.disabled = false;
       }, COOKIE_RESET_TIMEOUT_MS);
     } catch {
       btnClearCookies.dataset.tooltip = 'Error';
+      flashStatus('Failed to delete cookies');
       setTimeout(() => {
         btnClearCookies.dataset.tooltip = originalTitle;
         btnClearCookies.disabled = false;
@@ -268,38 +290,27 @@ export function initToolbarHandlers(): void {
     if (!DOM.infoPopover?.contains(target) && !target.closest('#btn-info')) {
       closeInfoPopover();
     }
-    if (!DOM.providerFilterPopover?.contains(target) && !target.closest('#btn-providers-row3')) {
-      closeProviderFilter();
-    }
     if (
       !document.getElementById('dl-filter-popover')?.contains(target) &&
       !target.closest('#dl-btn-filter')
     ) {
       closeDlFilterPopover();
     }
+    // Session modal (Phase 7C) — close on outside click.
+    // Skip when the click is inside the modal or on the Save Session button.
+    if (
+      !document.getElementById('session-modal')?.contains(target) &&
+      !target.closest('#btn-save-session')
+    ) {
+      closeSessionModal();
+    }
   });
 
-  // Provider button (Phase 6: Row 3) — open provider filter popover
-  const btnProviders = document.getElementById('btn-providers-row3');
+  // Providers drawer toggle
+  const btnProviders = document.getElementById('btn-providers-toggle');
   btnProviders?.addEventListener('click', (e: Event) => {
     e.stopPropagation();
     toggleProviderFilter();
-  });
-
-  // Manage button (Phase 6: Row 3) — also opens provider filter popover
-  const btnManageSystems = document.getElementById('btn-manage-systems');
-  btnManageSystems?.addEventListener('click', (e: Event) => {
-    e.stopPropagation();
-    toggleProviderFilter();
-  });
-
-  // Collapse handle (Phase 6: Row 3) — toggles `.collapsed` on #toolbar-row-systems
-  const collapseHandle = document.getElementById('toolbar-collapse-handle');
-  collapseHandle?.addEventListener('click', () => {
-    const systemsRow = document.getElementById('toolbar-row-systems');
-    if (!systemsRow || !collapseHandle) return;
-    const isCollapsed = systemsRow.classList.toggle('collapsed');
-    collapseHandle.classList.toggle('collapsed', isCollapsed);
   });
 
   // ─── RELOAD PAGE (empty state) ──────────────────────────────────────────────

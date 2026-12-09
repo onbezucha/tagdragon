@@ -62,3 +62,91 @@
   color: var(--text-1);
   font-family: var(--font-mono);
 }
+
+/* ─── E-COMMERCE RECONCILIATION PANEL ─────────────────────────────────── */
+.dl-reconciliation-panel {
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-1);
+  overflow: hidden;
+}
+.dl-reconciliation-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  color: var(--text-1);
+}
+.dl-reconciliation-status {
+  margin-left: auto;
+  font-weight: 600;
+}
+.dl-reconciliation-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  font-size: 11px;
+}
+.dl-reconciliation-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.dl-reconciliation-label {
+  flex: 0 0 110px;
+  color: var(--text-3);
+}
+.dl-reconciliation-value {
+  font-family: var(--font-mono);
+  color: var(--text-0);
+}
+.dl-reconciliation-badge {
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 10px;
+}
+.dl-recon-ok {
+  color: var(--green);
+  background: rgba(62, 207, 142, 0.12);
+}
+.dl-recon-warn {
+  color: var(--yellow);
+  background: rgba(245, 158, 11, 0.12);
+}
+.dl-recon-err {
+  color: var(--red);
+  background: rgba(239, 83, 80, 0.12);
+}
+.dl-recon-issues .dl-reconciliation-value {
+  color: var(--red);
+}
+.dl-reconciliation-section-header {
+  margin-top: 6px;
+  color: var(--text-3);
+  font-size: 10.5px;
+}
+.dl-reconciliation-items {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+.dl-reconciliation-items th {
+  padding: 3px 6px;
+  text-align: left;
+  font-weight: 500;
+  color: var(--text-3);
+  border-bottom: 1px solid var(--border);
+}
+.dl-reconciliation-items td {
+  padding: 3px 6px;
+  color: var(--text-1);
+}
+.dl-reconciliation-items td.mono {
+  font-family: var(--font-mono);
+}

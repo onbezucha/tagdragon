@@ -11,6 +11,7 @@ import type { ViewMode } from './view-mode';
 import type { PivotDimension, GroupNode } from './grouped-pivot';
 import { pivotRequests } from './grouped-pivot';
 import { DOM } from '../utils/dom';
+import { restoreStreamVisibility } from './view-mode';
 import * as state from '../state';
 import { getHiddenProviders } from '../state';
 import { createRequestRow } from '../components/request-list';
@@ -82,10 +83,9 @@ export class GroupedView implements ViewMode {
   deactivate(): void {
     // Restore stream-view list display (CSS default — empty string clears inline override)
     if (DOM.list) DOM.list.style.display = '';
-    // Restore empty state visibility — PinnedView already does this; mirror here
-    // so the empty-state message reappears when switching back to Stream while
-    // there are zero requests.
-    if (DOM.empty) DOM.empty.style.display = '';
+    // BUG 1 (2025-07-09): decide empty-state visibility based on real
+    // request count, not blindly. See view-mode.ts → restoreStreamVisibility().
+    restoreStreamVisibility();
     if (this.container) this.container.style.display = 'none';
     this.rendered = false;
   }
@@ -172,6 +172,22 @@ export class GroupedView implements ViewMode {
 
     // Groups
     this.currentGroups = pivotRequests(filtered, this.activeDimension);
+
+    // Sort requests within each group by timestamp according to the user's
+    // sortOrder setting. pivotRequests() groups but preserves arrival order
+    // (chronological asc) within each group. To respect the global
+    // sortOrder setting ("Newest first" vs "Oldest first"), we re-sort
+    // here. NOTE: pivotByPage uses list[0]._pageUrl as the group label, but
+    // all requests in a page group share the same _pageUrl so the label
+    // stays correct regardless of sort direction.
+    const sortOrder = state.getConfig().sortOrder;
+    for (const group of this.currentGroups) {
+      group.requests.sort((a, b) =>
+        sortOrder === 'desc'
+          ? b.timestamp.localeCompare(a.timestamp)
+          : a.timestamp.localeCompare(b.timestamp)
+      );
+    }
 
     if (this.currentGroups.length === 0) {
       this.renderEmptyState();
@@ -349,6 +365,15 @@ export class GroupedView implements ViewMode {
    */
   private buildRowEl(req: ParsedRequest): HTMLElement {
     const row = createRequestRow(req, false);
+    // createRequestRow(req, false) adds .filtered-out because the second
+    // argument overloads two concerns: (1) cache management for the shared
+    // _visibleRows set owned by StreamView (we want false = don't add), and
+    // (2) CSS visibility via .filtered-out class (we want it VISIBLE — the
+    // collapse state is controlled separately by .group-header.collapsed +
+    // .group-children). Remove the hiding classes so the row renders inside
+    // the group. Group/filter visibility is enforced by getFilteredRequests()
+    // (which already excludes provider-hidden requests).
+    row.classList.remove('filtered-out', 'provider-hidden');
     row.addEventListener('click', () => {
       selectRequest(req, row);
     });
@@ -398,7 +423,15 @@ export class GroupedView implements ViewMode {
     const children = groupWrap.querySelector<HTMLElement>('.group-children');
     if (!children) return;
 
-    children.appendChild(this.buildRowEl(request));
+    // Honor sortOrder: desc → insert at top (newest first), asc → append
+    // at bottom (oldest first). Mirrors the DOM insert logic in
+    // network-controller.ts:flushPendingRequests:208.
+    const row = this.buildRowEl(request);
+    if (state.getConfig().sortOrder === 'desc') {
+      children.insertBefore(row, children.firstChild);
+    } else {
+      children.appendChild(row);
+    }
   }
 
   /** Determine which group key a request belongs to under the active pivot. */

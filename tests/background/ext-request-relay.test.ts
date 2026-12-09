@@ -106,12 +106,12 @@ const fakeChrome: FakeChrome = {
     remove: vi.fn().mockResolvedValue(undefined),
   },
   tabs: {
-  sendMessage: vi.fn().mockResolvedValue(undefined),
-  get: vi.fn(),
-  onActivated: { addListener: vi.fn() },
-  onUpdated: { addListener: vi.fn() },
-  onRemoved: { addListener: vi.fn() },
-},
+    sendMessage: vi.fn().mockResolvedValue(undefined),
+    get: vi.fn(),
+    onActivated: { addListener: vi.fn() },
+    onUpdated: { addListener: vi.fn() },
+    onRemoved: { addListener: vi.fn() },
+  },
   scripting: { executeScript: vi.fn().mockResolvedValue(undefined) },
   action: {
     setBadgeBackgroundColor: vi.fn(),

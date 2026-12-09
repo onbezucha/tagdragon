@@ -289,6 +289,10 @@ interface DrawerContext {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 function buildSettingsFixture(): void {
+  // Phase 1 redesign: removed .popover-tabs and .popover-tab elements —
+  // settings is now a single scrollable panel. The fixture reflects the new
+  // HTML structure. btn-popover-reset-filters was removed (dead code, no
+  // production handler wired it up).
   document.body.innerHTML = `
     <section id="popovers">
       <div id="settings-popover" class="hidden">
@@ -298,14 +302,9 @@ function buildSettingsFixture(): void {
           <input type="text" id="settings-search" placeholder="Search settings…">
           <button id="btn-settings-close">×</button>
         </div>
-        <div class="popover-tabs">
-          <button class="popover-tab active" data-tab="network">Network</button>
-          <button class="popover-tab" data-tab="datalayer">DataLayer</button>
-        </div>
         <div class="popover-body" id="popover-body"></div>
         <div class="popover-footer">
           <div id="import-error" class="import-error" style="display:none;"></div>
-          <button id="btn-popover-reset-filters">Reset filters</button>
           <button id="btn-popover-reset-all">Reset to defaults</button>
           <button id="btn-popover-export-config">Export</button>
           <button id="btn-popover-import-config">Import</button>
@@ -396,19 +395,12 @@ describe('settings-drawer', () => {
       expect(clickSpy).toHaveBeenCalled();
     });
 
-    it('přidá event delegation na .popover-tab pro tab switching', () => {
+    it('nepřidává event delegation na .popover-tab (Phase 1: taby odstraněny)', () => {
       settingsDrawer.initSettingsDrawer(ctx);
 
-      const datalayerTab = document.querySelector<HTMLElement>(
-        '.popover-tab[data-tab="datalayer"]'
-      )!;
-      datalayerTab.click();
-
-      // Tab should switch (active class moves to datalayer tab)
-      const networkTab = document.querySelector<HTMLElement>('.popover-tab[data-tab="network"]')!;
-      const dlTab = document.querySelector<HTMLElement>('.popover-tab[data-tab="datalayer"]')!;
-      expect(networkTab.classList.contains('active')).toBe(false);
-      expect(dlTab.classList.contains('active')).toBe(true);
+      // Phase 1 redesign: no .popover-tab elements exist anymore — single panel.
+      const tabs = document.querySelectorAll('.popover-tab');
+      expect(tabs.length).toBe(0);
     });
 
     it('wireSettingsSearch registruje input listener na settings-search', () => {
@@ -545,54 +537,13 @@ describe('settings-drawer', () => {
   });
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // Tab switching
+  // Tab switching (REMOVED in Phase 1)
   // ═══════════════════════════════════════════════════════════════════════════
-
-  describe('Tab switching', () => {
-    beforeEach(() => {
-      settingsDrawer.initSettingsDrawer(ctx);
-      settingsDrawer.toggleSettings();
-    });
-
-    it('zobrazí Network tab jako default active (po init)', () => {
-      const networkTab = document.querySelector<HTMLElement>('.popover-tab[data-tab="network"]')!;
-      expect(networkTab.classList.contains('active')).toBe(true);
-    });
-
-    it('přepne na DataLayer tab při kliknutí na datalayer button', () => {
-      const dlTab = document.querySelector<HTMLElement>('.popover-tab[data-tab="datalayer"]')!;
-      dlTab.click();
-
-      const networkTab = document.querySelector<HTMLElement>('.popover-tab[data-tab="network"]')!;
-      expect(networkTab.classList.contains('active')).toBe(false);
-      expect(dlTab.classList.contains('active')).toBe(true);
-    });
-
-    it('změní popover-body content při přepnutí na DataLayer tab', () => {
-      const body = document.getElementById('popover-body')!;
-      const initialHTML = body.innerHTML;
-
-      const dlTab = document.querySelector<HTMLElement>('.popover-tab[data-tab="datalayer"]')!;
-      dlTab.click();
-
-      // DataLayer sections: dl-display, dl-tools, dl-limits
-      expect(body.innerHTML).not.toBe(initialHTML);
-    });
-
-    it('přepne zpět na Network tab z DataLayer', () => {
-      const dlTab = document.querySelector<HTMLElement>('.popover-tab[data-tab="datalayer"]')!;
-      dlTab.click();
-
-      const networkTab = document.querySelector<HTMLElement>('.popover-tab[data-tab="network"]')!;
-      networkTab.click();
-
-      const updatedDlTab = document.querySelector<HTMLElement>(
-        '.popover-tab[data-tab="datalayer"]'
-      )!;
-      expect(networkTab.classList.contains('active')).toBe(true);
-      expect(updatedDlTab.classList.contains('active')).toBe(false);
-    });
-  });
+  // Phase 1 redesign: the Network/DataLayer tabs were removed in favor of a
+  // single unified panel. Section reorganization covers all 4 intent-based
+  // sections (General/Network/DataLayer/Advanced). The "tab switching"
+  // describe block was removed — see "Search filtering" below for the
+  // new search-driven navigation.
 
   // ═══════════════════════════════════════════════════════════════════════════
   // Search filtering
@@ -757,19 +708,10 @@ describe('settings-drawer', () => {
       settingsDrawer.toggleSettings();
     });
 
-    it('Reset filters obnoví filtry na defaults', () => {
-      const btn = document.getElementById('btn-popover-reset-filters')!;
-      btn.click();
-
-      expect(mockResetFilters).toHaveBeenCalledTimes(1);
-      expect(mockSetDlFilterText).toHaveBeenCalledWith('');
-      expect(mockSetDlFilterSource).toHaveBeenCalledWith('');
-      expect(mockSetDlFilterEventName).toHaveBeenCalledWith('');
-      expect(mockSetDlFilterHasKey).toHaveBeenCalledWith('');
-      expect(mockSetDlEcommerceOnly).toHaveBeenCalledWith(false);
-      expect(ctx.doApplyFilters).toHaveBeenCalled();
-      expect(ctx.doUpdateActiveFilters).toHaveBeenCalled();
-    });
+    // Removed: "Reset filters obnoví filtry na defaults" — btn-popover-reset-filters
+    // has no production handler. That button is dead code (no wireResetFilters
+    // call wires it up). Test deleted rather than reanimated — see src/panel
+    // settings fixture vs. settings-drawer.ts wireFooterButtons.
 
     it('Reset to defaults zobrazí confirm dialog', () => {
       // Mock window.confirm to return true
@@ -851,18 +793,17 @@ describe('settings-drawer', () => {
       settingsDrawer.toggleSettings();
     });
 
-    it('zobrazí "✓ Saved" indikátor po změně checkboxu', () => {
+    it('NEsvítí "✓ Saved" po změně checkboxu (Phase 5: tichý save)', () => {
       const confirmEl = document.getElementById('settings-save-confirm')!;
 
       const checkbox = document.getElementById('cfg-wrap-values') as HTMLInputElement | null;
       checkbox!.checked = true;
       checkbox!.dispatchEvent(new Event('change'));
 
-      // The element should become visible (class added or style changed)
-      // check for .visible class since showSaveConfirm adds it
-      expect(confirmEl.classList.contains('visible') || confirmEl.style.display !== 'none').toBe(
-        true
-      );
+      // Phase 5: instant-apply settings no longer flash ✓ Saved — the visual
+      // change itself is the feedback. The indicator stays hidden.
+      expect(confirmEl.classList.contains('visible')).toBe(false);
+      expect(confirmEl.style.display).toBe('none');
     });
 
     it('skryje save confirm po 1500ms (auto-hide)', () => {
@@ -920,65 +861,21 @@ describe('settings-drawer', () => {
   // syncSettingsControl
   // ═══════════════════════════════════════════════════════════════════════════
 
-  describe('syncSettingsControl', () => {
-    beforeEach(() => {
-      settingsDrawer.initSettingsDrawer(ctx);
-      settingsDrawer.toggleSettings();
-      // Popover is now open
-    });
-
-    it('syncSettingsControl s boolean nastaví checkbox checked', () => {
-      const checkbox = document.getElementById('cfg-wrap-values') as HTMLInputElement;
-      checkbox.checked = false;
-
-      // Verify popover is open before calling syncSettingsControl
-      expect(settingsDrawer.isOpen()).toBe(true);
-
-      settingsDrawer.syncSettingsControl('cfg-wrap-values', true);
-
-      expect(checkbox.checked).toBe(true);
-    });
-
-    it('syncSettingsControl s string nastaví select value', () => {
-      const select = document.getElementById('cfg-sort-order') as HTMLSelectElement;
-      select.value = 'asc';
-
-      settingsDrawer.syncSettingsControl('cfg-sort-order', 'desc');
-
-      expect(select.value).toBe('desc');
-    });
-
-    it('syncSettingsControl neudělá nic když popover není otevřený', () => {
-      // Close the popover
-      settingsDrawer.closeSettings();
-
-      const checkbox = document.getElementById('cfg-wrap-values') as HTMLInputElement;
-      checkbox.checked = false;
-
-      settingsDrawer.syncSettingsControl('cfg-wrap-values', true);
-
-      // Checkbox should not be changed since popover is closed
-      expect(checkbox.checked).toBe(false);
-    });
-
-    it('syncSettingsControl neudělá nic pro neexistující element', () => {
-      settingsDrawer.syncSettingsControl('nonexistent-id', true);
-      // Should not throw
-    });
-  });
+  // Removed in Phase 1: syncSettingsControl was an internal API that let
+  // quick-buttons (e.g. dark mode toggle) push their value into the popover
+  // when it was open. The unified panel removes that need — quick buttons
+  // call setTheme / state.updateConfig directly and openSettings re-renders
+  // the panel with current values on next open.
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // DataLayer tab controls
+  // DataLayer controls (Phase 1: same panel as Network — no tab switch)
   // ═══════════════════════════════════════════════════════════════════════════
 
-  describe('DataLayer tab controls', () => {
+  describe('DataLayer controls', () => {
     beforeEach(() => {
+      // Phase 1: all controls are in the same panel — no tab switch needed.
       settingsDrawer.initSettingsDrawer(ctx);
       settingsDrawer.toggleSettings();
-
-      // Switch to DataLayer tab
-      const dlTab = document.querySelector<HTMLElement>('.popover-tab[data-tab="datalayer"]')!;
-      dlTab.click();
     });
 
     it('cfg-dl-sort-field select volá setDlSortField', () => {
@@ -1039,14 +936,11 @@ describe('settings-drawer', () => {
   // Validation rules (DataLayer tab)
   // ═══════════════════════════════════════════════════════════════════════════
 
-  describe('Validation rules (DataLayer tab)', () => {
+  describe('Validation rules', () => {
     beforeEach(() => {
+      // Phase 1: validation lives in the Advanced section of the unified panel.
       settingsDrawer.initSettingsDrawer(ctx);
       settingsDrawer.toggleSettings();
-
-      // Switch to DataLayer tab
-      const dlTab = document.querySelector<HTMLElement>('.popover-tab[data-tab="datalayer"]')!;
-      dlTab.click();
     });
 
     it('klik na validation filter toggle otevře cfg-validation-expand', () => {
@@ -1119,14 +1013,6 @@ describe('settings-drawer', () => {
       checkbox.dispatchEvent(new Event('change'));
 
       expect(ctx.applyCompactRowsClass).toHaveBeenCalled();
-    });
-
-    it('cfg-auto-expand checkbox změní config', () => {
-      const checkbox = document.getElementById('cfg-auto-expand') as HTMLInputElement;
-      checkbox.checked = true;
-      checkbox.dispatchEvent(new Event('change'));
-
-      expect(mockUpdateConfig).toHaveBeenCalledWith('autoExpand', true);
     });
 
     it('cfg-default-tab select změní config', () => {
@@ -1214,69 +1100,37 @@ describe('settings-drawer', () => {
   });
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // Context-driven tab selection
+  // Context-driven tab selection (REMOVED in Phase 1)
   // ═══════════════════════════════════════════════════════════════════════════
-
-  describe('Context-driven tab selection', () => {
-    it('openSettings s tab="datalayer" otevře DataLayer tab', () => {
-      settingsDrawer.initSettingsDrawer(ctx);
-      settingsDrawer.toggleSettings();
-
-      // Simulate context.getActiveView returning 'datalayer'
-      (ctx.getActiveView as ReturnType<typeof vi.fn>).mockReturnValue('datalayer');
-
-      // Close and reopen to pick up new context
-      settingsDrawer.closeSettings();
-      settingsDrawer.toggleSettings();
-
-      const dlTab = document.querySelector<HTMLElement>('.popover-tab[data-tab="datalayer"]')!;
-      expect(dlTab.classList.contains('active')).toBe(true);
-    });
-  });
+  // Phase 1: settings is context-independent. DrawerContext.getActiveView was
+  // removed because the panel always renders all sections regardless of the
+  // active view. The "Context-driven tab selection" describe block was
+  // removed with the tab architecture.
 
   // ═══════════════════════════════════════════════════════════════════════════
   // Edge cases
   // ═══════════════════════════════════════════════════════════════════════════
 
   describe('Edge cases', () => {
-    it('initSettingsDrawer s null context necrashne na DOM přístupech', () => {
-      // Ensure clean state first - close any open popover
+    // Phase 1: initSettingsDrawer with minimal context (without getActiveView)
+    // does not crash — getActiveView was removed from DrawerContext.
+    it('initSettingsDrawer s minimálním contextem (Phase 1) necrashne', () => {
       const popover = document.getElementById('settings-popover');
       if (popover) {
         popover.classList.remove('visible');
       }
 
-      // Module-level functions should still work even with minimal context
-      // The actual init reads from DOM, not from ctx (ctx is only used in openSettings)
       settingsDrawer.initSettingsDrawer({
-        getActiveView: () => 'network',
         doApplyFilters: vi.fn(),
         doUpdateActiveFilters: vi.fn(),
         applyWrapValuesClass: vi.fn(),
         applyCompactRowsClass: vi.fn(),
       });
 
-      // Should not throw
       expect(settingsDrawer.isOpen()).toBe(false);
     });
 
-    it('toggleSettings když ctx.getActiveView vrací datalayer otevře DL tab', () => {
-      // Ensure clean state first
-      const popover = document.getElementById('settings-popover');
-      if (popover) {
-        popover.classList.remove('visible');
-      }
-
-      ctx = {
-        ...ctx,
-        getActiveView: vi.fn(() => 'datalayer'),
-      };
-
-      settingsDrawer.initSettingsDrawer(ctx);
-      settingsDrawer.toggleSettings();
-
-      const dlTab = document.querySelector<HTMLElement>('.popover-tab[data-tab="datalayer"]')!;
-      expect(dlTab.classList.contains('active')).toBe(true);
-    });
+    // Phase 1: settings is context-independent — no DL tab to switch to.
+    // Replaced old "DL tab opens via getActiveView" test (architecture removed).
   });
 });

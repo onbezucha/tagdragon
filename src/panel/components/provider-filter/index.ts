@@ -1,6 +1,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // PROVIDER FILTER — Public API
-// Re-exports from pill-rendering and popover for backward compatibility.
+// Re-exports from pill-rendering and the providers drawer.
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { updateGroupStates, updateFooterSummary, updateHiddenBadge } from './pill-dom-updates';
@@ -10,25 +10,14 @@ import { updateGroupStates, updateFooterSummary, updateHiddenBadge } from './pil
 export {
   ensureProviderPill,
   resetProviderCounts,
-  setProviderCounts,
+  incrementProviderCount,
+  decrementProviderCount,
   updateFilterBarVisibility,
-  toggleProviderByName,
 } from './pill-rendering';
 
-// ─── FROM PILL-DOM-UPDATES ────────────────────────────────────────────────────
+// ─── FROM DRAWER ─────────────────────────────────────────────────────────────
 
-export { updateGroupStates, updateHiddenBadge, updateFooterSummary } from './pill-dom-updates';
-
-// ─── FROM POPOVER ────────────────────────────────────────────────────────────
-
-export {
-  initProviderFilterPopover,
-  toggleProviderFilter,
-  closeProviderFilter,
-  isProviderFilterOpen, // Renamed from isOpen
-  refreshHttpFilterPillStates,
-  type ProviderFilterContext,
-} from './popover';
+export { initProvidersDrawer, toggleProviderFilter, refreshHttpFilterPillStates } from './drawer';
 
 // ─── INIT PROVIDER BAR ────────────────────────────────────────────────────────
 

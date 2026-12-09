@@ -159,7 +159,7 @@ export function createRequestRow(
 
   // Provider name — colored with brand color
   nameEl.textContent = data.provider;
-  nameEl.style.color = brandColor;
+  nameEl.style.setProperty('--provider-color', brandColor);
 
   // Extension badge
   if (data.source === 'extension') {

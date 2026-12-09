@@ -36,8 +36,6 @@ function applyTheme(theme: Theme, animate = true): void {
     document.documentElement.removeAttribute('data-theme');
   }
 
-  updateThemeUI();
-
   if (!animate) {
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
@@ -47,30 +45,31 @@ function applyTheme(theme: Theme, animate = true): void {
   }
 }
 
-function updateThemeUI(): void {
-  const darkBtn = document.getElementById('theme-dark');
-  const lightBtn = document.getElementById('theme-light');
-  darkBtn?.classList.toggle('active', currentTheme === 'dark');
-  lightBtn?.classList.toggle('active', currentTheme === 'light');
-}
-
 export function toggleTheme(): void {
   const next: Theme = currentTheme === 'dark' ? 'light' : 'dark';
   applyTheme(next, true);
   void saveTheme(next);
 }
 
+/**
+ * Set the theme to a specific value, then persist to chrome.storage.local.
+ * Added by settings-redesign PLAN (Phase 1): the settings checkbox
+ * (#cfg-theme-dark) calls this directly so the module-level `currentTheme`
+ * stays in sync with the toolbar toggle and `T` keyboard shortcut.
+ */
+export async function setTheme(theme: Theme): Promise<void> {
+  applyTheme(theme, true);
+  await saveTheme(theme);
+}
+
 export async function initTheme(): Promise<void> {
   const theme = await loadTheme();
   applyTheme(theme, false);
 
-  document.getElementById('theme-dark')?.addEventListener('click', () => {
-    applyTheme('dark', true);
-    void saveTheme('dark');
-  });
-
-  document.getElementById('theme-light')?.addEventListener('click', () => {
-    applyTheme('light', true);
-    void saveTheme('light');
+  // Single entry point: the toggle button in the toolbar.
+  // The `T` keyboard shortcut delegates here via .click() (keyboard-shortcuts.ts:113).
+  // The Settings checkbox routes through setTheme() (settings-drawer.ts:629).
+  document.getElementById('btn-theme-toggle')?.addEventListener('click', () => {
+    toggleTheme();
   });
 }

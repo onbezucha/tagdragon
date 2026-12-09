@@ -24,57 +24,69 @@
 </p>
 
 <p align="center">
-  <em>59 providers · DataLayer Inspector · Consent Panel · No data leaves your browser</em>
+  <em>59 providers · DataLayer Inspector · Consent Panel · 100% local — no data leaves your browser</em>
+</p>
+
+<p align="center">
+  <img src="assets/screenshots/overview.png" alt="TagDragon Network tab: providers drawer, request stream and decoded GA4 hit" width="920">
 </p>
 
 ---
 
-## ✨ Features
+## Stop guessing what your tags are doing
+
+Every page you ship fires dozens of tracking calls — analytics, ads, pixels, tag managers, replay tools. When a number looks wrong in a report, the cause is buried in a wall of raw network requests with cryptic parameters like `gcs=G111` or `pr1=idSKU-1042~nm…`.
+
+**TagDragon puts a decoder in your DevTools.** It recognises **59 marketing and analytics providers**, turns every request into labelled, grouped, human-readable parameters, and lines it up with the dataLayer pushes that caused it. No proxy, no account, no setup. Open DevTools and see exactly what leaves the page.
+
+---
+
+## ✨ What you get
+
+### 🔍 Every tracking request, decoded
+Real-time capture from 59 providers — GA4, Google Ads, Meta, TikTok, LinkedIn, Adobe, Hotjar, Clarity and many more. Parameters are grouped into meaningful sections (Hit Info, Measurement, Consent, E-commerce…), with one-click **Copy URL / cURL / params**.
+
+### 🗂️ A providers drawer that scales
+See at a glance which vendors fire and how often. Search, filter by HTTP status and method, and toggle whole categories or single providers. Collapse it to a slim icon rail when you need the room — your choice is remembered.
+
+<p align="center">
+  <img src="assets/screenshots/rail.png" alt="Compact layout with the providers drawer collapsed to an icon rail" width="720">
+</p>
+
+### 🧠 DataLayer Inspector
+Capture pushes from GTM, Tealium, Adobe, Segment and W3C `digitalData`. See what changed with every push, browse the cumulative state, jump to the network requests a push triggered, and validate events against built-in and custom rules.
+
+**E-commerce reconciliation** checks that declared value matches the sum of items, that currency is valid ISO 4217 and that purchases carry a transaction ID — before your revenue report does it for you.
+
+<p align="center">
+  <img src="assets/screenshots/datalayer.png" alt="DataLayer tab with GTM pushes, e-commerce reconciliation and validation" width="920">
+</p>
+
+### 🔐 Consent you can test
+Inspect the live consent state of your CMP (OneTrust, Cookiebot, Usercentrics, Didomi, TCF…), override it, and watch which tags respond. A consent pill in the status bar keeps the current state visible while you work.
+
+### 🐉 Adobe environment switcher
+Flip Adobe Launch between **DEV / ACC / PROD** with network-level redirects — no code changes, persists across navigations.
+
+### ⌨️ Fast, keyboard-first, tidy
+One compact toolbar, a keyboard-navigable ⋯ menu for everything else, light and dark themes, and a layout that stays usable even in a narrow docked DevTools panel.
 
 <table>
 <tr>
-<td width="33%" valign="top">
-
-### 🔍 Request Capture
-Real-time monitoring of tracking requests from 59 providers. Pause/resume, sort, auto-prune.
-
-</td>
-<td width="33%" valign="top">
-
-### 🗄️ DataLayer Inspector
-Intercept pushes from GTM, Tealium, Adobe, Segment, and W3C digitalData. Deep diff, cumulative state, network correlation, validation, watch paths, and group-by-source.
-
-</td>
-<td width="33%" valign="top">
-
-### 🔐 Consent Panel
-Inspect and override cookie/consent state. Test consent mode behavior without manually clearing cookies.
-
-</td>
+<td width="50%"><img src="assets/screenshots/menu.png" alt="The overflow menu: export, consent, Adobe environment, cookies, theme, settings"></td>
+<td width="50%"><img src="assets/screenshots/light.png" alt="TagDragon light theme"></td>
 </tr>
 <tr>
-<td width="33%" valign="top">
-
-### 📊 59 Providers
-GA4, Meta, TikTok, LinkedIn, Adobe, Hotjar, Braze, HubSpot, Medallia, RudderStack, and 49 more across 9 categories.
-
-</td>
-<td width="33%" valign="top">
-
-### 🔄 Adobe Env Switcher
-Switch between DEV/ACC/PROD Adobe Launch environments via network-level redirects. Persists across navigations.
-
-</td>
-<td width="33%" valign="top">
-
-### 📤 Export
-Download captured requests as JSON. Extension popup with live stats and provider breakdown.
-
-</td>
+<td align="center"><sub>Everything in one ⋯ menu</sub></td>
+<td align="center"><sub>Light theme, readable provider names</sub></td>
 </tr>
 </table>
 
-> **See it in action** — visit [tagdragon.net](https://www.tagdragon.net) for screenshots and a live demo.
+---
+
+## 🔒 Private by design
+
+TagDragon runs entirely in your browser. It makes **no external network calls**, has no analytics of its own, and never uploads what it captures. Sessions and exports stay on your machine.
 
 ---
 
@@ -143,10 +155,16 @@ npm run dev    # Watches CSS + JS for live changes
 
 | Shortcut | Action |
 |----------|--------|
-| `Ctrl+L` | Clear all requests |
-| `Ctrl+F` | Focus search input |
-| `↑ / ↓` | Navigate list |
-| `Esc` | Clear search / close panel |
+| `/` | Focus the filter field |
+| `Space` | Pause / resume capture |
+| `Backspace` | Clear captured data |
+| `↑ / ↓` | Move through requests or pushes |
+| `Home / End` | Jump to first / last item |
+| `1`–`5` | Switch view modes |
+| `E` | Export as JSON |
+| `T` | Toggle light / dark theme |
+| `Ctrl+,` | Open Settings |
+| `Esc` | Close menu, panel or popover |
 
 👉 Full shortcut reference: [tagdragon.net/docs/keyboard-shortcuts](https://www.tagdragon.net/docs/keyboard-shortcuts)
 
@@ -161,7 +179,7 @@ npm run dev    # Watches CSS + JS for live changes
 | `npm run lint` | ESLint check |
 | `npm run format` | Prettier auto-format |
 | `npm run format:check` | Prettier check (CI) |
-| `npm run test` | Vitest run all tests (115 test files) |
+| `npm run test` | Vitest run all tests (150+ test files) |
 | `npm run test:watch` | Vitest watch mode |
 | `npm run test:coverage` | Vitest with coverage report |
 | `npm run analyze` | Build with bundle visualizer → `dist/stats.html` |

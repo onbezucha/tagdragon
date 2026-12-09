@@ -14,7 +14,6 @@ const mocks = vi.hoisted(() => {
   const esc = vi.fn((str: unknown) => String(str));
 
   // ── panel state ───────────────────────────────────────────────────────────
-  const getAllRequests = vi.fn(() => [] as ParsedRequest[]);
   const getActiveProviders = vi.fn(() => new Set<string>());
 
   // ── datalayer state ────────────────────────────────────────────────────────
@@ -34,7 +33,6 @@ const mocks = vi.hoisted(() => {
 
   return {
     esc,
-    getAllRequests,
     getActiveProviders,
     getDlTotalCount,
     registerPopover,
@@ -94,7 +92,6 @@ vi.mock('@/panel/utils/format', () => ({
 }));
 
 vi.mock('@/panel/state', () => ({
-  getAllRequests: mocks.getAllRequests,
   getActiveProviders: mocks.getActiveProviders,
 }));
 
@@ -157,6 +154,15 @@ vi.mock('lucide', () => ({
   Pin: vi.fn(),
   GitFork: vi.fn(),
   Boxes: vi.fn(),
+  // ─── Settings section icons (Phase 1 of settings-redesign PLAN) ─────
+  Monitor: vi.fn(),
+  // ─── Info trust banner (Phase 3 of about-panel-audit PLAN) ─────
+  ShieldCheck: vi.fn(),
+  // ─── DataLayer Save Session button (Phase 7 of sessions PLAN) ─────
+  Save: vi.fn(),
+  Ellipsis: vi.fn(),
+  PanelLeftOpen: vi.fn(),
+  PanelLeftClose: vi.fn(),
 }));
 
 // ─── DYNAMIC IMPORT ───────────────────────────────────────────────────────────
@@ -190,7 +196,6 @@ beforeEach(async () => {
 
   // Re-setup state mocks
   vi.doMock('@/panel/state', () => ({
-    getAllRequests: mocks.getAllRequests,
     getActiveProviders: mocks.getActiveProviders,
   }));
 
@@ -240,6 +245,15 @@ beforeEach(async () => {
     Pin: vi.fn(),
     GitFork: vi.fn(),
     Boxes: vi.fn(),
+    // ─── Settings section icons (Phase 1 of settings-redesign PLAN) ─────
+    Monitor: vi.fn(),
+    // ─── Info trust banner (Phase 3 of about-panel-audit PLAN) ─────
+    ShieldCheck: vi.fn(),
+    // ─── DataLayer Save Session button (Phase 7 of sessions PLAN) ─────
+    Save: vi.fn(),
+    Ellipsis: vi.fn(),
+    PanelLeftOpen: vi.fn(),
+    PanelLeftClose: vi.fn(),
   }));
 
   // Dynamic import
@@ -263,6 +277,9 @@ function createFixture(): void {
     <div class="info-description" id="info-description">
       <span id="info-provider-count">59</span>
       <span id="info-category-count">9</span>
+    </div>
+    <div class="info-trust-banner">
+      <span id="info-trust-text">All data stays in your browser — nothing is sent to any server.</span>
     </div>
     <div id="info-session-stats">
       <span id="info-stat-requests">0</span>
@@ -288,6 +305,10 @@ function createFixture(): void {
       <div class="info-section-content"><div id="info-shortcuts-list"></div></div>
     </div>
     <div class="info-section">
+      <button class="info-section-header" aria-expanded="false">👁️ View modes</button>
+      <div class="info-section-content"><div id="info-view-modes"></div></div>
+    </div>
+    <div class="info-section">
       <button class="info-section-header" aria-expanded="false">📡 DataLayer sources</button>
       <div class="info-section-content"><div id="info-dl-sources"></div></div>
     </div>
@@ -311,7 +332,6 @@ function createFixture(): void {
 
   // Reset mock call counts and return values
   mocks.esc.mockImplementation((str: unknown) => String(str));
-  mocks.getAllRequests.mockReturnValue([]);
   mocks.getActiveProviders.mockReturnValue(new Set<string>());
   mocks.getDlTotalCount.mockReturnValue(0);
   mocks.registerPopover.mockReturnValue(undefined);
@@ -372,13 +392,13 @@ describe('info-popover component', () => {
       expect(countEl?.textContent).toBe('59');
     });
 
-    // ── 4. zobrazí 5 collapsible sekcí ───────────────────────────────────────
+    // ── 4. zobrazí 6 collapsible sekcí ───────────────────────────────────────
 
-    it('zobrazí 5 collapsible sekcí', () => {
+    it('zobrazí 6 collapsible sekcí', () => {
       initInfoPopover();
 
       const sections = mocks.mockInfoPopover?.querySelectorAll('.info-section');
-      expect(sections?.length).toBe(5);
+      expect(sections?.length).toBe(6);
     });
 
     // ── 5. expanduje sekci při kliknutí na header ───────────────────────────────
@@ -492,6 +512,29 @@ describe('info-popover component', () => {
       // Check that source items are rendered
       const sources = dlSources?.querySelectorAll('.info-dl-source');
       expect(sources?.length).toBeGreaterThan(0);
+    });
+
+    // ── 14. vyrenderuje view modes sekci ─────────────────────────────────────
+
+    it('vyrenderuje view modes sekci', () => {
+      initInfoPopover();
+
+      const viewModes = document.getElementById('info-view-modes');
+      expect(viewModes?.children.length).toBeGreaterThan(0);
+
+      // Check that mode items are rendered
+      const modes = viewModes?.querySelectorAll('.info-view-mode');
+      expect(modes?.length).toBe(4); // Stream, Grouped, Pinned, Stack
+    });
+
+    // ── 15. zobrazí trust banner ─────────────────────────────────────────────
+
+    it('zobrazí trust banner', () => {
+      initInfoPopover();
+
+      const banner = mocks.mockInfoPopover?.querySelector('.info-trust-banner');
+      expect(banner).not.toBeNull();
+      expect(banner?.textContent).toContain('browser');
     });
   });
 
@@ -615,109 +658,12 @@ describe('info-popover component', () => {
       expect(isOpen()).toBe(true);
     });
 
-    // ── opens popover and calls renderSessionStats ───────────────────────────
-
-    it('otevře popover a zavolá renderSessionStats', () => {
-      mocks.getAllRequests.mockReturnValue([]);
-      mocks.getActiveProviders.mockReturnValue(new Set<string>());
-      mocks.getDlTotalCount.mockReturnValue(0);
-
-      initInfoPopover();
-
-      // Open the popover
-      mocks.mockBtnInfo?.click();
-
-      // Stats should be rendered with current state values
-      const statRequests = document.getElementById('info-stat-requests');
-      expect(statRequests?.textContent).toBe('0');
-    });
-
     // ── registers with popover manager ───────────────────────────────────────
 
     it('zaregistruje popover přes registerPopover', () => {
       initInfoPopover();
 
       expect(mocks.registerPopover).toHaveBeenCalledWith('info', closeInfoPopover);
-    });
-  });
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // SESSION STATS
-  // ═══════════════════════════════════════════════════════════════════════════
-
-  describe('session stats', () => {
-    // ── renders request count from state ───────────────────────────────────
-
-    it('zobrazí počet requestů ze stavu', () => {
-      const mockRequests: ParsedRequest[] = [
-        {
-          id: 1,
-          provider: 'GA4',
-          color: '#ff0000',
-          url: 'https://www.google-analytics.com/g/collect',
-          method: 'POST',
-          status: 200,
-          timestamp: '2024-01-01T14:30:00.000Z',
-          duration: 150,
-          size: 1024,
-          allParams: {},
-          decoded: {},
-          postBody: null,
-        },
-        {
-          id: 2,
-          provider: 'GA4',
-          color: '#ff0000',
-          url: 'https://www.google-analytics.com/g/collect',
-          method: 'POST',
-          status: 200,
-          timestamp: '2024-01-01T14:30:00.000Z',
-          duration: 150,
-          size: 1024,
-          allParams: {},
-          decoded: {},
-          postBody: null,
-        },
-      ];
-      mocks.getAllRequests.mockReturnValue(mockRequests);
-      mocks.getActiveProviders.mockReturnValue(new Set(['GA4']));
-      mocks.getDlTotalCount.mockReturnValue(5);
-
-      initInfoPopover();
-
-      // Open popover to trigger renderSessionStats
-      mocks.mockBtnInfo?.click();
-
-      const statRequests = document.getElementById('info-stat-requests');
-      expect(statRequests?.textContent).toBe('2');
-    });
-
-    // ── renders provider count from state ──────────────────────────────────
-
-    it('zobrazí počet providerů ze stavu', () => {
-      mocks.getAllRequests.mockReturnValue([]);
-      mocks.getActiveProviders.mockReturnValue(new Set(['GA4', 'Meta Pixel']));
-      mocks.getDlTotalCount.mockReturnValue(0);
-
-      initInfoPopover();
-      mocks.mockBtnInfo?.click();
-
-      const statProviders = document.getElementById('info-stat-providers');
-      expect(statProviders?.textContent).toBe('2');
-    });
-
-    // ── renders DL push count from state ─────────────────────────────────────
-
-    it('zobrazí DL push count ze stavu', () => {
-      mocks.getAllRequests.mockReturnValue([]);
-      mocks.getActiveProviders.mockReturnValue(new Set<string>());
-      mocks.getDlTotalCount.mockReturnValue(42);
-
-      initInfoPopover();
-      mocks.mockBtnInfo?.click();
-
-      const statDl = document.getElementById('info-stat-dl');
-      expect(statDl?.textContent).toBe('42');
     });
   });
 

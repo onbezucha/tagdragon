@@ -11,7 +11,7 @@ import {
   getFilterMethod,
   syncHiddenProviders,
 } from '../../state';
-import { onProviderPillToggled } from './popover';
+import { onProviderPillToggled } from './drawer';
 import { getProviderGroup, UNGROUPED_ID, UNGROUPED_LABEL } from '@/shared/provider-groups';
 import { getCachedIcon } from '../../utils/icon-builder';
 import { GROUP_ICONS } from '../../utils/group-icons';
@@ -151,10 +151,9 @@ export function ensureProviderPill(
   updateActiveFiltersCallback: () => void
 ): void {
   const activeProviders = getActiveProviders();
-  if (activeProviders.has(data.provider)) {
-    incrementProviderCount(data.provider);
-    return;
-  }
+  // Counts are owned by incrementProviderCount() (called when the request is stored);
+  // this function only makes sure the pill exists and shows the cached count.
+  if (activeProviders.has(data.provider)) return;
   activeProviders.add(data.provider);
 
   const group = getProviderGroup(data.provider);
@@ -175,6 +174,7 @@ export function ensureProviderPill(
   const pill = document.createElement('div');
   pill.className = `ppill ${isHidden ? 'inactive' : 'active'}`;
   pill.dataset.provider = data.provider;
+  pill.title = data.provider; // names the provider in the collapsed icon rail
   pill.innerHTML = `
     <span class="ppill-icon" style="--pill-color:${data.color}"></span>
     <span class="ppill-name">${esc(data.provider)}</span>
@@ -203,7 +203,7 @@ export function ensureProviderPill(
   });
   $pillsContainer.appendChild(pill);
 
-  incrementProviderCount(data.provider);
+  syncNewPillCounts(data.provider, groupId);
   updateFilterBarVisibility();
   updateGroupStates();
   updateFooterSummary();
@@ -211,6 +211,27 @@ export function ensureProviderPill(
 }
 
 // ─── COUNTS ───────────────────────────────────────────────────────────────────
+
+/**
+ * A pill is created after its first request was already counted in the cache
+ * (the group badge did not exist yet, so it was skipped). Bring the new pill and
+ * its group badge in line with the cache without incrementing anything.
+ */
+function syncNewPillCounts(provider: string, groupId: string): void {
+  const pill = document.querySelector(`.ppill[data-provider="${CSS.escape(provider)}"]`);
+  const countEl = pill?.querySelector('.ppill-count') as HTMLElement | null;
+  if (countEl) countEl.textContent = String(_providerCounts.get(provider) ?? 0);
+
+  let total = 0;
+  for (const [name, count] of _providerCounts) {
+    if ((getProviderGroup(name)?.id ?? UNGROUPED_ID) === groupId) total += count;
+  }
+  if (total > 0) _groupTotals.set(groupId, total);
+  const badge = DOM.providerGroupList
+    ?.querySelector(`.pgroup[data-group="${CSS.escape(groupId)}"]`)
+    ?.querySelector('.pgroup-count') as HTMLElement | null;
+  if (badge) badge.textContent = total > 0 ? String(total) : '';
+}
 
 /**
  * Increment the cached count for a provider and update its pill + group badge.
@@ -243,52 +264,11 @@ export function incrementProviderCount(provider: string): void {
 }
 
 /**
- * Update provider counts in pills and group badges from cache.
- */
-function updateProviderCounts(): void {
-  qsa('.ppill').forEach((pill) => {
-    const provider = (pill as HTMLElement).dataset.provider!;
-    const count = _providerCounts.get(provider) ?? 0;
-    const countEl = pill.querySelector('.ppill-count') as HTMLElement;
-    if (countEl) countEl.textContent = String(count);
-  });
-
-  // Update group count badges
-  const groupList = DOM.providerGroupList;
-  if (!groupList) return;
-  qsa('.pgroup', groupList).forEach((group) => {
-    const $badge = group.querySelector('.pgroup-count') as HTMLElement;
-    if (!$badge) return;
-    let total = 0;
-    qsa('.ppill', group).forEach((pill) => {
-      const provider = (pill as HTMLElement).dataset.provider!;
-      total += _providerCounts.get(provider) ?? 0;
-    });
-    $badge.textContent = total > 0 ? String(total) : '';
-  });
-}
-
-/**
  * Reset the provider count cache (e.g., when requests are cleared).
  */
 export function resetProviderCounts(): void {
   _providerCounts.clear();
   _groupTotals.clear();
-}
-
-/**
- * Bulk-set provider counts from an external source (e.g., after pruning).
- * Syncs the cache without touching the DOM — call updateProviderCounts() after to refresh display.
- */
-export function setProviderCounts(counts: Record<string, number>): void {
-  _providerCounts.clear();
-  _groupTotals.clear();
-  for (const [provider, count] of Object.entries(counts)) {
-    _providerCounts.set(provider, count);
-    const group = getProviderGroup(provider);
-    const groupId = group?.id ?? UNGROUPED_ID;
-    _groupTotals.set(groupId, (_groupTotals.get(groupId) ?? 0) + count);
-  }
 }
 
 /**
@@ -376,56 +356,6 @@ function toggleProvider(
   updateGroupStates();
   updateFooterSummary();
   updateHiddenBadge();
-  onProviderPillToggled();
-}
-
-// ─── TOGGLE BY NAME ───────────────────────────────────────────────────────────
-
-/**
- * Toggle a provider's visibility by name (without requiring a pill DOM element).
- *
- * Used by the Systems Pills in Row 3, which re-render themselves via
- * renderSystemsPills() after each filter change (no manual DOM class swap needed).
- *
- * If a matching .ppill element exists in the popover, it will be updated too
- * (kept in sync with the hiddenProviders state).
- */
-export function toggleProviderByName(
-  name: string,
-  applyFiltersCallback: () => void,
-  updateActiveFiltersCallback: () => void
-): void {
-  const hiddenProviders = getHiddenProviders();
-  const isCurrentlyHidden = hiddenProviders.has(name);
-
-  if (isCurrentlyHidden) {
-    hiddenProviders.delete(name);
-  } else {
-    hiddenProviders.add(name);
-  }
-
-  // Update the matching .ppill element in the popover (if present).
-  // We use [data-provider] attribute to find it (the popover pills use this).
-  const popoverPill = document.querySelector<HTMLElement>(
-    `.ppill[data-provider="${CSS.escape(name)}"]`
-  );
-  if (popoverPill) {
-    popoverPill.classList.toggle('active', !isCurrentlyHidden);
-    popoverPill.classList.toggle('inactive', isCurrentlyHidden);
-    // Toggle the hide icon visibility (same logic as toggleProvider)
-    const iconEl = popoverPill.querySelector('.ppill-icon');
-    if (iconEl) {
-      iconEl.classList.toggle('icon-hidden', !isCurrentlyHidden);
-    }
-  }
-
-  syncHiddenProviders();
-  applyFiltersCallback();
-  updateActiveFiltersCallback();
-  updateGroupStates();
-  updateFooterSummary();
-  updateHiddenBadge();
-  updateFilterBarVisibility(); // ensure filter button .active + badge stay in sync even if applyFiltersCallback throws
   onProviderPillToggled();
 }
 

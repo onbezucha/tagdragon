@@ -6,7 +6,14 @@ import { initPopupBridge } from './popup-bridge';
 import { initBadge } from './badge';
 import { generateId } from '@/shared/id-gen';
 import { headersToObj } from '@/shared/http-utils';
-import { validateRedirectUrls, deduplicateCookies, buildCookieUrl } from './redirect-utils';
+import {
+  validateRedirectUrls,
+  deduplicateCookies,
+  buildCookieUrl,
+  shouldAllowCookieDeletion,
+  type CookieDeletionRequest,
+  type CookieDeletionSender,
+} from './redirect-utils';
 
 initPopupBridge();
 initBadge();
@@ -224,26 +231,22 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       return;
     }
 
-    // Validate that the URL's origin matches the sender's tab origin
-    if (_sender.tab?.url) {
-      try {
-        const senderOrigin = new URL(_sender.tab.url).origin;
-        if (senderOrigin !== urlObj.origin) {
-          sendResponse({ deleted: 0 });
-          return;
-        }
-      } catch {
-        sendResponse({ deleted: 0 });
-        return;
-      }
-      // Direct tab sender — origin validated, proceed with deletion
-      (async () => {
-        await performCookieDeletion(url, urlObj, sendResponse);
-      })();
-      return true; // async
-    } else if (message.source === 'devtools' && typeof message.tabId === 'number') {
-      // DevTools panel sender — validate via inspected tab
-      (async () => {
+    // Validate sender origin against target URL — extracted to redirect-utils
+    // so the security-critical path is unit-testable independently.
+    if (
+      !shouldAllowCookieDeletion(
+        { url, source: message.source, tabId: message.tabId } as CookieDeletionRequest,
+        { tab: _sender.tab } as CookieDeletionSender
+      )
+    ) {
+      sendResponse({ deleted: 0 });
+      return;
+    }
+
+    // Sender is trusted. Fetch the inspected tab URL when needed for the
+    // devtools path, then proceed with deletion.
+    (async () => {
+      if (!_sender.tab?.url && message.source === 'devtools' && typeof message.tabId === 'number') {
         try {
           const tab = await chrome.tabs.get(message.tabId);
           const tabOrigin = new URL(tab.url ?? '').origin;
@@ -251,17 +254,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             sendResponse({ deleted: 0 });
             return;
           }
-          await performCookieDeletion(url, urlObj, sendResponse);
         } catch {
           sendResponse({ deleted: 0 });
+          return;
         }
-      })();
-      return true; // async
-    } else {
-      // Unknown sender without tab — not allowed
-      sendResponse({ deleted: 0 });
-      return;
-    }
+      }
+      await performCookieDeletion(url, urlObj, sendResponse);
+    })();
+    return true; // async
   }
 });
 

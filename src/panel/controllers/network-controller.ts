@@ -15,6 +15,7 @@ import {
   clearVisibleCache,
   removeFromVisibleCache,
 } from '../components/request-list';
+import { getViewModeManager } from '../views/view-mode-accessor';
 import { clearTabCache } from '../components/detail-pane';
 import {
   updateStatusBar,
@@ -471,7 +472,7 @@ function exportCsv(hostname: string, timestamp: number): void {
       return [...meta, ...params];
     });
 
-    downloadCsv(headers, rows, `tagdragon-${hostname}-${timestamp}.csv`);
+    downloadCsv([headers, ...rows], `tagdragon-${hostname}-${timestamp}.csv`);
 
     if ($statusStats) $statusStats.textContent = `✓ Exported ${requests.length} requests to CSV`;
     setTimeout(() => {
@@ -516,6 +517,16 @@ function receiveRequest(data: ParsedRequest): void {
     if (!state.getRafId()) {
       state.setRafId(requestAnimationFrame(flushPendingRequests));
     }
+
+    // Notify the active view mode so non-stream views (GroupedView) can
+    // update incrementally. StreamView does not implement onRequestAdded —
+    // it renders via flushPendingRequests() above. PinnedView also lacks
+    // the hook (no-op). StackView.onRequestAdded (stack-view.ts:104) DOES
+    // exist but triggers a full this.render() — performance risk under
+    // high-traffic loads; consider debouncing in a follow-up.
+    // Called AFTER state.addRequest(data) (line ~497) so the request is
+    // already in state.getAllRequests() when the hook fires.
+    getViewModeManager()?.notifyRequestAdded(data);
   } catch (err) {
     console.error('[TagDragon] Error processing request', err);
   }
@@ -562,6 +573,50 @@ function updateDividerCounts(): void {
   }
 }
 
+/**
+ * Re-sync page dividers in #request-list after returning from a non-stream
+ * view (Grouped/Pinned/Stack). Dividers may be missing or misplaced because
+ * they were inserted into a hidden DOM.list while another view was active,
+ * or never inserted at all (receivePageNavigation works on DOM.list only,
+ * not the active view's container).
+ *
+ * Called from StreamView.activate() (stream-view.ts:21) on every entry,
+ * so it must be cheap and idempotent.
+ *
+ * Strategy: for each nav in state.getPageNavigations() that doesn't have
+ * a matching .page-divider[data-nav-id] in DOM.list, create one and insert
+ * it before the first request row with matching data-page-nav-id (asc) or
+ * prepend/append based on sort order (desc fallback when no row exists).
+ */
+function resyncPageDividers(): void {
+  const $list = DOM.list;
+  if (!$list) return;
+
+  const navs = state.getPageNavigations();
+  if (navs.length === 0) return;
+
+  for (const nav of navs) {
+    const existing = $list.querySelector(`.page-divider[data-nav-id="${nav.id}"]`);
+    if (existing) continue;
+
+    const divider = createPageDivider(nav);
+    const firstRow = $list.querySelector(`.req-row[data-page-nav-id="${nav.id}"]`);
+    if (firstRow) {
+      $list.insertBefore(divider, firstRow);
+    } else {
+      // No row with this navId yet — fallback by sort order
+      if (state.getConfig().sortOrder === 'desc') {
+        $list.insertBefore(divider, $list.firstChild);
+      } else {
+        $list.appendChild(divider);
+      }
+    }
+  }
+
+  // Update counts on all dividers (may have changed while view was inactive)
+  updateDividerCounts();
+}
+
 function initDividerInteractions(): void {
   const $list = DOM.list;
   if (!$list) return;
@@ -605,6 +660,7 @@ export function initNetworkController(): void {
   window.receiveRequest = receiveRequest;
   window.flushPendingRequests = flushPendingRequests;
   window.receivePageNavigation = receivePageNavigation;
+  window.resyncPageDividers = resyncPageDividers;
   initDividerInteractions();
 }
 

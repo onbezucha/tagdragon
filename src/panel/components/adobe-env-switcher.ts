@@ -91,19 +91,24 @@ async function clearEnvConfig(hostname: string): Promise<void> {
     const all = (stored.rt_adobe_env as AdobeEnvStorage) || {};
     delete all[hostname];
     await chrome.storage.local.set({ rt_adobe_env: all });
-  } catch {}
+  } catch (e) {
+    // F3 (stabilization audit): silent catch hid storage failures — the env
+    // badge would show "reset" while the stored config stayed. Warn loudly.
+    console.warn('[TagDragon] Failed to clear Adobe env config:', e);
+  }
 }
 
 // ─── ENV UI HELPERS ───────────────────────────────────────────────────────
 
 function updateEnvBadge(env: string, isWarning: boolean): void {
   const $envBadge = DOM.envBadge!;
-  const $envSeparator = DOM.envSeparator;
   if (!$envBadge) return;
 
   $envBadge.classList.remove('hidden');
   $envBadge.classList.remove('env-badge--dev', 'env-badge--acc');
-  if ($envSeparator) $envSeparator.style.display = '';
+  $envBadge.removeAttribute('aria-disabled');
+  $envBadge.style.opacity = '';
+  $envBadge.style.cursor = '';
 
   const labels: Record<string, string> = { dev: 'DEV', acc: 'ACC', prod: 'PROD' };
   const $envBadgeLabel = $envBadge.querySelector('.env-badge-label') as HTMLElement;
@@ -143,8 +148,9 @@ function setEnvBadgeIdle(): void {
   if (label) label.textContent = 'Adobe';
   if (chevron) chevron.style.display = 'none';
 
-  $envBadge.style.opacity = '0.5';
-  $envBadge.style.cursor = 'default';
+  $envBadge.setAttribute('aria-disabled', 'true');
+  $envBadge.style.opacity = '';
+  $envBadge.style.cursor = '';
   $envBadge.dataset.tooltip = 'Adobe environment not detected on this page';
 }
 
@@ -304,6 +310,7 @@ function setupEnvEventListeners(): void {
   if ($envBadge) {
     $envBadge.addEventListener('click', (e: MouseEvent) => {
       e.stopPropagation();
+      if ($envBadge.getAttribute('aria-disabled') === 'true') return;
       const isVisible = $envPopover.classList.contains('visible');
       closeAllPopovers();
       if (!isVisible) {
