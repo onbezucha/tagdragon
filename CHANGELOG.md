@@ -22,8 +22,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Detail pane Copy URL / cURL / params buttons did nothing.
 - E-commerce reconciliation panel in the DataLayer detail had no styling.
 - Splitter ignored the drawer width and could squeeze the detail pane to a few pixels.
+- Provider names in the request list ignored the light-theme contrast fix (inline colour
+  overrode the stylesheet).
 - Duplicate `id` and broken `aria-controls` on the detail tab panel; dialogs container no
   longer hidden from assistive tech.
+
+### Docs
+- README rewritten with product overview and screenshots (`assets/screenshots/`);
+  keyboard-shortcut table corrected to match the app.
+- Stale `Ctrl+L` / `Ctrl+F` shortcuts removed from the docs.
 
 ### Removed
 - Legacy Row 3 "systems pills" (module, popover, styles), the unused copy dropdown styles and

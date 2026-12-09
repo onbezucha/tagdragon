@@ -804,7 +804,10 @@
   }
 }
 
-/* ─── LIGHT THEME: readable provider names ─────────────────────────────── */
+/* ─── PROVIDER NAME COLOR (set via --provider-color; light theme darkens it) ─ */
+.req-provider-name {
+  color: var(--provider-color, var(--text-1));
+}
 [data-theme='light'] .req-provider-name {
   color: color-mix(in srgb, var(--provider-color, var(--text-1)) 58%, #000);
 }
