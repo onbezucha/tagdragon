@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   replaces the three toolbar rows. Export, Cookie consent, Adobe environment, Delete cookies,
   Clear all data, theme, Settings and About live in the ⋯ menu (keyboard navigable).
 - Providers moved to a collapsible left drawer with search, HTTP filters and per-provider
-  switches; collapsed it stays as an icon rail with counts and tooltips. State is remembered.
+  rows (click a row to show/hide it, no extra switch); collapsed it stays as an icon rail with counts and tooltips. State is remembered.
 - Status bar shows live Consent and Adobe environment pills.
 - Compact request detail header; higher-contrast text tokens; readable provider names in the
   light theme; toolbar collapses to icons on narrow panels.
@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Detail pane Copy URL / cURL / params buttons did nothing.
 - E-commerce reconciliation panel in the DataLayer detail had no styling.
 - Splitter ignored the drawer width and could squeeze the detail pane to a few pixels.
+- Content-script bridge no longer throws `Extension context invalidated` in pages that
+  were open when the extension was reloaded.
 - Provider names in the request list ignored the light-theme contrast fix (inline colour
   overrode the stylesheet).
 - Duplicate `id` and broken `aria-controls` on the detail tab panel; dialogs container no
