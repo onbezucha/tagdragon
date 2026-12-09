@@ -17,12 +17,7 @@ export {
 
 // ─── FROM DRAWER ─────────────────────────────────────────────────────────────
 
-export {
-  initProvidersDrawer,
-  toggleProviderFilter,
-  refreshHttpFilterPillStates,
-  type ProviderFilterContext,
-} from './drawer';
+export { initProvidersDrawer, toggleProviderFilter, refreshHttpFilterPillStates } from './drawer';
 
 // ─── INIT PROVIDER BAR ────────────────────────────────────────────────────────
 

@@ -4,7 +4,7 @@
 
 import type { ConsentData } from '@/types/consent';
 
-export type ConsentTone = 'ok' | 'partial' | 'off';
+type ConsentTone = 'ok' | 'partial' | 'off';
 
 export interface ConsentSummary {
   label: string;

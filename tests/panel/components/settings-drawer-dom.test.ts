@@ -879,14 +879,6 @@ describe('settings-drawer', () => {
     });
 
     it('cfg-dl-sort-field select volá setDlSortField', () => {
-      const body = document.getElementById('popover-body');
-      console.error('DEBUG body sections:', body?.querySelectorAll('.popover-section').length);
-      console.error(
-        'DEBUG ids:',
-        Array.from(body?.querySelectorAll('[id]') ?? [])
-          .map((e) => e.id)
-          .join(',')
-      );
       const select = document.getElementById('cfg-dl-sort-field') as HTMLSelectElement | null;
       expect(select).not.toBeNull();
 
