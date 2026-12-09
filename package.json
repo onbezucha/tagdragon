@@ -1,7 +1,7 @@
 {
   "name": "tagdragon",
   "type": "module",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "Chrome DevTools extension that captures and decodes network requests from marketing/analytics tracking services",
   "main": "dist/panel.js",
   "scripts": {

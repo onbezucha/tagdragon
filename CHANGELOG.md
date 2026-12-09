@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-09
+
 ### Changed
 - Panel redesign: a single 44px toolbar (tabs, search, view modes, Live/pause, Clear, ⋯ menu)
   replaces the three toolbar rows. Export, Cookie consent, Adobe environment, Delete cookies,
