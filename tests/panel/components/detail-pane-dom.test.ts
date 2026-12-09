@@ -1251,7 +1251,7 @@ describe('detail-pane', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
 
       expect(mockCopyToClipboard).toHaveBeenCalledWith(
-        "curl 'https://example.com/collect' \\\n  -X POST \\\n  --data-raw 'key=value'"
+        "curl 'https://example.com/collect' \\\n  -X 'POST' \\\n  --data-raw 'key=value'"
       );
     });
 
@@ -1274,7 +1274,7 @@ describe('detail-pane', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
 
       expect(mockCopyToClipboard).toHaveBeenCalledWith(
-        'curl \'https://example.com/collect\' \\\n  -X POST \\\n  --data-raw \'{"key":"value","num":42}\''
+        'curl \'https://example.com/collect\' \\\n  -X \'POST\' \\\n  --data-raw \'{"key":"value","num":42}\''
       );
     });
 
