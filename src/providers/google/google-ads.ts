@@ -5,9 +5,11 @@ export const googleAds: Provider = {
   name: 'Google Ads',
   color: '#4285F4',
   // Matches same endpoints as Omnibug — /pagead/conversion and /pagead/viewthroughconversion
-  // Must be before DoubleClick provider (more specific pattern)
+  // Must be before DoubleClick provider (more specific pattern).
+  // Also the Google tag's conversion/remarketing endpoint `/ccm/collect` (www.google.com or a
+  // first-party path such as /metrics/gs/ccm/collect) and `/pagead/1p-conversion/`.
   pattern:
-    /(googleads\.g\.doubleclick\.net|www\.googleadservices\.com)\/pagead\/(viewthroughconversion|conversion)/,
+    /(googleads\.g\.doubleclick\.net|www\.googleadservices\.com)\/pagead\/(viewthroughconversion|conversion)|\/ccm\/collect(?:\?|$)|\/pagead\/1p-conversion\//,
 
   parseParams(url: string, postBody: unknown): Record<string, string | undefined> {
     const p = getParams(url, postBody);
@@ -15,7 +17,12 @@ export const googleAds: Provider = {
     const conversionIdMatch = url.match(/\/(viewthroughconversion|conversion)\/(\d+)/);
     const conversionId = conversionIdMatch?.[2];
     const convType = conversionIdMatch?.[1];
-    const conversionType = convType === 'viewthroughconversion' ? 'View-through' : 'Click-through';
+    const isCcm = /\/ccm\/collect(?:\?|$)/.test(url);
+    const conversionType = isCcm
+      ? 'Google tag (ccm)'
+      : convType === 'viewthroughconversion'
+        ? 'View-through'
+        : 'Click-through';
 
     let eventName = p.en;
 
@@ -50,7 +57,7 @@ export const googleAds: Provider = {
     }
 
     const result: Record<string, string | undefined> = {
-      'Conversion ID': conversionId,
+      'Conversion ID': conversionId ?? p.tid,
       'Conversion Label': p.label,
       'Conversion Type': conversionType,
       Event: eventName,
@@ -76,6 +83,15 @@ export const googleAds: Provider = {
       'Product IDs': ecommProdid,
       'E-Commerce Type': ecommPagetype,
     };
+
+    // `/ccm/collect` carries the page URL in `dl` and event parameters as ep.* / epn.*
+    if (isCcm) {
+      result['Page URL'] = result['Page URL'] ?? p.dl;
+      result['Google Data ID'] = p.gdid;
+      for (const [key, value] of Object.entries(p)) {
+        if ((key.startsWith('ep.') || key.startsWith('epn.')) && value) result[key] = value;
+      }
+    }
     return result;
   },
 } as const;

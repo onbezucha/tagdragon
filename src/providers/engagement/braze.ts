@@ -5,7 +5,7 @@ import { parsePostBodyJson, formatJsonValue } from '../parse-helpers';
 export const braze: Provider = {
   name: 'Braze',
   color: '#FF9900',
-  pattern: /sdk\.iad-\d+\.braze\.com|dev\.appboy\.com|sdk\.fra-\d+\.braze\.com|sdk\.braze\.com/,
+  pattern: /sdk\.(?:iad|fra|us)-\d+\.braze\.(?:com|eu)|dev\.appboy\.com|sdk\.braze\.com/,
 
   parseParams(url: string, postBody: unknown): Record<string, string | undefined> {
     const p = getParams(url, postBody);
