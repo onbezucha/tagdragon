@@ -1,6 +1,6 @@
 import type { Provider } from '@/types/provider';
 import { getParams } from '../url-parser';
-import { parsePostBodyJson, titleCase, formatJsonValue } from '../parse-helpers';
+import { parsePostBodyJson, titleCase, formatJsonValue, batchLabel } from '../parse-helpers';
 
 export const mparticle: Provider = {
   name: 'mParticle',
@@ -53,7 +53,15 @@ export const mparticle: Provider = {
     result['SDK Version'] = str(body.sdk);
     result['Batch ID'] = str(body.batch_id);
 
-    result._eventName = data.event_name as string | undefined;
+    if (events && events.length > 1) {
+      const names = events.map((e) =>
+        str((e.data as Record<string, unknown> | undefined)?.event_name)
+      );
+      result['Events in request'] = names.map((n) => n ?? '(no name)').join(', ');
+      result._eventName = batchLabel(names);
+    } else {
+      result._eventName = data.event_name as string | undefined;
+    }
 
     return result;
   },

@@ -31,13 +31,13 @@ describe('GTM Provider', () => {
       ).toBe(true);
     });
 
-    it('does NOT match gtag/js with G- measurement ID', () => {
-      expect(gtm.pattern.test('https://www.googletagmanager.com/gtag/js?id=G-ABC123')).toBe(false);
+    it('matches gtag/js with G- measurement ID (GA4 tag load)', () => {
+      expect(gtm.pattern.test('https://www.googletagmanager.com/gtag/js?id=G-ABC123')).toBe(true);
     });
 
-    it('does NOT match gtag/js with AW- conversion ID', () => {
+    it('matches gtag/js with AW- conversion ID (Google Ads tag load)', () => {
       expect(gtm.pattern.test('https://www.googletagmanager.com/gtag/js?id=AW-123456789')).toBe(
-        false
+        true
       );
     });
 
@@ -113,5 +113,19 @@ describe('GTM Provider', () => {
       expect(result['Container ID']).toBe('GTM-POST');
       expect(result['Preview Auth']).toBe('auth');
     });
+  });
+});
+
+describe('GTM — Google tag loader labels', () => {
+  it('labels G-/AW-/DC- loads', () => {
+    expect(
+      gtm.parseParams('https://www.googletagmanager.com/gtag/js?id=G-ABC', null)._eventName
+    ).toBe('GA4 tag G-ABC');
+    expect(
+      gtm.parseParams('https://www.googletagmanager.com/gtag/js?id=AW-1', null)._eventName
+    ).toBe('Google Ads tag AW-1');
+    expect(
+      gtm.parseParams('https://www.googletagmanager.com/gtm.js?id=GTM-X', null)._eventName
+    ).toBe('Container GTM-X');
   });
 });

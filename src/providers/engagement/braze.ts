@@ -1,6 +1,6 @@
 import type { Provider } from '@/types/provider';
 import { getParams } from '../url-parser';
-import { parsePostBodyJson, formatJsonValue } from '../parse-helpers';
+import { parsePostBodyJson, formatJsonValue, batchLabel } from '../parse-helpers';
 
 export const braze: Provider = {
   name: 'Braze',
@@ -45,7 +45,15 @@ export const braze: Provider = {
       }
     }
 
-    result._eventName = eventName ?? p.event_name ?? p.name;
+    if (Array.isArray(body.events) && body.events.length > 1) {
+      const names = (body.events as Array<Record<string, unknown>>).map(
+        (e) => e.name as string | undefined
+      );
+      result['Events in request'] = names.map((n) => n ?? '(no name)').join(', ');
+      result._eventName = batchLabel(names);
+    } else {
+      result._eventName = eventName ?? p.event_name ?? p.name;
+    }
 
     return result;
   },

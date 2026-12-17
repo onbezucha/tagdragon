@@ -243,84 +243,63 @@ import { wrapArrayPush, isArgumentsObject, normalizeGtagArguments } from './wrap
 
   // ─── SEGMENT / window.analytics ──────────────────────────────────────────
 
+  // Segment's snippet installs a STUB `window.analytics` first; when analytics.js finishes
+  // loading it replaces the methods (or the whole object). Wrapping once would therefore
+  // lose every call after load, so wrapping is idempotent (marker flag) and re-applied
+  // periodically — see rewrapSegmentSoon().
+  let segIdx = 0;
+  const SEG_MARK = '__tagdragon_seg__';
+
   function interceptSegment(): void {
     const analytics = (window as unknown as Record<string, unknown>)['analytics'] as
       | Record<string, unknown>
       | undefined;
     if (!analytics || typeof analytics !== 'object') return;
 
-    let segIdx = 0;
-
-    // Segment's `page` method has two overloads:
-    //   page(name, properties?)
-    //   page(category, name, properties?)
-    // We detect which form was called by inspecting arg count.
-    const wrappedPage = function (...args: unknown[]): unknown {
-      const hasCategory = args.length >= 3;
-      const name = (hasCategory ? args[1] : args[0]) as string | undefined;
-      const properties = hasCategory ? args[2] : args[1];
-      const category = hasCategory ? (args[0] as string | undefined) : undefined;
-      sendPush(
-        'segment',
-        segIdx++,
-        new Date().toISOString(),
-        {
-          _method: 'page',
-          name,
-          category,
-          properties,
-        },
-        false
-      );
-      return (pageOrig as (...a: unknown[]) => unknown)(...args);
+    const wrap = (method: string, toData: (args: unknown[]) => Record<string, unknown>): void => {
+      const orig = analytics[method];
+      if (typeof orig !== 'function' || (orig as unknown as Record<string, unknown>)[SEG_MARK]) {
+        return;
+      }
+      const wrapped = function (this: unknown, ...args: unknown[]): unknown {
+        try {
+          sendPush('segment', segIdx++, new Date().toISOString(), toData(args), false);
+        } catch {
+          /* never break the page */
+        }
+        return (orig as (...a: unknown[]) => unknown).apply(this ?? analytics, args);
+      };
+      (wrapped as unknown as Record<string, unknown>)[SEG_MARK] = true;
+      analytics[method] = wrapped;
     };
 
-    const trackOrig = analytics['track'];
-    if (typeof trackOrig === 'function') {
-      analytics['track'] = function (...args: unknown[]): unknown {
-        sendPush(
-          'segment',
-          segIdx++,
-          new Date().toISOString(),
-          { _method: 'track', name: args[0], properties: args[1] },
-          false
-        );
-        return (trackOrig as (...a: unknown[]) => unknown)(...args);
+    wrap('track', (a) => ({ _method: 'track', name: a[0], properties: a[1] }));
+    // page(name, props) or page(category, name, props)
+    wrap('page', (a) => {
+      const hasCategory = a.length >= 3;
+      return {
+        _method: 'page',
+        name: hasCategory ? a[1] : a[0],
+        category: hasCategory ? a[0] : undefined,
+        properties: hasCategory ? a[2] : a[1],
       };
-    }
+    });
+    wrap('identify', (a) => ({ _method: 'identify', userId: a[0], traits: a[1] }));
+    wrap('group', (a) => ({ _method: 'group', groupId: a[0], traits: a[1] }));
+    wrap('alias', (a) => ({ _method: 'alias', userId: a[0], previousId: a[1] }));
+    wrap('screen', (a) => ({ _method: 'screen', name: a[0], properties: a[1] }));
+  }
 
-    const pageOrig = analytics['page'];
-    if (typeof pageOrig === 'function') {
-      analytics['page'] = wrappedPage;
-    }
-
-    const identifyOrig = analytics['identify'];
-    if (typeof identifyOrig === 'function') {
-      analytics['identify'] = function (...args: unknown[]): unknown {
-        sendPush(
-          'segment',
-          segIdx++,
-          new Date().toISOString(),
-          { _method: 'identify', userId: args[0], traits: args[1] },
-          false
-        );
-        return (identifyOrig as (...a: unknown[]) => unknown)(...args);
-      };
-    }
-
-    const groupOrig = analytics['group'];
-    if (typeof groupOrig === 'function') {
-      analytics['group'] = function (...args: unknown[]): unknown {
-        sendPush(
-          'segment',
-          segIdx++,
-          new Date().toISOString(),
-          { _method: 'group', groupId: args[0], traits: args[1] },
-          false
-        );
-        return (groupOrig as (...a: unknown[]) => unknown)(...args);
-      };
-    }
+  /** Re-apply Segment wrappers for ~30 s after detection (analytics.js swaps methods on load). */
+  function rewrapSegmentSoon(): void {
+    let n = 0;
+    const timer = setInterval(() => {
+      if (win['__tagdragon_generation__'] !== generation || ++n > 30) {
+        clearInterval(timer);
+        return;
+      }
+      interceptSegment();
+    }, 1000);
   }
 
   // ─── W3C DIGITAL DATA ────────────────────────────────────────────────────
@@ -438,6 +417,7 @@ import { wrapArrayPush, isArgumentsObject, normalizeGtagArguments } from './wrap
         ) {
           detected.segment = true;
           interceptSegment();
+          rewrapSegmentSoon();
         }
       }
     } catch {

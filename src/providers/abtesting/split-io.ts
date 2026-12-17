@@ -1,5 +1,5 @@
 import type { Provider } from '@/types/provider';
-import { parsePostBodyJson } from '../parse-helpers';
+import { parsePostBodyJson, batchLabel } from '../parse-helpers';
 
 /**
  * Split (acquired by Harness, June 2024 → Harness Feature Management & Experimentation)
@@ -27,6 +27,13 @@ export const splitIo: Provider = {
       'Traffic Type': trafficType,
       Value: value,
     };
+    if (body.length > 1) {
+      const names = body.map(
+        (e) => (e as Record<string, unknown>)?.eventTypeId as string | undefined
+      );
+      result['Events in request'] = names.map((n) => n ?? '(no type)').join(', ');
+      result._eventName = batchLabel(names);
+    }
     return result;
   },
 } as const;

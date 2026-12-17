@@ -223,3 +223,30 @@ describe('GA4 purchase validation no longer flags correct pushes', () => {
     expect(validatePush(push, rules).some((r) => r.severity === 'error')).toBe(true);
   });
 });
+
+import { mparticle } from '@/providers/cdp/mparticle';
+import { splitIo } from '@/providers/abtesting/split-io';
+import { braze } from '@/providers/engagement/braze';
+
+describe('other batch providers', () => {
+  it('mParticle, Split, Braze label batches', () => {
+    expect(
+      mparticle.parseParams(
+        'https://nativesdks.mparticle.com/v2/key/events',
+        JSON.stringify({ events: [{ data: { event_name: 'a' } }, { data: { event_name: 'b' } }] })
+      )._eventName
+    ).toBe('a +1');
+    expect(
+      splitIo.parseParams(
+        'https://events.split.io/api/events/bulk',
+        JSON.stringify([{ eventTypeId: 'x' }, { eventTypeId: 'y' }])
+      )._eventName
+    ).toBe('x +1');
+    expect(
+      braze.parseParams(
+        'https://sdk.iad-01.braze.com/api/v3/data',
+        JSON.stringify({ events: [{ name: 'p' }, { name: 'q' }] })
+      )._eventName
+    ).toBe('p +1');
+  });
+});
