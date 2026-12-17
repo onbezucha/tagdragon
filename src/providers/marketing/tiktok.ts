@@ -16,6 +16,10 @@ export const tiktokPixel: Provider = {
     const ctx = (body['context'] as Record<string, unknown>) ?? {};
     const ctxUser = (ctx['user'] as Record<string, unknown>) ?? {};
     const ctxPage = (ctx['page'] as Record<string, unknown>) ?? {};
+    const ctxPixel = (ctx['pixel'] as Record<string, unknown>) ?? {};
+    const ctxLib = (ctx['library'] as Record<string, unknown>) ?? {};
+    const isMonitor = /\/api\/v\d+\/monitor/.test(url);
+    const isAct = /\/api\/v\d+\/pixel\/act/.test(url);
 
     const str = (v: unknown): string | undefined => (v != null ? String(v) : undefined);
 
@@ -24,7 +28,10 @@ export const tiktokPixel: Provider = {
       Event: str(body['event']) ?? str(p['event']),
       Timestamp: str(body['timestamp']),
       // Pixel Info
-      'Pixel Code': str(body['pixel_code']) ?? str(p['pixel_code']),
+      'Pixel Code': str(ctxPixel['code']) ?? str(body['pixel_code']) ?? str(p['pixel_code']),
+      'Event ID': str(body['event_id']) || undefined,
+      'Anonymous ID': str(ctxUser['anonymous_id']),
+      'Library version': str(ctxLib['version']) ?? undefined,
       // Page
       URL: str(props['url']) ?? str(ctxPage['url']) ?? str(p['url']),
       Referrer: str(ctxPage['referrer']) || undefined,
@@ -58,6 +65,17 @@ export const tiktokPixel: Provider = {
       if (!skipProps.has(key)) {
         result[titleCase(key)] = formatJsonValue(value);
       }
+    }
+
+    // Telemetry and metadata calls share the /api/v2/ prefix but are not conversion events
+    if (isMonitor) {
+      result['Metric'] = str(body['metric_name']);
+      result._eventName = `Diagnostics: ${str(body['metric_name']) ?? 'monitor'}`;
+      return result;
+    }
+    if (isAct) {
+      result._eventName = str(body['action']) ?? 'Metadata';
+      return result;
     }
 
     result._eventName = str(body['event']) ?? str(p['event']);

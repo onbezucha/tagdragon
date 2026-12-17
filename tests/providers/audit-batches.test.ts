@@ -250,3 +250,37 @@ describe('other batch providers', () => {
     ).toBe('p +1');
   });
 });
+
+import { tiktokPixel } from '@/providers/marketing/tiktok';
+
+describe('TikTok pixel (format captured live from analytics.tiktok.com, lib 2.2.1)', () => {
+  it('reads pixel code from context.pixel.code and labels diagnostics', () => {
+    const ev = JSON.stringify({
+      event: 'ViewContent',
+      event_id: 'e1',
+      timestamp: '2026-12-17T10:53:39.276Z',
+      context: {
+        user: { anonymous_id: 'anon' },
+        pixel: { code: 'CTEST' },
+        page: { url: 'https://x.cz/', referrer: '' },
+        library: { name: 'pixel.js', version: '2.2.1' },
+      },
+      properties: { content_id: 'sku1', value: 12.5, currency: 'EUR' },
+    });
+    const r = tiktokPixel.parseParams('https://analytics.tiktok.com/api/v2/pixel', ev);
+    expect(r['Pixel Code']).toBe('CTEST');
+    expect(r['Event ID']).toBe('e1');
+    expect(r['Anonymous ID']).toBe('anon');
+    expect(r._eventName).toBe('ViewContent');
+    const mon = tiktokPixel.parseParams(
+      'https://analytics.tiktok.com/api/v2/monitor',
+      JSON.stringify({ metric_name: 'init_end', pixel_code: 'CTEST' })
+    );
+    expect(mon._eventName).toBe('Diagnostics: init_end');
+    const act = tiktokPixel.parseParams(
+      'https://analytics.tiktok.com/api/v2/pixel/act',
+      JSON.stringify({ action: 'Metadata', context: { pixel: { code: 'CTEST' } } })
+    );
+    expect(act._eventName).toBe('Metadata');
+  });
+});
