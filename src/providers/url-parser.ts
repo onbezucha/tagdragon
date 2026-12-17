@@ -136,3 +136,67 @@ export function extractPath(url: string, regex: RegExp): string | undefined {
   const m = url.match(regex);
   return m ? m[1] : undefined;
 }
+
+/**
+ * URL query + POST body as an ordered list of [key, value] pairs.
+ * Unlike {@link getParams} this keeps order and duplicates, which matters for
+ * formats that encode structure by position (e.g. Adobe Analytics context data:
+ * `c.&a.&page=Home&.a&.c`).
+ */
+export function getOrderedParams(url: string, postBody?: unknown): Array<[string, string]> {
+  const out: Array<[string, string]> = [];
+  const dec = (v: string): string => {
+    const x = v.replace(/\+/g, ' ');
+    try {
+      return decodeURIComponent(x);
+    } catch {
+      return x;
+    }
+  };
+  const addQuery = (q: string): void => {
+    for (const part of q.split('&')) {
+      if (!part) continue;
+      const eq = part.indexOf('=');
+      out.push(eq === -1 ? [dec(part), ''] : [dec(part.slice(0, eq)), dec(part.slice(eq + 1))]);
+    }
+  };
+  const qStart = url.indexOf('?');
+  if (qStart !== -1) {
+    const hash = url.indexOf('#', qStart);
+    addQuery(url.slice(qStart + 1, hash === -1 ? undefined : hash));
+  }
+  const body = postBodyToString(postBody);
+  if (body && body.includes('=') && !body.trimStart().startsWith('{')) addQuery(body);
+  return out;
+}
+
+/**
+ * Walk Adobe Analytics context data. Keys are wrapped in `c.` … `.c` markers and
+ * nested namespaces use `name.` … `.name` markers (neither carries a value).
+ * Returns flat dotted keys: `{ 'a.activitymap.page': 'Home', 'my.foo': 'bar' }`.
+ */
+export function parseAdobeContextData(pairs: Array<[string, string]>): Record<string, string> {
+  const result: Record<string, string> = {};
+  let inContext = false;
+  const stack: string[] = [];
+  for (const [key, value] of pairs) {
+    if (!inContext) {
+      if (key === 'c.' && value === '') inContext = true;
+      continue;
+    }
+    if (key === '.c' && value === '' && stack.length === 0) {
+      inContext = false;
+      continue;
+    }
+    if (value === '' && key.length > 1 && key.endsWith('.') && !key.startsWith('.')) {
+      stack.push(key.slice(0, -1));
+      continue;
+    }
+    if (value === '' && key.length > 1 && key.startsWith('.')) {
+      stack.pop();
+      continue;
+    }
+    result[[...stack, key].join('.')] = value;
+  }
+  return result;
+}

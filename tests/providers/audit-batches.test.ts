@@ -110,3 +110,47 @@ describe('Amplitude batch', () => {
     expect(r['Events in request']).toBe('a, b');
   });
 });
+
+import { adobeAA } from '@/providers/adobe/analytics';
+
+describe('Adobe Analytics context data and demdex', () => {
+  it('parses real `c.` … `.c` wrapped context data with nested namespaces', () => {
+    const u =
+      'https://x.sc.omtrdc.net/b/ss/rs1/1/JS-2.22.0/s123?AQB=1&pageName=home&c.&a.&activitymap.&page=Home&link=Buy&.activitymap&.a&my.&foo=bar&.my&.c&cc=EUR&vid=cust1&xact=T1&c1=p1&AQE=1';
+    const r = adobeAA.parseParams(u, null);
+    expect(JSON.parse(r['Context data'] as string)).toEqual({
+      'a.activitymap.page': 'Home',
+      'a.activitymap.link': 'Buy',
+      'my.foo': 'bar',
+    });
+    expect(r['Currency']).toBe('EUR');
+    expect(r['Customer visitor ID']).toBe('cust1');
+    expect(r['Transaction ID']).toBe('T1');
+    expect(r['prop1']).toBe('p1');
+  });
+
+  it('demdex /event is not shown as an Analytics page view', () => {
+    const r = adobeAA.parseParams('https://dpm.demdex.net/event?d_orgid=ABC%40AdobeOrg', null);
+    expect(r['Hit type']).toBe('Audience Manager');
+    expect(r._eventName).toBe('Audience Manager event');
+    const ibs = adobeAA.parseParams('https://dpm.demdex.net/ibs:dpid=1&dpuuid=u1', null);
+    expect(ibs._eventName).toBe('Partner ID sync');
+    expect(ibs['Partner ID']).toBe('1');
+  });
+});
+
+import { criteo } from '@/providers/marketing/criteo';
+
+describe('Criteo OneTag packed events', () => {
+  it('decodes p0..pN', () => {
+    const r = criteo.parseParams(
+      'https://sslwidget.criteo.com/event?a=1234&v=5.23.0&p0=e%3Dexd%26site_type%3Dd&p1=e%3Dvp%26p%3DABC&p2=e%3Ddis&adce=1',
+      null
+    );
+    expect(r['Account']).toBe('1234');
+    expect(r['Event']).toBe('viewItem');
+    expect(r['Events in request']).toBe('extraData, viewItem, display');
+    expect(r['#2 viewItem: p']).toBe('ABC');
+    expect(r._eventName).toBe('viewItem +2');
+  });
+});
