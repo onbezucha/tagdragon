@@ -9,6 +9,7 @@ export const demandbase: Provider = {
   parseParams(url: string, postBody: unknown): Record<string, string | undefined> {
     const p = getParams(url, postBody);
     return {
+      _eventName: /api\.demandbase\.com/.test(url) ? 'IP lookup' : 'Tag',
       'Company ID': p.company_id,
       Company: p.company_name,
       Key: p.key,

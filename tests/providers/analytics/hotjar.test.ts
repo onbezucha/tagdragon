@@ -57,10 +57,21 @@ describe('Hotjar Provider', () => {
       expect(result['Request Type']).toBe('hjboot');
     });
 
-    it('sets _eventName to Request Type', () => {
+    it('sets _eventName to the last API path segment', () => {
       const url = 'https://hotjar.com/api/v2/events?hjid=789';
       const result = hotjar.parseParams(url, {});
-      expect(result._eventName).toBe('api');
+      expect(result._eventName).toBe('events');
+    });
+
+    it('labels the script and boot requests', () => {
+      expect(
+        hotjar.parseParams('https://static.hotjar.com/c/hotjar-1.js', {})._eventName
+      ).toBeDefined();
+      expect(
+        hotjar.parseParams('https://script.hotjar.com/modules.js', {})._eventName
+      ).toBeDefined();
+      expect(hotjar.parseParams('https://hotjar.com/hjboot?id=1', {})._eventName).toBe('Boot');
+      expect(hotjar.parseParams('https://hotjar.com/h.js', {})._eventName).toBe('Script');
     });
 
     it('returns undefined for missing Site ID', () => {

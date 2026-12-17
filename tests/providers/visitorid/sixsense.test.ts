@@ -93,7 +93,7 @@ describe('6Sense', () => {
       const url = 'https://j.6sc.co/track';
       const result = sixsense.parseParams(url, null);
 
-      expect(result).toEqual({});
+      expect(result).toEqual({ _eventName: 'Lookup' });
     });
   });
 });

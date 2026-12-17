@@ -9,6 +9,7 @@ export const ensighten: Provider = {
   parseParams(url: string, postBody: unknown): Record<string, string | undefined> {
     const p = getParams(url, postBody);
     return {
+      _eventName: p.bootstrap ? 'Bootstrap' : 'Script',
       Bootstrap: p.bootstrap,
       Client: p.client,
       Space: p.pub,

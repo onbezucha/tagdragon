@@ -82,7 +82,7 @@ describe('Ensighten', () => {
       const url = 'https://nexus.ensighten.com/bootstrap/client';
       const result = ensighten.parseParams(url, null);
 
-      expect(result).toEqual({});
+      expect(result).toEqual({ _eventName: 'Script' });
     });
   });
 });

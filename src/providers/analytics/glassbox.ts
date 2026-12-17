@@ -8,7 +8,9 @@ export const glassbox: Provider = {
 
   parseParams(url: string, postBody: unknown): Record<string, string | undefined> {
     const p = getParams(url, postBody);
+    const seg = url.match(/glassbox\.com\/([a-z]+)/)?.[1];
     return {
+      _eventName: seg ?? 'collect',
       'Session ID': p.sessionId,
       'Customer ID': p.customerId,
       'Page URL': p.pageUrl,

@@ -84,6 +84,7 @@ describe('Demandbase', () => {
       const result = demandbase.parseParams(url, null);
 
       expect(result).toEqual({
+        _eventName: 'Tag',
         'Company ID': 'xyz',
       });
     });
@@ -92,7 +93,7 @@ describe('Demandbase', () => {
       const url = 'https://api.demandbase.com/identify';
       const result = demandbase.parseParams(url, null);
 
-      expect(result).toEqual({});
+      expect(result).toEqual({ _eventName: 'IP lookup' });
     });
   });
 });

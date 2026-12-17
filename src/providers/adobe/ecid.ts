@@ -9,6 +9,7 @@ export const adobeECID: Provider = {
   parseParams(url: string, postBody: unknown): Record<string, string | undefined> {
     const p = getParams(url, postBody);
     return {
+      _eventName: 'ID sync',
       MID: p.d_mid,
       'Org ID': p.d_orgid,
       Version: p.d_ver,

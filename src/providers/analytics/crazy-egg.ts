@@ -9,6 +9,7 @@ export const crazyEgg: Provider = {
   parseParams(url: string, postBody: unknown): Record<string, string | undefined> {
     const p = getParams(url, postBody);
     return {
+      _eventName: /script\.crazyegg\.com/.test(url) ? 'Script' : 'Page',
       'Account ID': p.ceid,
       'Page URL': p.page_url,
     };

@@ -76,6 +76,14 @@ export const adobeTarget: Provider = {
       result['EC Analytics'] = str(analytics.logging);
     }
 
+    const mboxNames = [
+      ...(((req.execute as Record<string, unknown>)?.mboxes as Array<Record<string, unknown>>) ??
+        []),
+      ...(((req.prefetch as Record<string, unknown>)?.mboxes as Array<Record<string, unknown>>) ??
+        []),
+    ].map((m) => String(m.name ?? '?'));
+    result._eventName = mboxNames.length > 0 ? mboxNames.join(', ') : 'Delivery';
+
     return result;
   },
 } as const;

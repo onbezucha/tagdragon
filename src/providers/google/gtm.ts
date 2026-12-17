@@ -11,7 +11,9 @@ export const gtm: Provider = {
   parseParams(url: string, postBody: unknown): Record<string, string | undefined> {
     const p = getParams(url, postBody);
 
+    const isPreview = /googletagmanager\.com\/a\?/.test(url);
     return {
+      _eventName: isPreview ? 'Preview' : p.id ? `Container ${p.id}` : 'Container',
       'Container ID': p.id,
       'Preview Auth': p.gtm_auth,
       'Preview Env': p.gtm_preview,

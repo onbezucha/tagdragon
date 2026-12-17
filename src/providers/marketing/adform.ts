@@ -19,6 +19,7 @@ export const adform: Provider = {
     const modeLabel = mode ? (modeLabels[mode] ?? mode) : undefined;
 
     return {
+      _eventName: mode === '2' ? 'Conversion' : mode === '1' ? 'Page view' : (modeLabel ?? 'Pixel'),
       'Tracking ID': p.pm,
       'Page Name': p.ADFPageName ? decodeURIComponent(p.ADFPageName) : undefined,
       'Tracking Mode': modeLabel,

@@ -9,6 +9,7 @@ export const sixsense: Provider = {
   parseParams(url: string, postBody: unknown): Record<string, string | undefined> {
     const p = getParams(url, postBody);
     return {
+      _eventName: /\bb\.6sc\.co/.test(url) ? 'Beacon' : 'Lookup',
       'Company ID': p.company_id,
       Domain: p.domain,
       Token: p.token,

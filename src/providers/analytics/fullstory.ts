@@ -12,6 +12,7 @@ export const fullstory: Provider = {
     const sessionMatch = url.match(/session[/:]([^/?]+)/);
 
     return {
+      _eventName: /\/rec\//.test(url) ? 'Recording' : 'Event',
       'User ID': p.uid,
       'Display Name': p.displayName,
       Email: p.email,
