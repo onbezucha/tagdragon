@@ -10,6 +10,7 @@ import type {
 } from '@/types/popup';
 import { updateBadgeForTab } from './badge';
 import { devToolsPorts } from './index';
+import { isSenderAllowedForType } from './sender-utils';
 
 // ─── IN-MEMORY STATS CACHE ──────────────────────────────────────────────────
 // Prevents TOCTOU race conditions when multiple UPDATE_POPUP_STATS messages
@@ -54,6 +55,8 @@ export function invalidateStatsCache(): void {
 
 export function initPopupBridge(): void {
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if (!isSenderAllowedForType(message?.type, _sender, chrome.runtime.id)) return;
+
     if (message.type === 'UPDATE_POPUP_STATS') {
       handleUpdateStats(message as UpdatePopupStatsMessage)
         .then(() => sendResponse({ ok: true }))

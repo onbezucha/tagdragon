@@ -14,6 +14,7 @@ import {
   type CookieDeletionRequest,
   type CookieDeletionSender,
 } from './redirect-utils';
+import { isSenderAllowedForType } from './sender-utils';
 
 initPopupBridge();
 initBadge();
@@ -72,6 +73,10 @@ chrome.runtime.onConnect.addListener((port) => {
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  // Trust boundary: privileged messages only from our extension pages, data-layer
+  // relay messages only from our content-script bridge (see sender-utils.ts).
+  if (!isSenderAllowedForType(message?.type, _sender, chrome.runtime.id)) return;
+
   if (message.type === 'SET_ADOBE_REDIRECT') {
     const { fromUrl, toUrl } = message;
 

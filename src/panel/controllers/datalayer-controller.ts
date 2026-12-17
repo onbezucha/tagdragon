@@ -851,7 +851,9 @@ async function initDatalayerHandlers(): Promise<void> {
     if (window.triggerReinject) {
       window.triggerReinject();
     } else {
-      chrome.runtime.sendMessage({ type: 'INJECT_DATALAYER' }).catch(() => {});
+      chrome.runtime
+        .sendMessage({ type: 'INJECT_DATALAYER', tabId: chrome.devtools.inspectedWindow.tabId })
+        .catch(() => {});
     }
   });
 

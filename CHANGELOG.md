@@ -15,6 +15,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to detect that TagDragon is installed. The script is injected via `scripting.executeScript`,
   which does not need it.
 - Copy cURL: the HTTP method is now shell-quoted.
+- Background message listeners now validate the sender: privileged messages (Adobe redirect,
+  cookie deletion, script injection, popup state) are accepted only from extension pages, and
+  data-layer relay messages only from the content-script bridge.
+
+### Fixed
+- DataLayer panel "Re-inject" fallback sent `INJECT_DATALAYER` without a `tabId`, so the
+  background silently ignored it.
+
+### Security (tests)
 - New tests guard manifest permissions / CSP and the popover escaping.
 
 ## [1.9.0] - 2026-12-09
