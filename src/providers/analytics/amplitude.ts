@@ -1,6 +1,6 @@
 import type { Provider } from '@/types/provider';
 import { getParams } from '../url-parser';
-import { parsePostBodyJson, formatJsonValue } from '../parse-helpers';
+import { parsePostBodyJson, formatJsonValue, batchLabel } from '../parse-helpers';
 
 export const amplitude: Provider = {
   name: 'Amplitude',
@@ -53,7 +53,12 @@ export const amplitude: Provider = {
       result['Groups'] = JSON.stringify(e.groups);
     }
 
-    result._eventName = e.event_type as string | undefined;
+    if (events.length > 1) {
+      result['Events in request'] = events
+        .map((ev) => str(ev.event_type) ?? '(no type)')
+        .join(', ');
+    }
+    result._eventName = batchLabel(events.map((ev) => str(ev.event_type)));
 
     return result;
   },

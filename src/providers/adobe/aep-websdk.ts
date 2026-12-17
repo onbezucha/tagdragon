@@ -1,6 +1,11 @@
 import type { Provider } from '@/types/provider';
 import { getParams } from '@/providers/url-parser';
-import { parsePostBodyJson, titleCase, formatJsonValue } from '@/providers/parse-helpers';
+import {
+  parsePostBodyJson,
+  titleCase,
+  formatJsonValue,
+  batchLabel,
+} from '@/providers/parse-helpers';
 
 export const aepWebSDK: Provider = {
   name: 'Adobe Server-Side',
@@ -27,10 +32,27 @@ export const aepWebSDK: Provider = {
     const web = (xdm.web as Record<string, unknown>) || {};
     const identity = (xdm.identityMap as Record<string, unknown>) || {};
 
+    // XDM-native Analytics fields (Adobe's recommended schema):
+    // xdm._experience.analytics.customDimensions.{eVars,props}, .event1to100.eventN.value
+    const xdmAnalytics = (((xdm['_experience'] as Record<string, unknown> | undefined)?.[
+      'analytics'
+    ] as Record<string, unknown> | undefined) ?? {}) as Record<string, unknown>;
+    const xdmDims = (xdmAnalytics['customDimensions'] as Record<string, unknown>) ?? {};
+    const xdmEVars = (xdmDims['eVars'] as Record<string, unknown>) ?? {};
+    const xdmProps = (xdmDims['props'] as Record<string, unknown>) ?? {};
+    const xdmEvents: string[] = [];
+    for (const [group, val] of Object.entries(xdmAnalytics)) {
+      if (!/^event\d+to\d+$/.test(group) || !val || typeof val !== 'object') continue;
+      for (const [name, ev] of Object.entries(val as Record<string, unknown>)) {
+        const value = (ev as Record<string, unknown> | undefined)?.['value'];
+        xdmEvents.push(value !== undefined && value !== 1 ? `${name}=${value}` : name);
+      }
+    }
+
     // All eVars: eVar1-eVar250 (key is "eVarN" or "evarN")
     const eVars: Record<string, string> = {};
     for (let i = 1; i <= 250; i++) {
-      const v = aa[`eVar${i}`] || aa[`evar${i}`];
+      const v = aa[`eVar${i}`] || aa[`evar${i}`] || xdmEVars[`eVar${i}`];
       if (v !== undefined && v !== null && v !== '') {
         eVars[`eVar${i}`] = String(v);
       }
@@ -39,7 +61,7 @@ export const aepWebSDK: Provider = {
     // All props: prop1-prop75
     const props: Record<string, string> = {};
     for (let i = 1; i <= 75; i++) {
-      const v = aa[`prop${i}`] || aa[`Prop${i}`];
+      const v = aa[`prop${i}`] || aa[`Prop${i}`] || xdmProps[`prop${i}`];
       if (v !== undefined && v !== null && v !== '') {
         props[`prop${i}`] = String(v);
       }
@@ -101,11 +123,11 @@ export const aepWebSDK: Provider = {
       'Event type': str(xdm.eventType),
 
       // Adobe Analytics specifics (from __adobe.analytics)
-      'Page name': str(aa.pageName),
+      'Page name': str(aa.pageName) ?? str(pageDetails?.name),
       'Page URL': str(aa.pageURL || pageDetails?.URL),
       Channel: str(aa.channel),
       Server: str(aa.server),
-      Events: str(aa.events),
+      Events: str(aa.events) ?? (xdmEvents.length ? xdmEvents.join(',') : undefined),
       'Link name': str(aa.linkName),
       'Link type': str(aa.linkType),
       Campaign: str(aa.campaign),
@@ -166,7 +188,15 @@ export const aepWebSDK: Provider = {
     // Remove Screen orient (noise)
     delete result['Screen orient'];
 
-    result._eventName = result['Event type'];
+    // Web SDK batches several events into one request — list them all
+    const allEvents = ((payload.events as unknown[]) || []).map((e) => {
+      const x = ((e as Record<string, unknown>)?.xdm as Record<string, unknown>) || {};
+      return str(x.eventType);
+    });
+    if (allEvents.length > 1) {
+      result['Events in request'] = allEvents.map((n) => n ?? '(no type)').join(', ');
+    }
+    result._eventName = batchLabel(allEvents) ?? result['Event type'];
 
     return result;
   },

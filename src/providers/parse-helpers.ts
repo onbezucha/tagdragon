@@ -66,3 +66,30 @@ export function maskKey(key: string | undefined): string | undefined {
   if (key.length <= 12) return key;
   return key.slice(0, 8) + '...';
 }
+
+/**
+ * Decode base64 (standard or URL-safe) to a UTF-8 string.
+ * Plain `atob()` returns a binary string, which garbles every non-ASCII
+ * character (e.g. Czech diacritics) once parsed as JSON.
+ */
+export function decodeBase64Utf8(b64: string): string {
+  const normalized = b64
+    .replace(/-/g, '+')
+    .replace(/_/g, '/')
+    .replace(/ /g, '+')
+    .replace(/[\r\n]/g, '');
+  const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
+  const bin = atob(padded);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder('utf-8').decode(bytes);
+}
+
+/**
+ * Compact label for a request that carries several events: "first +N".
+ */
+export function batchLabel(names: Array<string | undefined>): string | undefined {
+  const list = names.filter((n): n is string => !!n);
+  if (list.length === 0) return undefined;
+  return list.length > 1 ? `${list[0]} +${list.length - 1}` : list[0];
+}

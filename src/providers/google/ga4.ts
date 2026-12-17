@@ -1,5 +1,6 @@
 import type { Provider } from '@/types/provider';
-import { getParams } from '@/providers/url-parser';
+import { getParams, postBodyToString } from '@/providers/url-parser';
+import { batchLabel } from '@/providers/parse-helpers';
 
 export const ga4: Provider = {
   name: 'GA4',
@@ -9,7 +10,21 @@ export const ga4: Provider = {
     /google-analytics\.com\/g\/collect|analytics\.google\.com\/g\/collect|\/g\/collect\?v=2(?:&|$)/,
 
   parseParams(url: string, postBody: unknown): Record<string, string | undefined> {
-    const p = getParams(url, postBody);
+    // GA4 batches several events into one request: the URL carries the shared
+    // parameters (and the first event), further events are POST body lines
+    // (`en=scroll&ep.x=1\r\nen=click&…`). Parse every line on its own — merging them
+    // into one map would overwrite the first event with the last.
+    const urlParams = getParams(url, null);
+    const bodyText = postBodyToString(postBody);
+    const lines = bodyText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.includes('='))
+      .map((l) => getParams('?' + l));
+    // URL has no event name → the first body line is the first event
+    const urlHasEvent = urlParams.en !== undefined;
+    const p = urlHasEvent || lines.length === 0 ? urlParams : { ...urlParams, ...lines[0] };
+    const extraEvents = urlHasEvent ? lines : lines.slice(1);
 
     const decoded: Record<string, string | undefined> = {
       // Hit Info
@@ -73,6 +88,20 @@ export const ga4: Provider = {
     // Debug
     if (p._dbg) decoded['_dbg'] = p._dbg;
     if (p.fid) decoded['fid'] = p.fid;
+
+    // Additional events batched into the same request
+    if (extraEvents.length > 0) {
+      decoded['Events in request'] = [p.en, ...extraEvents.map((e) => e.en)]
+        .map((n) => n ?? '(no name)')
+        .join(', ');
+      extraEvents.forEach((ev, i) => {
+        const n = i + 2;
+        for (const [key, value] of Object.entries(ev)) {
+          decoded[`#${n} ${key}`] = value;
+        }
+      });
+      decoded._eventName = batchLabel([p.en, ...extraEvents.map((e) => e.en)]);
+    }
 
     return decoded;
   },

@@ -42,7 +42,7 @@ function fastParseQueryString(url: string): Record<string, string> {
  * Convert any postBody format to plain string for further parsing.
  * Handles string, object, and HAR format post bodies.
  */
-function postBodyToString(postBody: unknown): string {
+export function postBodyToString(postBody: unknown): string {
   if (!postBody) return '';
   if (typeof postBody === 'string') return postBody;
 

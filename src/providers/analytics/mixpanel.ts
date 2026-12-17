@@ -1,17 +1,19 @@
 import type { Provider } from '@/types/provider';
 import { getParams } from '../url-parser';
-import { titleCase, formatJsonValue } from '../parse-helpers';
+import { titleCase, formatJsonValue, decodeBase64Utf8, batchLabel } from '../parse-helpers';
 
 /**
  * Decode Mixpanel base64-encoded data parameter.
  */
-function decodeMixpanelData(data: string | undefined): Record<string, unknown> | null {
-  if (!data) return null;
+function decodeMixpanelData(data: string | undefined): Record<string, unknown>[] {
+  if (!data) return [];
   try {
-    const decoded = JSON.parse(atob(data));
-    return Array.isArray(decoded) ? (decoded[0] as Record<string, unknown>) : decoded;
+    const decoded = JSON.parse(decodeBase64Utf8(data));
+    return (Array.isArray(decoded) ? decoded : [decoded]).filter(
+      (e): e is Record<string, unknown> => !!e && typeof e === 'object'
+    );
   } catch {
-    return null;
+    return [];
   }
 }
 
@@ -29,7 +31,8 @@ export const mixpanel: Provider = {
     let token: string | undefined;
 
     // Decode base64 data param
-    const decoded = decodeMixpanelData(p.data);
+    const events = decodeMixpanelData(p.data);
+    const decoded = events[0] ?? null;
 
     // Pass-through all properties from decoded JSON
     const result: Record<string, string | undefined> = {};
@@ -59,6 +62,12 @@ export const mixpanel: Provider = {
       Token: token,
     };
 
-    return { ...core, ...result };
+    const batch: Record<string, string | undefined> = {};
+    if (events.length > 1) {
+      batch['Events in request'] = events.map((e) => str(e.event) ?? '(no name)').join(', ');
+      core._eventName = batchLabel(events.map((e) => str(e.event)));
+    }
+
+    return { ...core, ...batch, ...result };
   },
 } as const;
