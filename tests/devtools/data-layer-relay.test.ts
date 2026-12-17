@@ -92,3 +92,32 @@ describe('buildPush', () => {
     expect(push.cumulativeState).toEqual({});
   });
 });
+
+describe('extractEventName — source specific shapes', () => {
+  it('segment track/page', () => {
+    expect(extractEventName({ _method: 'track', name: 'Order Completed' }, 'segment')).toBe(
+      'Order Completed'
+    );
+    expect(extractEventName({ _method: 'page', name: 'Home' }, 'segment')).toBe('page: Home');
+    expect(extractEventName({ _method: 'identify' }, 'segment')).toBe('identify');
+  });
+  it('tealium', () => {
+    expect(extractEventName({ tealium_event: 'cart_add' }, 'tealium')).toBe('cart_add');
+    expect(extractEventName({ _method: 'view' }, 'tealium')).toBe('utag.view');
+    expect(extractEventName({ page_name: 'x' }, 'tealium')).toBe('utag.data');
+  });
+  it('adobe satellite.track', () => {
+    expect(extractEventName({ _type: 'track', rule: 'myRule' }, 'adobe')).toBe(
+      '_satellite.track: myRule'
+    );
+  });
+  it('digitalData uses last event name', () => {
+    expect(
+      extractEventName(
+        { event: [{ eventInfo: { eventName: 'e1' } }, { eventInfo: { eventName: 'e2' } }] },
+        'digitalData'
+      )
+    ).toBe('e2');
+    expect(extractEventName({ page: {} }, 'digitalData')).toBe('digitalData');
+  });
+});

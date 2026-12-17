@@ -2,6 +2,7 @@
 // Listens to network requests and processes matching tracking calls.
 
 import { matchProvider } from '@/providers/index';
+import { safeParseParams } from '@/providers/safe-parse';
 import { getParams } from '@/providers/url-parser';
 import { headersToObj } from '@/shared/http-utils';
 import { sendToPanel, heavyDataStore, getPanelWindow, clearHeavyData } from './panel-bridge';
@@ -203,7 +204,7 @@ function processRequest(req: chrome.devtools.network.Request): void {
   const postRaw = req.request.postData;
   const postBody = parsePostBody(postRaw);
   const allParams = getParams(url, postRaw);
-  const decoded = provider.parseParams(url, postRaw);
+  const decoded = safeParseParams(provider, url, postRaw);
   // Extract provider-side _eventName before building parsedRequest
   const providerEventName = extractAndRemoveProviderEventName(
     decoded as Record<string, string | undefined>
@@ -322,7 +323,7 @@ export function handleExtRequest(data: ParsedRequest): void {
   const provider = matchProvider(data.url);
   if (!provider) return;
   const allParams = getParams(data.url, null);
-  const decoded = provider.parseParams(data.url, null);
+  const decoded = safeParseParams(provider, data.url, null);
   const providerEventName = extractAndRemoveProviderEventName(
     decoded as Record<string, string | undefined>
   );

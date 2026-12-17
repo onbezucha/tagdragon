@@ -5,6 +5,7 @@
 import { SOURCE_DESCRIPTIONS } from '@/shared/datalayer-constants';
 import { sanitize } from './sanitize';
 import { makeDigitalDataProxy, cancelPendingMutation } from './digital-data-proxy';
+import { wrapArrayPush, isArgumentsObject, normalizeGtagArguments } from './wrap-push';
 
 (function () {
   // ─── GUARD: prevent double execution when injected more than once ─────────
@@ -28,6 +29,13 @@ import { makeDigitalDataProxy, cancelPendingMutation } from './digital-data-prox
     isReplay?: boolean
   ): void {
     let sanitized: unknown;
+
+    // gtag() pushes its `arguments` object — turn it into a named, cloneable object.
+    if (isArgumentsObject(data)) {
+      data = normalizeGtagArguments(data as ArrayLike<unknown>);
+    }
+    // Functions (GTM callbacks) and primitives carry no data worth showing.
+    if (typeof data === 'function' || data === null || typeof data !== 'object') return;
 
     // Try native structuredClone first (much faster than manual sanitize)
     try {
@@ -90,15 +98,14 @@ import { makeDigitalDataProxy, cancelPendingMutation } from './digital-data-prox
       replayDataLayer(dataLayer);
     }
 
-    // Always wrap the ORIGINAL Array.prototype.push to prevent stacking.
-    // On re-inject, dataLayer.push may already be our wrapper — bypass it.
-    const originalPush = Array.prototype.push.bind(dataLayer);
-    dataLayer.push = function (...args: unknown[]) {
-      args.forEach((arg, i) => {
-        sendPush('gtm', dataLayer.length + i, new Date().toISOString(), arg, false);
-      });
-      return originalPush(...args);
-    };
+    // Delegate to the push that is installed now (GTM replaces it with its own
+    // processing function — bypassing it would stop GTM from reacting to pushes).
+    // Older wrappers from previous injections go quiet via the generation check.
+    wrapArrayPush(
+      dataLayer,
+      (arg, index) => sendPush('gtm', index, new Date().toISOString(), arg, false),
+      () => win['__tagdragon_generation__'] === generation
+    );
   }
 
   // ─── SOURCE REPORTING ────────────────────────────────────────────────────
@@ -177,8 +184,16 @@ import { makeDigitalDataProxy, cancelPendingMutation } from './digital-data-prox
       const orig = utag[fn];
       if (typeof orig === 'function') {
         utag[fn] = function (...args: unknown[]) {
-          sendPush('tealium', tealiumIdx++, new Date().toISOString(), args[0] ?? {}, false);
-          return (orig as (...a: unknown[]) => unknown)(...args);
+          const payload =
+            args[0] && typeof args[0] === 'object' ? (args[0] as Record<string, unknown>) : {};
+          sendPush(
+            'tealium',
+            tealiumIdx++,
+            new Date().toISOString(),
+            { _method: fn, ...payload },
+            false
+          );
+          return (orig as (...a: unknown[]) => unknown).apply(utag, args);
         };
       }
     }
@@ -199,14 +214,12 @@ import { makeDigitalDataProxy, cancelPendingMutation } from './digital-data-prox
           sendPush('adobe', adobeIdx++, new Date().toISOString(), acdl[i], true);
         }
       }
-      // Always wrap the ORIGINAL Array.prototype.push to prevent stacking
-      const origPush = Array.prototype.push.bind(acdl);
-      acdl.push = function (...args: unknown[]) {
-        args.forEach((arg) => {
-          sendPush('adobe', adobeIdx++, new Date().toISOString(), arg, false);
-        });
-        return origPush(...args);
-      };
+      // ACDL replaces push with its own state/listener logic — delegate to it.
+      wrapArrayPush(
+        acdl,
+        (arg) => sendPush('adobe', adobeIdx++, new Date().toISOString(), arg, false),
+        () => win['__tagdragon_generation__'] === generation
+      );
     }
 
     // Adobe Launch _satellite.track

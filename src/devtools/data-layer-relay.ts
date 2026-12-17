@@ -29,7 +29,7 @@ export function buildPush(msg: {
     data: msg.data,
     cumulativeState: {},
     isReplay: msg.isReplay ?? false,
-    _eventName: extractEventName(msg.data),
+    _eventName: extractEventName(msg.data, msg.source),
     _ecommerceType: detectEcommerceType(msg.data),
   };
 }
@@ -100,9 +100,52 @@ export function sendDataLayerSourcesToPanel(
   }
 }
 
-export function extractEventName(data: Record<string, unknown>): string | undefined {
+export function extractEventName(
+  data: Record<string, unknown>,
+  source?: DataLayerSource
+): string | undefined {
   if (typeof data['event'] === 'string') return data['event'];
   if (typeof data['eventName'] === 'string') return data['eventName'];
   if (typeof data['event_name'] === 'string') return data['event_name'];
-  return undefined;
+
+  const str = (v: unknown): string | undefined =>
+    typeof v === 'string' && v.trim() !== '' ? v : undefined;
+
+  switch (source) {
+    case 'segment': {
+      // Wrapper shape: { _method: 'track'|'page'|'identify'|'group', name?, properties? }
+      const method = str(data['_method']);
+      const name = str(data['name']);
+      if (method === 'track') return name ?? 'track';
+      if (method === 'page') return name ? `page: ${name}` : 'page';
+      return method;
+    }
+    case 'tealium': {
+      const evt = str(data['tealium_event']);
+      if (evt) return evt;
+      const method = str(data['_method']);
+      return method ? `utag.${method}` : 'utag.data';
+    }
+    case 'adobe': {
+      // _satellite.track(rule, info) is wrapped as { _type: 'track', rule, info }
+      if (data['_type'] === 'track') {
+        const rule = str(data['rule']);
+        return rule ? `_satellite.track: ${rule}` : '_satellite.track';
+      }
+      return str(data['@type']) ?? (data['data'] !== undefined ? 'data' : undefined);
+    }
+    case 'digitalData': {
+      // W3C CEDDL: digitalData.event is an array of { eventInfo: { eventName } }
+      const events = data['event'];
+      if (Array.isArray(events) && events.length > 0) {
+        const last = events[events.length - 1] as Record<string, unknown> | undefined;
+        const info = last?.['eventInfo'] as Record<string, unknown> | undefined;
+        const name = str(info?.['eventName']);
+        if (name) return name;
+      }
+      return 'digitalData';
+    }
+    default:
+      return undefined;
+  }
 }

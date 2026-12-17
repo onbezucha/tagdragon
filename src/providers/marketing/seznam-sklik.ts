@@ -4,7 +4,7 @@ import { getParams } from '../url-parser';
 export const seznamSklik: Provider = {
   name: 'Sklik',
   color: '#CC0000',
-  pattern: /c\.seznam\.cz\/retargeting|h\.seznam\.cz(?!\/sid)/,
+  pattern: /c\.seznam\.cz\/retargeting|sem\.seznam\.cz\/rtgconv|h\.seznam\.cz(?!\/sid)/,
 
   parseParams(url: string, postBody: unknown): Record<string, string | undefined> {
     const p = getParams(url, postBody);
@@ -12,7 +12,7 @@ export const seznamSklik: Provider = {
     let udid: string | undefined;
     if (p.ids) {
       try {
-        const ids = JSON.parse(decodeURIComponent(p.ids));
+        const ids = JSON.parse(p.ids);
         udid = ids.udid;
       } catch {
         /* ignore */
@@ -25,7 +25,7 @@ export const seznamSklik: Provider = {
       Type: typeMatch?.[1],
       ID: p.id,
       Value: p.value,
-      'Page URL': p.url ? decodeURIComponent(p.url) : undefined,
+      'Page URL': p.url,
       Consent: p.consent,
       'User ID': udid,
     };
