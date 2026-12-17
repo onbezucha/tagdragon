@@ -63,8 +63,9 @@ describe('PRESET_RULES', () => {
     const rule = PRESET_RULES.find((r) => r.id === 'preset-purchase-txid');
     expect(rule).toBeDefined();
     expect(rule?.scope).toEqual({ eventName: 'purchase' });
-    expect(rule?.checks.some((c) => c.key === 'transaction_id')).toBe(true);
-    expect(rule?.checks.some((c) => c.key === 'ecommerce.transaction_id')).toBe(true);
+    const keys = rule?.checks.flatMap((c) => c.anyOfKeys ?? (c.key ? [c.key] : [])) ?? [];
+    expect(keys).toContain('transaction_id');
+    expect(keys).toContain('ecommerce.transaction_id');
   });
 
   it('preset-ecommerce-currency requires ecommerce.currency', () => {

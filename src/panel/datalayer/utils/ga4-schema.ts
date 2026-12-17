@@ -26,13 +26,8 @@ export const GA4_SCHEMA_RULES: ValidationRule[] = [
       {
         type: 'required_key',
         key: 'ecommerce.transaction_id',
-        message: 'Missing ecommerce.transaction_id on purchase (GA4 requires for joins)',
-        severity: 'error',
-      },
-      {
-        type: 'required_key',
-        key: 'transaction_id',
-        message: 'Missing top-level transaction_id on purchase (legacy/UA fallback)',
+        anyOfKeys: ['ecommerce.transaction_id', 'transaction_id'],
+        message: 'Missing transaction_id on purchase (GA4 requires for joins)',
         severity: 'error',
       },
     ],

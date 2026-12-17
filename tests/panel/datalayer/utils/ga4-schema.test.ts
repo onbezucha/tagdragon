@@ -87,6 +87,8 @@ describe('GA4 purchase', () => {
       ecommerce: { ...validPurchase.ecommerce, transaction_id: undefined },
     };
     delete (data.ecommerce as Record<string, unknown>).transaction_id;
+    // either location satisfies the rule, so the legacy top-level id must be absent too
+    delete (data as Record<string, unknown>).transaction_id;
     const push = makePush(data, 'purchase');
     const errors = validatePush(push, GA4_SCHEMA_RULES).filter(
       (e) => e.ruleId.startsWith('ga4-purchase') && e.checkMessage.includes('transaction_id')

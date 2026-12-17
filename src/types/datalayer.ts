@@ -101,6 +101,8 @@ export type ValidationCheckType =
 export interface ValidationCheck {
   type: ValidationCheckType;
   key?: string; // Key path to check (dot-notation)
+  /** For type='required_key': satisfied when ANY of these key paths is present (alternative to `key`). */
+  anyOfKeys?: string[];
   valueType?: 'string' | 'number' | 'boolean' | 'object' | 'array';
   message: string;
   /** Severity — propagates to ValidationResult. Default: 'error'. */

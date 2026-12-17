@@ -33,7 +33,7 @@ export const metaPixel: Provider = {
     const result: Record<string, string | undefined> = {
       // Event
       Event: p.ev,
-      Action: p.a,
+      'Agent / partner': p.a,
       'Event ID': p.eid,
       'Event Count': p.ec,
       // Pixel Info
@@ -68,6 +68,25 @@ export const metaPixel: Provider = {
     };
 
     result._eventName = p.ev;
+
+    // Advanced matching: ud[em], ud[ph], ... (hashed customer data)
+    const UD_LABELS: Record<string, string> = {
+      em: 'Email',
+      ph: 'Phone',
+      fn: 'First name',
+      ln: 'Last name',
+      ge: 'Gender',
+      db: 'Date of birth',
+      ct: 'City',
+      st: 'State',
+      zp: 'ZIP',
+      country: 'Country',
+      external_id: 'External ID',
+    };
+    for (const [key, value] of Object.entries(p)) {
+      const m = key.match(/^ud\[(\w+)\]$/);
+      if (m && value) result[`User data: ${UD_LABELS[m[1]] ?? m[1]}`] = value;
+    }
 
     // Pass-through of custom cd[*] params not in whitelist
     const knownCd = new Set([

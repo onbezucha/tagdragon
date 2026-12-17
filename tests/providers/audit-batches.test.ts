@@ -154,3 +154,72 @@ describe('Criteo OneTag packed events', () => {
     expect(r._eventName).toBe('viewItem +2');
   });
 });
+
+import { matchProvider } from '@/providers';
+import { metaPixel } from '@/providers/meta/pixel';
+import { validatePush, PRESET_RULES } from '@/panel/datalayer/utils/validator';
+import { buildPush } from '@/devtools/data-layer-relay';
+
+describe('GA4 consent / items decoding and pattern', () => {
+  it('decodes gcs and item params, matches ?rcb=…&v=2 first-party paths', () => {
+    const u =
+      'https://www.example.cz/metrics/gs/g/collect?rcb=1&v=2&tid=G-A&en=purchase&gcs=G110&pr1=id123~nmShirt~pr19.9~qt2~caApparel';
+    expect(matchProvider(u)?.name).toBe('GA4');
+    const r = ga4.parseParams(u, null);
+    expect(r['Consent (decoded)']).toBe('ad_storage granted, analytics_storage denied');
+    expect(r['Item 1']).toBe(
+      'item_id=123, item_name=Shirt, price=19.9, quantity=2, item_category=Apparel'
+    );
+    expect(ga4.parseParams(u.replace('G110', 'G1--'), null)['Consent (decoded)']).toBe(
+      'ad_storage not set, analytics_storage not set'
+    );
+  });
+});
+
+describe('Meta advanced matching', () => {
+  it('shows ud[...] fields', () => {
+    const r = metaPixel.parseParams(
+      'https://www.facebook.com/tr/?id=1&ev=Lead&ud[em]=abc&ud[ph]=def&a=tmgoogletagmanager',
+      null
+    );
+    expect(r['User data: Email']).toBe('abc');
+    expect(r['User data: Phone']).toBe('def');
+    expect(r['Agent / partner']).toBe('tmgoogletagmanager');
+  });
+});
+
+describe('GA4 purchase validation no longer flags correct pushes', () => {
+  const rules = PRESET_RULES.filter((r) => r.enabled);
+  const mk = (data: Record<string, unknown>) =>
+    buildPush({ source: 'gtm', pushIndex: 1, timestamp: new Date().toISOString(), data });
+
+  it('correct GA4 purchase has no errors', () => {
+    const push = mk({
+      event: 'purchase',
+      ecommerce: {
+        transaction_id: 'T1',
+        value: 39.8,
+        currency: 'EUR',
+        items: [{ item_id: 'a', item_name: 'x', price: 19.9, quantity: 2 }],
+      },
+    });
+    expect(validatePush(push, rules).filter((r) => r.severity === 'error')).toEqual([]);
+  });
+
+  it('gtag-style flat purchase is accepted too', () => {
+    const push = mk({
+      event: 'purchase',
+      transaction_id: 'T1',
+      value: 5,
+      currency: 'EUR',
+      items: [{ item_id: 'a' }],
+      _gtag: { command: 'event' },
+    });
+    expect(validatePush(push, rules).filter((r) => r.severity === 'error')).toEqual([]);
+  });
+
+  it('missing transaction_id is still an error', () => {
+    const push = mk({ event: 'purchase', ecommerce: { value: 1, currency: 'EUR', items: [{}] } });
+    expect(validatePush(push, rules).some((r) => r.severity === 'error')).toBe(true);
+  });
+});

@@ -24,14 +24,12 @@ export const PRESET_RULES: ValidationRule[] = [
     scope: { eventName: 'purchase' },
     checks: [
       {
-        type: 'required_key',
-        key: 'transaction_id',
-        message: 'Missing transaction_id on purchase event',
-      },
-      {
+        // GA4 uses ecommerce.transaction_id, legacy/gtag pushes a top-level transaction_id —
+        // either one is valid (requiring both flagged every correct purchase).
         type: 'required_key',
         key: 'ecommerce.transaction_id',
-        message: 'Missing ecommerce.transaction_id on purchase event',
+        anyOfKeys: ['ecommerce.transaction_id', 'transaction_id'],
+        message: 'Missing transaction_id on purchase event',
       },
     ],
   },
@@ -188,23 +186,35 @@ function matchesScope(push: DataLayerPush, scope: ValidationRule['scope']): bool
   return true;
 }
 
+/**
+ * Value lookup with gtag awareness: a gtag() event is normalized to a flat object
+ * (`{event:'purchase', value, items}`), so `ecommerce.x` rules also accept top-level `x`.
+ */
+function lookup(data: Record<string, unknown>, key: string): unknown {
+  const nested = key.includes('.') ? getNestedValue(data, key) : data[key];
+  if (nested === undefined && key.startsWith('ecommerce.') && data['_gtag']) {
+    return data[key.slice('ecommerce.'.length)];
+  }
+  return nested;
+}
+
 function runCheck(
   data: Record<string, unknown>,
   check: ValidationCheck
 ): { message: string; key?: string } | null {
   switch (check.type) {
     case 'required_key': {
-      if (!check.key) return null;
-      // Check direct key or dot-notation path
-      const hasKey = check.key.includes('.')
-        ? getNestedValue(data, check.key) !== undefined
-        : check.key in data;
-      return hasKey ? null : { message: check.message, key: check.key };
+      const candidates = check.anyOfKeys?.length ? check.anyOfKeys : check.key ? [check.key] : [];
+      if (candidates.length === 0) return null;
+      const hasKey = candidates.some((k) =>
+        k.includes('.') || k.startsWith('ecommerce.') ? lookup(data, k) !== undefined : k in data
+      );
+      return hasKey ? null : { message: check.message, key: check.key ?? candidates[0] };
     }
 
     case 'key_type': {
       if (!check.key || !check.valueType) return null;
-      const val = check.key.includes('.') ? getNestedValue(data, check.key) : data[check.key];
+      const val = lookup(data, check.key);
       if (val === undefined) return null; // Don't flag missing keys as type error
       const actualType = Array.isArray(val) ? 'array' : typeof val;
       if (actualType !== check.valueType) {
@@ -231,7 +241,7 @@ function runCheck(
 
     case 'regex_match': {
       if (!check.key || !check.pattern) return null;
-      const val = check.key.includes('.') ? getNestedValue(data, check.key) : data[check.key];
+      const val = lookup(data, check.key);
       if (val === undefined || val === null) return null; // Skip missing keys
       if (typeof val !== 'string') return null; // Only strings can match regex
       try {

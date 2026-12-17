@@ -2,12 +2,59 @@ import type { Provider } from '@/types/provider';
 import { getParams, postBodyToString } from '@/providers/url-parser';
 import { batchLabel } from '@/providers/parse-helpers';
 
+/**
+ * `gcs=G1xy` — x: ad_storage, y: analytics_storage (1 = granted, 0 = denied, `-` = not set).
+ */
+function decodeGcs(gcs: string | undefined): string | undefined {
+  const m = gcs?.match(/^G1([01-])([01-])/);
+  if (!m) return undefined;
+  const label = (v: string) => (v === '1' ? 'granted' : v === '0' ? 'denied' : 'not set');
+  return `ad_storage ${label(m[1])}, analytics_storage ${label(m[2])}`;
+}
+
+const ITEM_KEYS: Record<string, string> = {
+  id: 'item_id',
+  nm: 'item_name',
+  br: 'item_brand',
+  ca: 'item_category',
+  ca2: 'item_category2',
+  ca3: 'item_category3',
+  ca4: 'item_category4',
+  ca5: 'item_category5',
+  va: 'item_variant',
+  pr: 'price',
+  qt: 'quantity',
+  cp: 'coupon',
+  ds: 'discount',
+  lp: 'index',
+  li: 'item_list_id',
+  ln: 'item_list_name',
+  af: 'affiliation',
+  lo: 'location_id',
+};
+
+/**
+ * Item parameter `prN=id123~nmShirt~pr19.9~qt2` → `item_id=123, item_name=Shirt, price=19.9, quantity=2`.
+ */
+function decodeItem(value: string): string {
+  return value
+    .split('~')
+    .map((token) => {
+      const two = token.slice(0, 2);
+      const three = token.slice(0, 3);
+      if (ITEM_KEYS[three] && /^ca\d/.test(three)) return `${ITEM_KEYS[three]}=${token.slice(3)}`;
+      if (ITEM_KEYS[two]) return `${ITEM_KEYS[two]}=${token.slice(2)}`;
+      return token;
+    })
+    .join(', ');
+}
+
 export const ga4: Provider = {
   name: 'GA4',
   color: '#E8710A',
   // Matches standard GA4, analytics.google.com, and server-side GTM custom domains (v=2 = GA4 Measurement Protocol)
   pattern:
-    /google-analytics\.com\/g\/collect|analytics\.google\.com\/g\/collect|\/g\/collect\?v=2(?:&|$)/,
+    /google-analytics\.com\/g\/collect|analytics\.google\.com\/g\/collect|\/g\/collect\?(?:[^#]*&)?v=2(?:&|$)/,
 
   parseParams(url: string, postBody: unknown): Record<string, string | undefined> {
     // GA4 batches several events into one request: the URL carries the shared
@@ -48,6 +95,7 @@ export const ga4: Provider = {
       'GTM Version': p.gtm,
       // Consent & Privacy
       'Consent State': p.gcs,
+      'Consent (decoded)': decodeGcs(p.gcs),
       'Consent Defaults': p.gcd,
       'Non-personalized Ads': p.npa,
       'DMA Compliance': p.dma,
@@ -75,6 +123,7 @@ export const ga4: Provider = {
       // Product-scoped: pr1, pr1id, pr1nm, etc.
       else if (key.length > 2 && /^pr\w/.test(key)) {
         decoded[key] = value;
+        if (/^pr\d+$/.test(key)) decoded[`Item ${key.slice(2)}`] = decodeItem(value);
       }
     }
 

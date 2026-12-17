@@ -50,7 +50,12 @@ export const doubleclick: Provider = {
       'Activity Type': p.type,
       Activity: p.cat,
       'Click ID': p.dc_rdid || p.gclid,
-      'Order ID': p.ord !== undefined && !/^\d{8,}$/.test(p.ord) ? p.ord : undefined,
+      // For sales activities `ord` is the order ID; for counter activities it is a random cache-buster.
+      'Order ID':
+        p.ord !== undefined &&
+        (!/^\d{8,}$/.test(p.ord) || p.cost !== undefined || p.tran !== undefined)
+          ? p.ord
+          : undefined,
       // Include raw param keys for completeness
       qty: p.qty,
       cost: p.cost,
@@ -61,6 +66,10 @@ export const doubleclick: Provider = {
       Revenue: p.cost,
       Transaction: p.tran,
       Tag: p.tag,
+      Num: p.num,
+      GDPR: p.gdpr,
+      'GDPR consent': p.gdpr_consent,
+      'Non-personalized': p.npa,
     };
 
     for (const [key, value] of Object.entries(p)) {

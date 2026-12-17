@@ -4,7 +4,7 @@ import { getParams } from '../url-parser';
 export const twitterPixel: Provider = {
   name: 'X (Twitter) Pixel',
   color: '#000000',
-  pattern: /analytics\.twitter\.com\/i\/adsct|t\.co\/i\/adsct/,
+  pattern: /analytics\.twitter\.com\/(?:1\/)?i\/adsct|t\.co\/(?:1\/)?i\/adsct/,
 
   parseParams(url: string, postRaw: unknown): Record<string, string | undefined> {
     const p = getParams(url, postRaw);
