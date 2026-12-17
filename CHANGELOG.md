@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   background silently ignored it.
 
 ### Security (tests)
+- New tests render hostile page data (headers, cookies, response, query, decoded params) through the
+  panel renderers and assert no markup or event handlers survive.
 - New tests guard manifest permissions / CSP and the popover escaping.
 
 ## [1.9.0] - 2026-12-09
