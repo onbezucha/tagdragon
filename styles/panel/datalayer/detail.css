@@ -126,12 +126,16 @@ body.wrap-values .dl-kv-value {
   cursor: pointer;
 }
 
-.dl-copy-btn:hover { background: var(--bg-3); }
+.dl-copy-btn:hover {
+  background: var(--bg-3);
+}
 
 .dl-copy-btn.copied {
-    color: var(--green);
-    border-color: var(--green);
-    transition: color 150ms var(--ease), border-color 150ms var(--ease);
+  color: var(--green);
+  border-color: var(--green);
+  transition:
+    color 150ms var(--ease),
+    border-color 150ms var(--ease);
 }
 
 /* === VALIDATION ERROR HIGHLIGHTING === */
@@ -180,10 +184,10 @@ body.wrap-values .dl-kv-value {
 }
 
 /* Phase D.1: CONSENT card-level accent (orange border + header tint) */
-.dl-category-card[data-category="consent"] {
+.dl-category-card[data-category='consent'] {
   border-left: 3px solid var(--orange);
 }
-.dl-category-card[data-category="consent"] .dl-category-header {
+.dl-category-card[data-category='consent'] .dl-category-header {
   background: rgba(232, 113, 10, 0.08);
 }
 
@@ -340,4 +344,41 @@ body.wrap-values .dl-kv-value {
   flex: 1;
   color: var(--text-1);
   word-break: break-word;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PUSH DETAIL — validation first, reconciliation in 4 columns, no repeated e-commerce data
+   ═══════════════════════════════════════════════════════════════════════════ */
+#dl-detail-content {
+  display: flex;
+  flex-direction: column;
+}
+
+#dl-detail-content > * {
+  order: 5;
+}
+
+#dl-detail-content > .dl-push-search {
+  order: 0;
+}
+
+#dl-detail-content > .dl-push-cards {
+  display: contents;
+}
+
+#dl-detail-content .dl-validation-summary {
+  order: 1;
+}
+
+#dl-detail-content > .dl-reconciliation-panel {
+  order: 2;
+}
+
+#dl-detail-content .dl-category-card {
+  order: 3;
+}
+
+/* the reconciliation panel already lists items and totals */
+#dl-detail-content:has(> .dl-reconciliation-panel) .dl-category-card .dl-ec-container {
+  display: none;
 }

@@ -845,3 +845,81 @@
     display: none;
   }
 }
+
+/* ─── PROVIDERS DRAWER: one right-aligned numeric column ─────────────────
+   Group totals and per-provider counts share one column (tabular figures);
+   group bulk actions appear on hover only. */
+#providers-drawer.visible .pgroup {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 2px;
+  margin-top: 2px;
+}
+
+#providers-drawer.visible .pgroup:first-child {
+  border-top: 0;
+  margin-top: 0;
+}
+
+#providers-drawer .pgroup-header {
+  padding: 0 14px 0 8px;
+  gap: 6px;
+}
+
+#providers-drawer .pgroup-label {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-1);
+  font-weight: 600;
+}
+
+#providers-drawer .pgroup-count {
+  order: 99;
+  margin: 0 0 0 auto;
+  min-width: 22px;
+  text-align: right;
+  font: 500 11px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+
+#providers-drawer .pgroup-all,
+#providers-drawer .pgroup-none {
+  display: none;
+}
+
+#providers-drawer .pgroup-header:hover .pgroup-all,
+#providers-drawer .pgroup-header:hover .pgroup-none,
+#providers-drawer .pgroup-all:focus-visible,
+#providers-drawer .pgroup-none:focus-visible {
+  display: inline-flex;
+}
+
+#providers-drawer.visible .ppill {
+  padding: 0 8px 0 10px;
+}
+
+#providers-drawer.visible .ppill-count {
+  min-width: 22px;
+  text-align: right;
+  font: 500 11px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-1);
+}
+
+#providers-drawer.visible .ppill-count:empty {
+  display: none;
+}
+
+#providers-drawer.visible .ppill.inactive .ppill-count {
+  color: var(--text-3);
+}
+
+#providers-drawer.visible .http-filter-pills {
+  gap: 4px;
+}
+
+#providers-drawer.visible .hpill {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 11px;
+}

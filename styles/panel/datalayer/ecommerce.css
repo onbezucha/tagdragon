@@ -33,7 +33,9 @@
   color: var(--text-0);
 }
 
-.dl-ecommerce-products .mono { font-family: var(--font-mono); }
+.dl-ecommerce-products .mono {
+  font-family: var(--font-mono);
+}
 
 .dl-total-row td {
   font-weight: 600;
@@ -87,19 +89,26 @@
   font-weight: 600;
 }
 .dl-reconciliation-body {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 10px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 16px;
+  align-items: start;
+  align-content: start;
+  padding: 10px 12px;
   font-size: 11px;
 }
 .dl-reconciliation-row {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.dl-reconciliation-section-header,
+.dl-reconciliation-items {
+  grid-column: 1 / -1;
 }
 .dl-reconciliation-label {
-  flex: 0 0 110px;
+  flex: none;
   color: var(--text-3);
 }
 .dl-reconciliation-value {

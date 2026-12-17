@@ -567,6 +567,17 @@ function renderOverviewTab(container: HTMLElement, push: DataLayerPush): void {
     if (card) cardsContainer.appendChild(card);
   }
 
+  // The reconciliation panel already shows the declared value, totals and the items table,
+  // so the e-commerce card keeps only a collapsed raw tree (no triple repetition).
+  if (reconciliation) {
+    cardsContainer
+      .querySelectorAll<HTMLElement>('.dl-category-card .dl-ec-container ~ .dl-tree-node.expanded')
+      .forEach((node) => {
+        node.classList.remove('expanded');
+        node.querySelector<HTMLElement>('.dl-tree-toggle')?.classList.remove('expanded');
+      });
+  }
+
   container.appendChild(cardsContainer);
 
   // Container for the cumulative DataLayer snapshot — populated on toggle

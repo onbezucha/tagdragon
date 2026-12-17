@@ -104,9 +104,10 @@ describe('createDlPushRow redesign', () => {
       vi.fn()
     );
 
-    expect(row.querySelector('.dl-meta-ec')?.textContent).toBe('💰 EUR 128 · tx:#8843 · 3 items');
-    expect(row.querySelector('.dl-meta-corr')?.textContent).toBe('3→ network');
-    expect(row.querySelector('.dl-meta-diff')?.textContent).toBe('±2 changed');
+    expect(row.querySelector('.dl-meta-ec')?.textContent).toBe('EUR 128 · 3 items');
+    expect((row.querySelector('.dl-meta-ec') as HTMLElement)?.title).toContain('tx:#8843');
+    expect(row.querySelector('.dl-meta-corr')?.textContent).toBe('→3');
+    expect(row.querySelector('.dl-meta-diff')?.textContent).toBe('±2');
     expect(row.querySelector('.dl-meta-valid-error')?.textContent).toBe('✗ 1 error');
     expect(row.querySelector('.dl-meta-valid-warn')?.textContent).toBe('⚠ 1 warning');
   });

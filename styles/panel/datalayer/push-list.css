@@ -260,3 +260,130 @@ body.compact-rows .dl-push-meta {
     box-shadow: 0 0 0 4px rgba(239, 83, 80, 0.15);
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ONE-LINE PUSH ROWS — fixed columns:
+   event | e-commerce | net | changes | consent | validation | time
+   The source is identified by the stripe colour (name in the row tooltip).
+   ═══════════════════════════════════════════════════════════════════════════ */
+#dl-list-pane {
+  --dl-cols: minmax(80px, 1fr) minmax(0, 124px) 34px 36px 22px 24px 62px;
+}
+
+#dl-main {
+  --list-width: 480px;
+}
+
+.dl-colhead {
+  display: grid;
+  grid-template-columns: var(--dl-cols);
+  column-gap: 8px;
+  padding: 6px 12px 6px 13px;
+  flex-shrink: 0;
+  background: var(--bg-1);
+  border-bottom: 1px solid var(--border);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.dl-colhead span:nth-child(3),
+.dl-colhead span:nth-child(4),
+.dl-colhead span:nth-child(7) {
+  text-align: right;
+}
+.dl-colhead span:nth-child(5),
+.dl-colhead span:nth-child(6) {
+  text-align: center;
+}
+
+#dl-list-pane:not(:has(.dl-push-row)) .dl-colhead {
+  display: none;
+}
+
+.dl-push-content {
+  display: grid;
+  grid-template-columns: var(--dl-cols);
+  column-gap: 8px;
+  align-items: center;
+  padding: 8px 12px 8px 10px;
+}
+
+.dl-push-header,
+.dl-push-meta {
+  display: contents;
+}
+
+.dl-push-content > *,
+.dl-push-header > *,
+.dl-push-meta > * {
+  grid-row: 1;
+}
+
+/* info that moved into tooltips or other columns */
+.dl-push-badge,
+.dl-push-index,
+.dl-ec-badge,
+.dl-replay-badge,
+.dl-meta-valid-warn,
+.dl-meta-valid-error,
+.dl-meta-consent-violation,
+.dl-meta-consent-no-cmp,
+.dl-meta-consent-partial {
+  display: none;
+}
+
+.dl-push-replay .dl-push-event::before {
+  content: '↺ ';
+  color: var(--text-3);
+}
+
+.dl-push-event {
+  grid-column: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dl-meta-ec {
+  grid-column: 2;
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dl-meta-corr {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.dl-meta-diff {
+  grid-column: 4;
+  justify-self: end;
+}
+
+.dl-consent-badge {
+  grid-column: 5;
+  justify-self: center;
+}
+
+.dl-validation-dot {
+  grid-column: 6;
+  justify-self: center;
+  margin: 0;
+}
+
+.dl-push-time {
+  grid-column: 7;
+  justify-self: end;
+  margin: 0;
+}
+
+body.compact-rows .dl-push-content {
+  padding: 3px 12px 3px 10px;
+}

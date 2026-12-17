@@ -230,6 +230,8 @@ export function createDlPushRow(
     badgeEl.style.border = `1px solid ${color}55`;
     badgeEl.dataset.tooltip = SOURCE_TOOLTIPS[push.source] ?? '';
   }
+  // One-line rows hide the source badge (the stripe colour identifies the source): keep the name in a tooltip.
+  row.title = `${badge}${SOURCE_TOOLTIPS[push.source] ? ' — ' + SOURCE_TOOLTIPS[push.source] : ''}`;
 
   const eventEl = row.querySelector<HTMLElement>('.dl-push-event');
   if (eventEl) {
@@ -247,35 +249,46 @@ export function createDlPushRow(
       const parts: string[] = [];
       if (metadata.ecommerce.value !== undefined) {
         const currency = metadata.ecommerce.currency ? `${metadata.ecommerce.currency} ` : '';
-        parts.push(`💰 ${currency}${String(metadata.ecommerce.value)}`);
+        parts.push(`${currency}${String(metadata.ecommerce.value)}`);
       }
-      if (metadata.ecommerce.txId) parts.push(`tx:${metadata.ecommerce.txId}`);
       if (metadata.ecommerce.itemCount > 0) {
         const count = metadata.ecommerce.itemCount;
         parts.push(`${count} item${count !== 1 ? 's' : ''}`);
       }
-      appendMetadataBadge(metaEl, 'dl-meta-ec', parts.join(' · '));
+      // Full detail (incl. transaction ID) lives in the tooltip; the row keeps a short, fixed-width label.
+      const fullParts = metadata.ecommerce.txId
+        ? [...parts.slice(0, 1), `tx:${metadata.ecommerce.txId}`, ...parts.slice(1)]
+        : parts;
+      const typeLabel = push._ecommerceType ? `${push._ecommerceType.toUpperCase()}: ` : '';
+      appendMetadataBadge(
+        metaEl,
+        'dl-meta-ec',
+        parts.join(' · '),
+        `${typeLabel}${fullParts.join(' · ')}`
+      );
     }
     if (metadata.consentViolation) {
       appendMetadataBadge(
         metaEl,
         'dl-meta-consent-violation',
-        `🔴 ${metadata.consentViolation} denied`
+        `🔴 ${metadata.consentViolation} denied`,
+        `${metadata.consentViolation} denied`
       );
     } else if (metadata.consentNoCmp) {
-      appendMetadataBadge(metaEl, 'dl-meta-consent-no-cmp', '○ No CMP');
+      appendMetadataBadge(metaEl, 'dl-meta-consent-no-cmp', '○ No CMP', 'No CMP detected');
     } else if (metadata.consentPartial?.length) {
       appendMetadataBadge(
         metaEl,
         'dl-meta-consent-partial',
-        `⚠ ${metadata.consentPartial.join(', ')} denied`
+        `⚠ ${metadata.consentPartial.join(', ')} denied`,
+        `${metadata.consentPartial.join(', ')} denied`
       );
     }
     if (metadata.correlation) {
       appendMetadataBadge(
         metaEl,
         'dl-meta-corr',
-        `${metadata.correlation}→ network`,
+        `→${metadata.correlation}`,
         `${metadata.correlation} correlated network request${metadata.correlation !== 1 ? 's' : ''}`
       );
     }
@@ -285,7 +298,7 @@ export function createDlPushRow(
         paths && paths.length > 0
           ? `Top changed: ${paths.join(', ')}${metadata.diff > paths.length ? ` (+${metadata.diff - paths.length} more)` : ''}`
           : `${metadata.diff} path${metadata.diff !== 1 ? 's' : ''} changed from previous state`;
-      appendMetadataBadge(metaEl, 'dl-meta-diff', `±${metadata.diff} changed`, tooltip);
+      appendMetadataBadge(metaEl, 'dl-meta-diff', `±${metadata.diff}`, tooltip);
     }
     if (metadata.validationErrors) {
       appendMetadataBadge(
